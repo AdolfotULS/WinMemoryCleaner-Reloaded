@@ -2,6 +2,16 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.10
+
+**2026-12-13**
+
+- Added a light theme that meets WCAG AA contrast; the theme setting (system, dark, light) switches instantly without restarting
+- Themes are now XAML resource dictionaries (Themes/Dark.xaml and Themes/Light.xaml) instead of embedded JSON
+- The tray icon text with a transparent background follows the taskbar theme and stays readable on light taskbars
+- Fixed the button focus animation and menu icons that used hardcoded dark theme colors
+- Color swatches in the tray icon settings now have a border, so white stays visible
+
 ### 3.0.9
 
 **2026-12-06**
