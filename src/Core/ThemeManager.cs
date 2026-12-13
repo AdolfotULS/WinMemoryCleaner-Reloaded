@@ -4,598 +4,52 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
-using System.Text.RegularExpressions;
-using System.Threading;
-using WpfApplication = System.Windows.Application;
+using System.Windows;
 using WinFormsColor = System.Drawing.Color;
+using WpfApplication = System.Windows.Application;
 using WpfBrush = System.Windows.Media.SolidColorBrush;
 using WpfColor = System.Windows.Media.Color;
 
 namespace WinMemoryCleaner
 {
     /// <summary>
-    /// Centralized theme manager that provides all theme resources with enhanced security
+    /// Applies the app theme by swapping the Themes/Dark.xaml or Themes/Light.xaml resource dictionary
+    /// in Application.Current.Resources.MergedDictionaries (views reference its brushes with DynamicResource).
     /// </summary>
     public static class ThemeManager
     {
-        private const int MAX_BRUSHES_COUNT = 500;
-        private const int MAX_RESOURCE_KEY_LENGTH = 100;
-        private const int MAX_HEX_COLOR_LENGTH = 9;
-        private const int INITIALIZATION_TIMEOUT_MS = 30000;
-
-        private static readonly Regex _hexColorPattern = new Regex(@"^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6}|[A-Fa-f0-9]{8})$", RegexOptions.Compiled);
-        private static readonly Regex _resourceKeyPattern = new Regex(@"^[a-zA-Z0-9_.]+$", RegexOptions.Compiled);
-
-        private static readonly object _lockObject = new object();
-        private static readonly object _initializationLock = new object();
-        private static volatile bool _isInitialized;
-        private static volatile bool _isInitializing;
-        private static readonly Timer _initializationTimer = InitializeTimer();
-
-        private static Enums.Theme _theme = Enums.Theme.Dark;
-        private static List<WpfBrush> _brushes;
-        private static List<Enums.Theme> _themes;
-        private static readonly Dictionary<string, WinFormsColor> _colorCache = new Dictionary<string, WinFormsColor>(StringComparer.Ordinal);
-        private static DateTime _lastInitializationAttempt = DateTime.MinValue;
-
-        // Theme preference (System follows the Windows app theme)
-        private const string PersonalizeRegistryKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+        // Theme preference (System follows the Windows app theme; the taskbar has its own setting)
         private const string AppsUseLightThemeRegistryValue = "AppsUseLightTheme";
-        private static readonly object _modeLock = new object();
-        private static Enums.ThemeMode _mode = Enums.ThemeMode.Dark;
+        private const string PersonalizeRegistryKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+        private const string SystemUsesLightThemeRegistryValue = "SystemUsesLightTheme";
+        private const string ThemesFolder = "Themes/";
+
+        private static readonly Lazy<List<WpfBrush>> _brushes = new Lazy<List<WpfBrush>>(CreateBrushes);
+        private static readonly object _lock = new object();
         private static bool _isFollowingSystem;
+        private static Enums.ThemeMode _mode = Enums.ThemeMode.Dark;
+        private static Enums.Theme _theme = Enums.Theme.Dark; // App.xaml merges Themes/Dark.xaml by default
 
-        private static Timer InitializeTimer()
-        {
-            try
-            {
-                return new Timer(OnInitializationTimeout, null, Timeout.Infinite, Timeout.Infinite);
-            }
-            catch (Exception e)
-            {
-                try
-                {
-                    Logger.Error("Failed to initialize timer: " + e.Message);
-                }
-                catch
-                {
-                }
-                return null;
-            }
-        }
-
-        private static void OnInitializationTimeout(object state)
-        {
-            try
-            {
-                Logger.Error("ThemeManager initialization timed out");
-
-                lock (_initializationLock)
-                {
-                    if (_isInitializing)
-                    {
-                        _isInitializing = false;
-                        InitializeMinimalDefaults();
-                        _isInitialized = true;
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                Logger.Error("Initialization timeout handler failed: " + e.Message);
-            }
-        }
-
-        private static void InitializeMinimalDefaults()
-        {
-            try
-            {
-                _themes = new List<Enums.Theme> { Enums.Theme.Dark, Enums.Theme.Light };
-                _brushes = new List<WpfBrush>();
-                _theme = Enums.Theme.Dark;
-            }
-            catch (Exception e)
-            {
-                Logger.Error("Minimal defaults initialization failed: " + e.Message);
-            }
-        }
-
-        private static void EnsureInitialized()
-        {
-            if (_isInitialized)
-                return;
-
-            var timeSinceLastAttempt = DateTime.UtcNow - _lastInitializationAttempt;
-            if (timeSinceLastAttempt.TotalSeconds < 1 && _lastInitializationAttempt != DateTime.MinValue)
-            {
-                Thread.Sleep(100);
-                if (_isInitialized)
-                    return;
-            }
-
-            lock (_initializationLock)
-            {
-                if (_isInitialized)
-                    return;
-
-                if (_isInitializing)
-                {
-                    Monitor.Wait(_initializationLock, 5000);
-                    return;
-                }
-
-                _isInitializing = true;
-                _lastInitializationAttempt = DateTime.UtcNow;
-
-                try
-                {
-                    if (_initializationTimer != null)
-                        _initializationTimer.Change(INITIALIZATION_TIMEOUT_MS, Timeout.Infinite);
-
-                    InitializeDefaults();
-                    InitializeThemes();
-                    InitializeBrushes();
-
-                    _isInitialized = true;
-                    _isInitializing = false;
-
-                    if (_initializationTimer != null)
-                        _initializationTimer.Change(Timeout.Infinite, Timeout.Infinite);
-
-                    Monitor.PulseAll(_initializationLock);
-                }
-                catch (Exception e)
-                {
-                    Logger.Error("Initialization failed: " + e.Message);
-
-                    InitializeMinimalDefaults();
-                    _isInitialized = true;
-                    _isInitializing = false;
-
-                    Monitor.PulseAll(_initializationLock);
-                }
-            }
-        }
-
-        private static bool IsValidResourceKey(string key)
-        {
-            if (string.IsNullOrEmpty(key))
-                return false;
-
-            if (key.Length > MAX_RESOURCE_KEY_LENGTH)
-                return false;
-
-            try
-            {
-                return _resourceKeyPattern.IsMatch(key);
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        private static bool IsValidTheme(Enums.Theme theme)
-        {
-            try
-            {
-                return Enum.IsDefined(typeof(Enums.Theme), theme);
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        private static void InitializeDefaults()
-        {
-            try
-            {
-                var app = WpfApplication.Current;
-                if (app == null || app.Resources == null)
-                {
-                    Logger.Warning("Application.Current or Resources is null during theme initialization");
-                    return;
-                }
-
-                var defaultResources = new Dictionary<string, WpfColor>
-                {
-                    { "Accent", WpfColor.FromArgb(0xFF, 0x00, 0xAE, 0xF7) },
-                    { "MemoryBarIndicatorBackground", WpfColor.FromArgb(0xFF, 0xE0, 0x36, 0x0A) },
-                    { "MemoryBarTrackBackground", WpfColor.FromArgb(0xFF, 0x00, 0xAA, 0x41) },
-                    { "PrimaryBackground", WpfColor.FromArgb(0xFF, 0x20, 0x20, 0x20) },
-                    { "PrimaryBorder", WpfColor.FromArgb(0xFF, 0x30, 0x30, 0x30) },
-                    { "SecondaryBackground", WpfColor.FromArgb(0xFF, 0x2C, 0x2C, 0x2C) },
-                    { "SecondaryBorder", WpfColor.FromArgb(0xFF, 0x70, 0x70, 0x70) },
-                    { "SecondaryDisabled", WpfColor.FromArgb(0xFF, 0x99, 0x99, 0x99) },
-                    { "SecondaryForeground", WpfColor.FromArgb(0xFF, 0xFF, 0xFF, 0xFF) }
-                };
-
-                foreach (var kvp in defaultResources)
-                {
-                    try
-                    {
-                        if (!IsValidResourceKey(kvp.Key))
-                        {
-                            Logger.Warning("Invalid resource key skipped: " + kvp.Key);
-                            continue;
-                        }
-
-                        app.Resources[kvp.Key] = new WpfBrush(kvp.Value);
-                    }
-                    catch (Exception e)
-                    {
-                        Logger.Error("Failed to set default resource " + kvp.Key + ": " + e.Message);
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                Logger.Error("Default resources initialization failed: " + e.Message);
-            }
-        }
-
-        private static void InitializeThemes()
-        {
-            try
-            {
-                var enumValues = Enum.GetValues(typeof(Enums.Theme));
-                if (enumValues == null || enumValues.Length == 0)
-                {
-                    _themes = new List<Enums.Theme> { Enums.Theme.Dark };
-                    return;
-                }
-
-                _themes = new List<Enums.Theme>();
-
-                foreach (Enums.Theme theme in enumValues)
-                {
-                    if (IsValidTheme(theme))
-                    {
-                        _themes.Add(theme);
-                    }
-                }
-
-                if (_themes.Count == 0)
-                {
-                    _themes.Add(Enums.Theme.Dark);
-                }
-            }
-            catch (Exception e)
-            {
-                Logger.Error("Theme initialization failed: " + e.Message);
-                _themes = new List<Enums.Theme> { Enums.Theme.Dark };
-            }
-        }
-
-        private static void InitializeBrushes()
-        {
-            try
-            {
-                var colorType = typeof(WinFormsColor);
-                if (colorType == null)
-                {
-                    _brushes = new List<WpfBrush>();
-                    return;
-                }
-
-                var colorProperties = colorType.GetProperties(BindingFlags.Public | BindingFlags.Static);
-                if (colorProperties == null || colorProperties.Length == 0)
-                {
-                    _brushes = new List<WpfBrush>();
-                    return;
-                }
-
-                _brushes = new List<WpfBrush>();
-                var processedCount = 0;
-
-                foreach (var property in colorProperties)
-                {
-                    try
-                    {
-                        if (processedCount >= MAX_BRUSHES_COUNT)
-                        {
-                            Logger.Warning("Brush count limit reached: " + MAX_BRUSHES_COUNT);
-                            break;
-                        }
-
-                        if (property == null || property.PropertyType != typeof(WinFormsColor))
-                            continue;
-
-                        var color = (WinFormsColor)property.GetValue(null, null);
-
-                        if (color.A == 255)
-                        {
-                            var wpfColor = WpfColor.FromArgb(color.A, color.R, color.G, color.B);
-                            _brushes.Add(new WpfBrush(wpfColor));
-                            processedCount++;
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        var propertyName = (property != null) ? property.Name : "unknown";
-                        Logger.Error("Failed to process color property " + propertyName + ": " + e.Message);
-                    }
-                }
-
-                try
-                {
-                    _brushes = _brushes
-                        .OrderBy(GetColorHueSafe)
-                        .ThenBy(GetColorSaturationSafe)
-                        .ThenBy(GetColorBrightnessSafe)
-                        .ToList();
-                }
-                catch (Exception e)
-                {
-                    Logger.Error("Brush sorting failed: " + e.Message);
-                }
-            }
-            catch (Exception e)
-            {
-                Logger.Error("Brush initialization failed: " + e.Message);
-                _brushes = new List<WpfBrush>();
-            }
-        }
-
-        private static float GetColorHueSafe(WpfBrush brush)
-        {
-            try
-            {
-                if (brush == null)
-                    return 0f;
-
-                var color = brush.Color;
-                var winFormsColor = WinFormsColor.FromArgb(color.A, color.R, color.G, color.B);
-                var hue = winFormsColor.GetHue();
-
-                if (float.IsNaN(hue) || float.IsInfinity(hue))
-                    return 0f;
-
-                return Math.Max(0f, Math.Min(360f, hue));
-            }
-            catch
-            {
-                return 0f;
-            }
-        }
-
-        private static float GetColorSaturationSafe(WpfBrush brush)
-        {
-            try
-            {
-                if (brush == null)
-                    return 0f;
-
-                var color = brush.Color;
-                var winFormsColor = WinFormsColor.FromArgb(color.A, color.R, color.G, color.B);
-                var saturation = winFormsColor.GetSaturation();
-
-                if (float.IsNaN(saturation) || float.IsInfinity(saturation))
-                    return 0f;
-
-                return Math.Max(0f, Math.Min(1f, saturation));
-            }
-            catch
-            {
-                return 0f;
-            }
-        }
-
-        private static float GetColorBrightnessSafe(WpfBrush brush)
-        {
-            try
-            {
-                if (brush == null)
-                    return 0f;
-
-                var color = brush.Color;
-                var winFormsColor = WinFormsColor.FromArgb(color.A, color.R, color.G, color.B);
-                var brightness = winFormsColor.GetBrightness();
-
-                if (float.IsNaN(brightness) || float.IsInfinity(brightness))
-                    return 0f;
-
-                return Math.Max(0f, Math.Min(1f, brightness));
-            }
-            catch
-            {
-                return 0f;
-            }
-        }
+        /// <summary>
+        /// Occurs after the applied theme changed (e.g. to refresh the tray icon menu colors). Raised on the UI thread.
+        /// </summary>
+        public static event EventHandler ThemeChanged;
 
         /// <summary>
         /// Gets the accent color for Windows Forms controls.
         /// </summary>
         public static WinFormsColor AccentColor
         {
-            get { return GetColorSafe(Helper.NameOf(() => AccentColor).Replace("Color", string.Empty), WinFormsColor.DeepSkyBlue); }
+            get { return GetColor("Accent", WinFormsColor.FromArgb(0x00, 0xAE, 0xF7)); }
         }
 
         /// <summary>
-        /// Gets the primary background color for Windows Forms controls.
-        /// </summary>
-        public static WinFormsColor PrimaryBackgroundColor
-        {
-            get { return GetColorSafe(Helper.NameOf(() => PrimaryBackgroundColor).Replace("Color", string.Empty), WinFormsColor.FromArgb(32, 32, 32)); }
-        }
-
-        /// <summary>
-        /// Gets the secondary background color for Windows Forms controls.
-        /// </summary>
-        public static WinFormsColor SecondaryBackgroundColor
-        {
-            get { return GetColorSafe(Helper.NameOf(() => SecondaryBackgroundColor).Replace("Color", string.Empty), WinFormsColor.DarkSlateGray); }
-        }
-        
-        /// <summary>
-        /// Gets the secondary border color for Windows Forms controls.
-        /// </summary>
-        public static WinFormsColor SecondaryBorderColor
-        {
-            get { return GetColorSafe(Helper.NameOf(() => SecondaryBorderColor).Replace("Color", string.Empty), WinFormsColor.DimGray); }
-        }
-
-        /// <summary>
-        /// Gets the secondary foreground color for Windows Forms controls.
-        /// </summary>
-        public static WinFormsColor SecondaryForegroundColor
-        {
-            get { return GetColorSafe(Helper.NameOf(() => SecondaryForegroundColor).Replace("Color", string.Empty), WinFormsColor.White); }
-        }
-
-        private static WinFormsColor GetColorSafe(string resourceKey, WinFormsColor fallback)
-        {
-            if (!IsValidResourceKey(resourceKey))
-            {
-                Logger.Warning("Invalid resource key: " + resourceKey);
-                return fallback;
-            }
-
-            try
-            {
-                lock (_colorCache)
-                {
-                    WinFormsColor cachedColor;
-                    if (_colorCache.TryGetValue(resourceKey, out cachedColor))
-                    {
-                        return cachedColor;
-                    }
-                }
-
-                EnsureInitialized();
-
-                var app = WpfApplication.Current;
-                if (app == null || app.Resources == null)
-                    return fallback;
-
-                var resource = app.Resources[resourceKey] as WpfBrush;
-                if (resource == null)
-                    return fallback;
-
-                var color = resource.Color;
-                var result = WinFormsColor.FromArgb(color.A, color.R, color.G, color.B);
-
-                lock (_colorCache)
-                {
-                    if (!_colorCache.ContainsKey(resourceKey))
-                    {
-                        _colorCache[resourceKey] = result;
-                    }
-                }
-
-                return result;
-            }
-            catch (Exception e)
-            {
-                Logger.Error("Failed to get color for resource " + resourceKey + ": " + e.Message);
-                return fallback;
-            }
-        }
-
-        /// <summary>
-        /// Gets the brushes with defensive copying.
+        /// Gets the named colors (opaque, sorted by hue) offered for the tray icon.
         /// </summary>
         public static List<WpfBrush> Brushes
         {
-            get
-            {
-                EnsureInitialized();
-                lock (_lockObject)
-                {
-                    var brushes = _brushes;
-                    if (brushes == null || brushes.Count == 0)
-                        return new List<WpfBrush>();
-
-                    return new List<WpfBrush>(brushes);
-                }
-            }
+            get { return new List<WpfBrush>(_brushes.Value); }
         }
-
-        /// <summary>
-        /// Gets or sets the theme with enhanced validation and error handling.
-        /// </summary>
-        public static Enums.Theme Theme
-        {
-            get
-            {
-                EnsureInitialized();
-                lock (_lockObject)
-                {
-                    return _theme;
-                }
-            }
-            set
-            {
-                if (!IsValidTheme(value))
-                {
-                    Logger.Warning("Invalid theme value: " + value);
-                    throw new ArgumentException("Invalid theme value: " + value, "value");
-                }
-
-                EnsureInitialized();
-
-                lock (_lockObject)
-                {
-                    if (_theme == value)
-                        return;
-
-                    var oldTheme = _theme;
-
-                    try
-                    {
-                        Load(value);
-                        _theme = value;
-
-                        lock (_colorCache)
-                        {
-                            _colorCache.Clear();
-                        }
-                    }
-                    catch (Exception e)
-                    {
-                        Logger.Error("Failed to load theme " + value + ", reverting to " + oldTheme + ": " + e.Message);
-                        _theme = oldTheme;
-                        throw;
-                    }
-                }
-
-                try
-                {
-                    App.ReleaseMemory();
-                }
-                catch (Exception e)
-                {
-                    Logger.Error("Failed to release memory after theme change: " + e.Message);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Gets the themes with defensive copying.
-        /// </summary>
-        public static List<Enums.Theme> Themes
-        {
-            get
-            {
-                EnsureInitialized();
-                lock (_lockObject)
-                {
-                    var themes = _themes;
-                    if (themes == null || themes.Count == 0)
-                    {
-                        return new List<Enums.Theme> { Enums.Theme.Dark };
-                    }
-
-                    return new List<Enums.Theme>(themes);
-                }
-            }
-        }
-
-        /// <summary>
-        /// Occurs after the applied theme changed (e.g. to refresh the tray icon menu colors). May be raised on any thread.
-        /// </summary>
-        public static event EventHandler ThemeChanged;
 
         /// <summary>
         /// Gets the current theme preference.
@@ -604,11 +58,80 @@ namespace WinMemoryCleaner
         {
             get
             {
-                lock (_modeLock)
+                lock (_lock)
                 {
                     return _mode;
                 }
             }
+        }
+
+        /// <summary>
+        /// Gets the primary background color for Windows Forms controls.
+        /// </summary>
+        public static WinFormsColor PrimaryBackgroundColor
+        {
+            get { return GetColor("PrimaryBackground", WinFormsColor.FromArgb(0x20, 0x20, 0x20)); }
+        }
+
+        /// <summary>
+        /// Gets the secondary background color for Windows Forms controls.
+        /// </summary>
+        public static WinFormsColor SecondaryBackgroundColor
+        {
+            get { return GetColor("SecondaryBackground", WinFormsColor.FromArgb(0x2C, 0x2C, 0x2C)); }
+        }
+
+        /// <summary>
+        /// Gets the secondary border color for Windows Forms controls.
+        /// </summary>
+        public static WinFormsColor SecondaryBorderColor
+        {
+            get { return GetColor("SecondaryBorder", WinFormsColor.FromArgb(0x70, 0x70, 0x70)); }
+        }
+
+        /// <summary>
+        /// Gets the secondary foreground color for Windows Forms controls.
+        /// </summary>
+        public static WinFormsColor SecondaryForegroundColor
+        {
+            get { return GetColor("SecondaryForeground", WinFormsColor.White); }
+        }
+
+        /// <summary>
+        /// Gets or sets the applied theme. Setting it swaps the theme resource dictionary.
+        /// </summary>
+        /// <exception cref="ArgumentException">The theme is not defined.</exception>
+        public static Enums.Theme Theme
+        {
+            get
+            {
+                lock (_lock)
+                {
+                    return _theme;
+                }
+            }
+            set
+            {
+                if (!Enum.IsDefined(typeof(Enums.Theme), value))
+                    throw new ArgumentException("Invalid theme value: " + value, "value");
+
+                lock (_lock)
+                {
+                    if (_theme == value)
+                        return;
+
+                    Load(value);
+                    _theme = value;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Gets the available themes.
+        /// </summary>
+        public static List<Enums.Theme> Themes
+        {
+            get { return Enum.GetValues(typeof(Enums.Theme)).Cast<Enums.Theme>().ToList(); }
         }
 
         /// <summary>
@@ -620,7 +143,7 @@ namespace WinMemoryCleaner
             if (!Enum.IsDefined(typeof(Enums.ThemeMode), mode))
                 mode = Enums.ThemeMode.System;
 
-            lock (_modeLock)
+            lock (_lock)
             {
                 _mode = mode;
 
@@ -634,19 +157,187 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
+        /// Stops following the Windows theme (SystemEvents holds a static reference to the handler).
+        /// </summary>
+        public static void Cleanup()
+        {
+            lock (_lock)
+            {
+                StopFollowingSystem();
+            }
+        }
+
+        /// <summary>
         /// Gets the Windows app theme (HKCU ... Themes\Personalize AppsUseLightTheme: 0 = dark). Dark when it cannot be read (e.g. before Windows 10).
         /// </summary>
         /// <returns>The Windows app theme.</returns>
         public static Enums.Theme GetSystemTheme()
         {
+            return ReadPersonalizeTheme(AppsUseLightThemeRegistryValue);
+        }
+
+        /// <summary>
+        /// Gets the Windows taskbar theme (HKCU ... Themes\Personalize SystemUsesLightTheme: 0 = dark), where the tray icon is drawn.
+        /// Dark when it cannot be read (e.g. before Windows 10, whose taskbar is dark).
+        /// </summary>
+        /// <returns>The Windows taskbar theme.</returns>
+        public static Enums.Theme GetTaskbarTheme()
+        {
+            return ReadPersonalizeTheme(SystemUsesLightThemeRegistryValue);
+        }
+
+        private static void ApplyTheme(Enums.Theme theme)
+        {
+            var app = WpfApplication.Current;
+
+            // Application resources must be changed on the UI thread
+            if (app != null && app.Dispatcher != null && !app.Dispatcher.CheckAccess())
+            {
+                if (!app.Dispatcher.HasShutdownStarted)
+                    app.Dispatcher.BeginInvoke((Action)(() => ApplyTheme(theme)));
+
+                return;
+            }
+
+            try
+            {
+                if (Theme == theme)
+                    return;
+
+                Theme = theme;
+            }
+            catch (Exception e)
+            {
+                Logger.Error("Failed to apply theme " + theme + ": " + e.Message);
+                return;
+            }
+
+            // Release the previous theme dictionary
+            App.ReleaseMemory();
+
+            var handler = ThemeChanged;
+
+            if (handler == null)
+                return;
+
+            try
+            {
+                handler(null, EventArgs.Empty);
+            }
+            catch (Exception e)
+            {
+                Logger.Error("Theme changed handler failed: " + e.Message);
+            }
+        }
+
+        private static List<WpfBrush> CreateBrushes()
+        {
+            var brushes = new List<WpfBrush>();
+
+            foreach (var property in typeof(WinFormsColor).GetProperties(BindingFlags.Public | BindingFlags.Static))
+            {
+                if (property.PropertyType != typeof(WinFormsColor))
+                    continue;
+
+                var color = (WinFormsColor)property.GetValue(null, null);
+
+                if (color.A != 255)
+                    continue;
+
+                var brush = new WpfBrush(WpfColor.FromArgb(color.A, color.R, color.G, color.B));
+                brush.Freeze();
+                brushes.Add(brush);
+            }
+
+            return brushes
+                .OrderBy(brush => ToWinFormsColor(brush.Color).GetHue())
+                .ThenBy(brush => ToWinFormsColor(brush.Color).GetSaturation())
+                .ThenBy(brush => ToWinFormsColor(brush.Color).GetBrightness())
+                .ToList();
+        }
+
+        private static void FollowSystem()
+        {
+            if (_isFollowingSystem)
+                return;
+
+            // Only the real app follows Windows: hosts without a message loop (unit tests) would block SystemEvents
+            if (!(WpfApplication.Current is App))
+                return;
+
+            try
+            {
+                SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+                _isFollowingSystem = true;
+            }
+            catch (Exception e)
+            {
+                Logger.Warning("Failed to listen to Windows theme changes: " + e.Message);
+            }
+        }
+
+        private static WinFormsColor GetColor(string resourceKey, WinFormsColor fallback)
+        {
+            var app = WpfApplication.Current;
+
+            if (app == null)
+                return fallback;
+
+            // The indexer also searches the merged theme dictionary; its brushes are frozen, so any thread can read them
+            var brush = app.Resources[resourceKey] as WpfBrush;
+
+            return brush != null ? ToWinFormsColor(brush.Color) : fallback;
+        }
+
+        private static bool IsThemeDictionary(ResourceDictionary dictionary)
+        {
+            return dictionary != null && dictionary.Source != null && dictionary.Source.OriginalString.IndexOf(ThemesFolder, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static void Load(Enums.Theme theme)
+        {
+            var app = WpfApplication.Current;
+
+            // No application (e.g. unit tests): only the theme value changes
+            if (app == null)
+                return;
+
+            var dictionary = new ResourceDictionary
+            {
+                Source = new Uri(string.Format(CultureInfo.InvariantCulture, "pack://application:,,,/{0};component/{1}{2}.xaml", typeof(ThemeManager).Assembly.GetName().Name, ThemesFolder, theme), UriKind.Absolute)
+            };
+
+            var dictionaries = app.Resources.MergedDictionaries;
+
+            for (var i = 0; i < dictionaries.Count; i++)
+            {
+                if (!IsThemeDictionary(dictionaries[i]))
+                    continue;
+
+                // Replacing the dictionary in place notifies every DynamicResource reference
+                dictionaries[i] = dictionary;
+                return;
+            }
+
+            dictionaries.Add(dictionary);
+        }
+
+        private static void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+        {
+            // Switching the Windows app theme raises General ("ImmersiveColorSet")
+            if (e.Category != UserPreferenceCategory.General || Mode != Enums.ThemeMode.System)
+                return;
+
+            ApplyTheme(GetSystemTheme());
+        }
+
+        private static Enums.Theme ReadPersonalizeTheme(string valueName)
+        {
             try
             {
                 using (var key = Registry.CurrentUser.OpenSubKey(PersonalizeRegistryKey))
                 {
-                    if (key == null)
-                        return Enums.Theme.Dark;
-
-                    var value = key.GetValue(AppsUseLightThemeRegistryValue, null);
+                    var value = key != null ? key.GetValue(valueName, null) : null;
 
                     if (value == null)
                         return Enums.Theme.Dark;
@@ -656,7 +347,7 @@ namespace WinMemoryCleaner
             }
             catch (Exception e)
             {
-                Logger.Warning("Failed to read the Windows app theme: " + e.Message);
+                Logger.Warning("Failed to read the Windows theme (" + valueName + "): " + e.Message);
                 return Enums.Theme.Dark;
             }
         }
@@ -676,283 +367,18 @@ namespace WinMemoryCleaner
             }
         }
 
-        private static void ApplyTheme(Enums.Theme theme)
-        {
-            var app = WpfApplication.Current;
-
-            // Application resources must be changed on the UI thread
-            if (app != null && app.Dispatcher != null && !app.Dispatcher.CheckAccess())
-            {
-                if (app.Dispatcher.HasShutdownStarted)
-                    return;
-
-                app.Dispatcher.BeginInvoke((Action)(() => ApplyTheme(theme)));
-                return;
-            }
-
-            bool changed;
-
-            try
-            {
-                changed = Theme != theme;
-
-                if (changed)
-                    Theme = theme;
-            }
-            catch (Exception e)
-            {
-                Logger.Error("Failed to apply theme " + theme + ": " + e.Message);
-                return;
-            }
-
-            if (!changed)
-                return;
-
-            var handler = ThemeChanged;
-
-            if (handler != null)
-            {
-                try
-                {
-                    handler(null, EventArgs.Empty);
-                }
-                catch (Exception e)
-                {
-                    Logger.Error("Theme changed handler failed: " + e.Message);
-                }
-            }
-        }
-
-        private static void FollowSystem()
-        {
-            if (_isFollowingSystem)
-                return;
-
-            // Only the real app follows Windows: hosts without a message loop (unit tests) would block SystemEvents
-            if (!(System.Windows.Application.Current is App))
-                return;
-
-            try
-            {
-                SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
-                _isFollowingSystem = true;
-            }
-            catch (Exception e)
-            {
-                Logger.Warning("Failed to listen to Windows theme changes: " + e.Message);
-            }
-        }
-
-        private static void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
-        {
-            try
-            {
-                // Switching the Windows app theme raises General ("ImmersiveColorSet")
-                if (e.Category != UserPreferenceCategory.General || Mode != Enums.ThemeMode.System)
-                    return;
-
-                ApplyTheme(GetSystemTheme());
-            }
-            catch (Exception ex)
-            {
-                Logger.Error("Failed to follow the Windows theme: " + ex.Message);
-            }
-        }
-
         private static void StopFollowingSystem()
         {
             if (!_isFollowingSystem)
                 return;
 
-            try
-            {
-                SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
-            }
-            catch
-            {
-                // ignored
-            }
-
+            SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
             _isFollowingSystem = false;
         }
 
-        private static bool IsValidHexColor(string hex)
+        private static WinFormsColor ToWinFormsColor(WpfColor color)
         {
-            if (string.IsNullOrEmpty(hex))
-                return false;
-
-            if (hex.Length > MAX_HEX_COLOR_LENGTH)
-                return false;
-
-            try
-            {
-                return _hexColorPattern.IsMatch(hex);
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        private static void Load(Enums.Theme theme)
-        {
-            Theme resource;
-
-            try
-            {
-                if (string.IsNullOrEmpty(Constants.App.ThemesResourcePath) ||
-                    string.IsNullOrEmpty(Constants.App.EmbeddedResourcePathExtension))
-                {
-                    Logger.Error("Theme resource path constants are null or empty");
-                    return;
-                }
-
-                if (Constants.App.ThemesResourcePath.Contains("..") ||
-                    Constants.App.EmbeddedResourcePathExtension.Contains(".."))
-                {
-                    Logger.Error("Theme resource path contains directory traversal characters");
-                    return;
-                }
-
-                var resourcePath = string.Format(CultureInfo.InvariantCulture,
-                    "{0}{1}Theme{2}",
-                    Constants.App.ThemesResourcePath,
-                    theme,
-                    Constants.App.EmbeddedResourcePathExtension);
-
-                if (resourcePath.Length > 260)
-                {
-                    Logger.Error("Theme resource path is too long");
-                    return;
-                }
-
-                resource = Helper.ReadEmbeddedResource<Theme>(resourcePath);
-            }
-            catch (Exception e)
-            {
-                Logger.Error("Failed to read embedded theme resource for " + theme + ": " + e.Message);
-                return;
-            }
-
-            if (resource == null)
-            {
-                Logger.Warning("Theme resource is null for " + theme);
-                return;
-            }
-
-            try
-            {
-                var app = WpfApplication.Current;
-                if (app == null || app.Resources == null)
-                {
-                    Logger.Warning("Application.Current or Resources is null during theme loading");
-                    return;
-                }
-
-                var properties = typeof(Theme).GetProperties(BindingFlags.Public | BindingFlags.Instance);
-                if (properties == null || properties.Length == 0)
-                {
-                    Logger.Warning("No properties found on Theme class");
-                    return;
-                }
-
-                foreach (var property in properties)
-                {
-                    if (property == null)
-                        continue;
-
-                    if (!IsValidResourceKey(property.Name))
-                    {
-                        Logger.Warning("Invalid property name skipped: " + property.Name);
-                        continue;
-                    }
-
-                    string hex;
-
-                    try
-                    {
-                        hex = property.GetValue(resource, null) as string;
-                    }
-                    catch (Exception e)
-                    {
-                        Logger.Error("Failed to get property value for " + property.Name + ": " + e.Message);
-                        continue;
-                    }
-
-                    if (string.IsNullOrWhiteSpace(hex))
-                        continue;
-
-                    if (!IsValidHexColor(hex))
-                    {
-                        Logger.Warning("Invalid hex color '" + hex + "' for property " + property.Name);
-                        continue;
-                    }
-
-                    try
-                    {
-                        var color = ParseHexColor(hex);
-                        app.Resources[property.Name] = new WpfBrush(color);
-                    }
-                    catch (Exception e)
-                    {
-                        Logger.Error("Failed to parse or set color for property " + property.Name + ": " + e.Message);
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                Logger.Error("Failed to apply theme " + theme + ": " + e.Message);
-            }
-        }
-
-        private static WpfColor ParseHexColor(string hexColor)
-        {
-            if (string.IsNullOrEmpty(hexColor))
-                throw new ArgumentException("Hex color cannot be null or empty", "hexColor");
-
-            if (!IsValidHexColor(hexColor))
-                throw new ArgumentException("Invalid hex color format: " + hexColor, "hexColor");
-
-            try
-            {
-                var color = System.Drawing.ColorTranslator.FromHtml(hexColor);
-                return WpfColor.FromArgb(color.A, color.R, color.G, color.B);
-            }
-            catch (Exception e)
-            {
-                Logger.Error("Failed to parse hex color '" + hexColor + "': " + e.Message);
-                throw new ArgumentException("Invalid hex color format: " + hexColor, "hexColor", e);
-            }
-        }
-
-        /// <summary>
-        /// Cleanup method for proper resource disposal
-        /// </summary>
-        public static void Cleanup()
-        {
-            try
-            {
-                lock (_modeLock)
-                {
-                    // Stop following the Windows theme (SystemEvents holds a static reference to the handler)
-                    StopFollowingSystem();
-                }
-
-                lock (_initializationLock)
-                {
-                    if (_initializationTimer != null)
-                        _initializationTimer.Dispose();
-                }
-
-                lock (_colorCache)
-                {
-                    _colorCache.Clear();
-                }
-            }
-            catch (Exception e)
-            {
-                Logger.Error("Cleanup failed: " + e.Message);
-            }
+            return WinFormsColor.FromArgb(color.A, color.R, color.G, color.B);
         }
     }
 }
