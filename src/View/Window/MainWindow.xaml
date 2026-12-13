@@ -235,11 +235,11 @@
                             <TextBlock Margin="0, 0, 5, 0"
                                        Text="{Binding Path=(local:Localizer.String).Theme}"
                                        VerticalAlignment="Center" />
-                            <ComboBox DisplayMemberPath="Value"
+                            <ComboBox DisplayMemberPath="Name"
                                       ItemsSource="{Binding ThemeModes}"
                                       MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
                                       SelectedValue="{Binding ThemeMode}"
-                                      SelectedValuePath="Key"
+                                      SelectedValuePath="Value"
                                       VerticalAlignment="Center"
                                       VerticalContentAlignment="Center" />
                         </StackPanel>

@@ -215,6 +215,13 @@ namespace WinMemoryCleaner.Test
             }
 
             [Test]
+            public void Capitalize_KeepsAcronymsAndCapitalizesAfterOpeningPunctuation()
+            {
+                Assert.AreEqual("Clear the standby list only above {0} GB", "clear the standby list only above {0} GB".Capitalize());
+                Assert.AreEqual("¿Restablecer la configuración?", "¿restablecer la configuración?".Capitalize());
+            }
+
+            [Test]
             public void DefaultValue_WithNullableType_ReturnsNull()
             {
                 var type = typeof(int?);

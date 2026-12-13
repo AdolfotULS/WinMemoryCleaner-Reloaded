@@ -101,6 +101,16 @@ namespace WinMemoryCleaner.Test
             #region Constructor Tests
 
             [Test]
+            public void ThemeModes_KeepsTheSameListSoTheSelectionSurvivesALanguageChange()
+            {
+                var themeModes = _viewModel.ThemeModes;
+
+                Assert.AreSame(themeModes, _viewModel.ThemeModes);
+                CollectionAssert.AreEqual(new[] { Enums.ThemeMode.System, Enums.ThemeMode.Dark, Enums.ThemeMode.Light }, System.Linq.Enumerable.Select(themeModes, option => option.Value));
+                Assert.IsTrue(System.Linq.Enumerable.All(themeModes, option => !string.IsNullOrEmpty(option.Name)));
+            }
+
+            [Test]
             public void Constructor_InitializesCommands()
             {
                 Assert.IsNotNull(_viewModel.AddProcessToExclusionListCommand);

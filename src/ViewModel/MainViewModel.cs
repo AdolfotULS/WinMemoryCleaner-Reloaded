@@ -35,6 +35,12 @@ namespace WinMemoryCleaner
         private byte _optimizationProgressTotal = byte.MaxValue;
         private byte _optimizationProgressValue = byte.MinValue;
         private string _selectedProcess;
+        private readonly ObservableCollection<LocalizedOption<Enums.ThemeMode>> _themeModes = new ObservableCollection<LocalizedOption<Enums.ThemeMode>>
+        {
+            new LocalizedOption<Enums.ThemeMode>(Enums.ThemeMode.System),
+            new LocalizedOption<Enums.ThemeMode>(Enums.ThemeMode.Dark),
+            new LocalizedOption<Enums.ThemeMode>(Enums.ThemeMode.Light)
+        };
         private ObservableCollection<ObservableItem<bool>> _trayIconItems;
 
         #endregion
@@ -978,20 +984,34 @@ namespace WinMemoryCleaner
 
         /// <summary>
         /// Gets the theme preferences (value and localized name).
+        /// The list instance never changes: a new list would reset the selection when the language changes.
         /// </summary>
         /// <value>
         /// The theme preferences.
         /// </value>
-        public Dictionary<Enums.ThemeMode, string> ThemeModes
+        public ObservableCollection<LocalizedOption<Enums.ThemeMode>> ThemeModes
         {
             get
             {
-                return new Dictionary<Enums.ThemeMode, string>
+                foreach (var option in _themeModes)
                 {
-                    { Enums.ThemeMode.System, Localizer.String.ThemeSystem },
-                    { Enums.ThemeMode.Dark, Localizer.String.ThemeDark },
-                    { Enums.ThemeMode.Light, Localizer.String.ThemeLight }
-                };
+                    switch (option.Value)
+                    {
+                        case Enums.ThemeMode.Dark:
+                            option.Name = Localizer.String.ThemeDark;
+                            break;
+
+                        case Enums.ThemeMode.Light:
+                            option.Name = Localizer.String.ThemeLight;
+                            break;
+
+                        default:
+                            option.Name = Localizer.String.ThemeSystem;
+                            break;
+                    }
+                }
+
+                return _themeModes;
             }
         }
 

@@ -13,7 +13,8 @@ namespace WinMemoryCleaner
     public static class ExtensionMethods
     {
         /// <summary>
-        /// Capitalizes the first letter and every letter immediately following a dot, converting all other letters to lowercase.
+        /// Capitalizes the first letter of the text and of every sentence (after a dot), skipping leading punctuation such as ¿ or ¡.
+        /// Other letters keep their case, so acronyms (GB) and capitalized nouns (German) stay as written.
         /// </summary>
         /// <param name="obj">The object.</param>
         /// <returns></returns>
@@ -28,8 +29,8 @@ namespace WinMemoryCleaner
 
                 return Regex.Replace
                 (
-                    culture.TextInfo.ToLower(obj),
-                    @"(^|(?<=\.))(\s*)(\p{L})",
+                    obj,
+                    @"(^|(?<=\.))(\s*[\u00BF\u00A1""'(\u00AB]*)(\p{L})",
                     m => m.Groups[1].Value + m.Groups[2].Value + culture.TextInfo.ToUpper(m.Groups[3].Value[0])
                 );
             }

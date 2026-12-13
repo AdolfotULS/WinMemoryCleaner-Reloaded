@@ -150,6 +150,7 @@
     <Compile Include="Model\Hotkey.cs" />
     <Compile Include="Model\Language.cs" />
     <Compile Include="Model\Localization.cs" />
+    <Compile Include="Model\LocalizedOption.cs" />
     <Compile Include="Model\Log\Log.cs" />
     <Compile Include="Model\Log\LogOptimizationData.cs" />
     <Compile Include="Model\Log\LogOptimizationDataMemoryArea.cs" />
