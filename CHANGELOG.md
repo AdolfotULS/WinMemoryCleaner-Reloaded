@@ -2,6 +2,14 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.11
+
+**2026-12-13**
+
+- Fixed the theme setting showing empty after changing the language
+- Clearer, more consistent English and Spanish texts
+- Translated the remaining Indonesian texts
+
 ### 3.0.10
 
 **2026-12-13**
