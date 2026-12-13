@@ -279,7 +279,9 @@ jobs:
             release_artifacts/WinMemoryCleaner-Reloaded.zip
             release_artifacts/WinMemoryCleaner-Reloaded.exe.sha256
             release_artifacts/checksums.txt
-          draft: true
+          # Publish right away as the latest release (no draft)
+          draft: false
+          make_latest: true
           generate_release_notes: false
       
       - name: Update Scoop manifest
