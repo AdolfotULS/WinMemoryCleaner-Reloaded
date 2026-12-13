@@ -19,6 +19,10 @@ namespace WinMemoryCleaner
     {
         #region Fields
 
+        // Approximate taskbar colors (Windows 10/11), used to keep the transparent tray icon text readable
+        private static readonly Color DarkTaskbarBackground = Color.FromArgb(0x1C, 0x1C, 0x1C);
+        private static readonly Color LightTaskbarBackground = Color.FromArgb(0xEE, 0xEE, 0xEE);
+
         private int _currentRotationAngle;
         private Icon _currentIcon;
         private bool _disposed;
@@ -540,31 +544,78 @@ namespace WinMemoryCleaner
                     return new SolidBrush(solidBrush.Color);
                 }
 
+                // Transparent background: the text is drawn on the taskbar, which has its own light/dark theme
+                var taskbarBackground = ThemeManager.GetTaskbarTheme() == Enums.Theme.Light ? LightTaskbarBackground : DarkTaskbarBackground;
+                SolidBrush stateBrush;
+
                 if (isOptimizing)
-                {
-                    var solidBrush = Settings.TrayIconOptimizingColor as SolidBrush;
-                    return new SolidBrush(solidBrush.Color);
-                }
+                    stateBrush = Settings.TrayIconOptimizingColor as SolidBrush;
+                else if (memory.Physical.Used.Percentage >= Settings.TrayIconDangerLevel)
+                    stateBrush = Settings.TrayIconDangerColor as SolidBrush;
+                else if (memory.Physical.Used.Percentage >= Settings.TrayIconWarningLevel)
+                    stateBrush = Settings.TrayIconWarningColor as SolidBrush;
+                else
+                    stateBrush = Settings.TrayIconTextColor as SolidBrush;
 
-                if (memory.Physical.Used.Percentage >= Settings.TrayIconDangerLevel)
-                {
-                    var solidBrush = Settings.TrayIconDangerColor as SolidBrush;
-                    return new SolidBrush(solidBrush.Color);
-                }
-
-                if (memory.Physical.Used.Percentage >= Settings.TrayIconWarningLevel)
-                {
-                    var solidBrush = Settings.TrayIconWarningColor as SolidBrush;
-                    return new SolidBrush(solidBrush.Color);
-                }
-
-                var textBrush = Settings.TrayIconTextColor as SolidBrush;
-                return new SolidBrush(textBrush.Color);
+                return new SolidBrush(GetReadableColor(stateBrush.Color, taskbarBackground));
             }
             catch (Exception)
             {
                 return new SolidBrush(Color.White);
             }
+        }
+
+        /// <summary>
+        /// Gets the color, darkened or lightened just enough (keeping its hue) to reach a 4.5:1 contrast ratio against the background
+        /// </summary>
+        /// <param name="color">The color</param>
+        /// <param name="background">The background color</param>
+        /// <returns>The readable color</returns>
+        private static Color GetReadableColor(Color color, Color background)
+        {
+            const double minimumContrastRatio = 4.5;
+
+            var target = GetRelativeLuminance(background) > 0.5 ? Color.Black : Color.White;
+
+            for (var step = 0; step <= 20; step++)
+            {
+                var amount = step / 20d;
+                var mixed = Color.FromArgb(
+                    color.A,
+                    (int)Math.Round(color.R + ((target.R - color.R) * amount)),
+                    (int)Math.Round(color.G + ((target.G - color.G) * amount)),
+                    (int)Math.Round(color.B + ((target.B - color.B) * amount)));
+
+                if (GetContrastRatio(mixed, background) >= minimumContrastRatio)
+                    return mixed;
+            }
+
+            return target;
+        }
+
+        /// <summary>
+        /// Gets the WCAG contrast ratio between two colors
+        /// </summary>
+        private static double GetContrastRatio(Color first, Color second)
+        {
+            var firstLuminance = GetRelativeLuminance(first);
+            var secondLuminance = GetRelativeLuminance(second);
+
+            return (Math.Max(firstLuminance, secondLuminance) + 0.05) / (Math.Min(firstLuminance, secondLuminance) + 0.05);
+        }
+
+        /// <summary>
+        /// Gets the WCAG relative luminance of a color
+        /// </summary>
+        private static double GetRelativeLuminance(Color color)
+        {
+            Func<int, double> linearize = channel =>
+            {
+                var value = channel / 255d;
+                return value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4);
+            };
+
+            return (0.2126 * linearize(color.R)) + (0.7152 * linearize(color.G)) + (0.0722 * linearize(color.B));
         }
 
         /// <summary>

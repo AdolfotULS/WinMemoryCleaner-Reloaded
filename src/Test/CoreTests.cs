@@ -1289,6 +1289,57 @@ namespace WinMemoryCleaner.Test
 
                 Assert.IsNotNull(themes);
             }
+
+            [Test]
+            public void ThemeDictionaries_HaveTheSameKeys()
+            {
+                EnsureApplication();
+
+                var darkKeys = System.Linq.Enumerable.ToList(System.Linq.Enumerable.OrderBy(System.Linq.Enumerable.Select(System.Linq.Enumerable.Cast<object>(LoadThemeDictionary(Enums.Theme.Dark).Keys), key => key.ToString()), key => key));
+                var lightKeys = System.Linq.Enumerable.ToList(System.Linq.Enumerable.OrderBy(System.Linq.Enumerable.Select(System.Linq.Enumerable.Cast<object>(LoadThemeDictionary(Enums.Theme.Light).Keys), key => key.ToString()), key => key));
+
+                CollectionAssert.IsNotEmpty(darkKeys);
+                CollectionAssert.AreEqual(darkKeys, lightKeys);
+            }
+
+            [Test]
+            public void Theme_Set_SwapsTheMergedThemeDictionary()
+            {
+                EnsureApplication();
+
+                var resources = System.Windows.Application.Current.Resources;
+                var originalTheme = ThemeManager.Theme;
+                try
+                {
+                    ThemeManager.Theme = Enums.Theme.Light;
+                    var light = ((System.Windows.Media.SolidColorBrush)resources["PrimaryBackground"]).Color;
+
+                    ThemeManager.Theme = Enums.Theme.Dark;
+                    var dark = ((System.Windows.Media.SolidColorBrush)resources["PrimaryBackground"]).Color;
+
+                    Assert.AreEqual(System.Windows.Media.Color.FromRgb(0xF3, 0xF3, 0xF3), light);
+                    Assert.AreEqual(System.Windows.Media.Color.FromRgb(0x20, 0x20, 0x20), dark);
+                    Assert.AreEqual(1, System.Linq.Enumerable.Count(resources.MergedDictionaries, dictionary => dictionary.Source != null && dictionary.Source.OriginalString.Contains("Themes/")));
+                }
+                finally
+                {
+                    ThemeManager.Theme = originalTheme;
+                }
+            }
+
+            private static void EnsureApplication()
+            {
+                if (System.Windows.Application.Current == null)
+                    new System.Windows.Application();
+            }
+
+            private static System.Windows.ResourceDictionary LoadThemeDictionary(Enums.Theme theme)
+            {
+                return new System.Windows.ResourceDictionary
+                {
+                    Source = new Uri("pack://application:,,,/" + typeof(ThemeManager).Assembly.GetName().Name + ";component/Themes/" + theme + ".xaml", UriKind.Absolute)
+                };
+            }
         }
 
         #endregion
