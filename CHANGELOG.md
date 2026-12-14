@@ -2,6 +2,13 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.18
+
+**2026-12-14**
+
+- **Presets**: pick **Light**, **Balanced** or **Aggressive** to set the memory areas and the automatic optimization in one step, or save your own settings as a preset to apply, rename or delete later
+- The preset selector shows **Custom** when you change a setting by hand
+
 ### 3.0.17
 
 **2026-12-14**
