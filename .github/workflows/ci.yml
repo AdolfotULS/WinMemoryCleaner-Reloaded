@@ -97,6 +97,7 @@ jobs:
         with:
           files: TestResults.xml
           check_name: Unit Test Results
+          comment_mode: off
 
       - name: Get App Version
         id: version
