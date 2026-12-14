@@ -637,14 +637,14 @@ namespace WinMemoryCleaner
                     ));
                 };
 
-                add(Localizer.String.CombinedPageList, Enums.Memory.Areas.CombinedPageList, Computer.OperatingSystem.HasCombinedPageList, Constants.App.MemoryAreaDescription.CombinedPageList);
-                add(Localizer.String.ModifiedFileCache, Enums.Memory.Areas.ModifiedFileCache, Computer.OperatingSystem.HasModifiedFileCache, Constants.App.MemoryAreaDescription.ModifiedFileCache);
-                add(Localizer.String.ModifiedPageList, Enums.Memory.Areas.ModifiedPageList, Computer.OperatingSystem.HasModifiedPageList, Constants.App.MemoryAreaDescription.ModifiedPageList);
-                add(Localizer.String.RegistryCache, Enums.Memory.Areas.RegistryCache, Computer.OperatingSystem.HasRegistryHive, Constants.App.MemoryAreaDescription.RegistryCache);
-                add(Localizer.String.StandbyList, Enums.Memory.Areas.StandbyList, Computer.OperatingSystem.HasStandbyList, Constants.App.MemoryAreaDescription.StandbyList);
-                add(Localizer.String.StandbyListLowPriority, Enums.Memory.Areas.StandbyListLowPriority, Computer.OperatingSystem.HasStandbyList, Constants.App.MemoryAreaDescription.StandbyListLowPriority);
-                add(Localizer.String.SystemFileCache, Enums.Memory.Areas.SystemFileCache, Computer.OperatingSystem.HasSystemFileCache, Constants.App.MemoryAreaDescription.SystemFileCache);
-                add(Localizer.String.WorkingSet, Enums.Memory.Areas.WorkingSet, Computer.OperatingSystem.HasWorkingSet, Constants.App.MemoryAreaDescription.WorkingSet);
+                add(Localizer.String.CombinedPageList, Enums.Memory.Areas.CombinedPageList, Computer.OperatingSystem.HasCombinedPageList, Localizer.String.CombinedPageListDescription + "\n\n" + Constants.App.MemoryAreaSupport.CombinedPageList);
+                add(Localizer.String.ModifiedFileCache, Enums.Memory.Areas.ModifiedFileCache, Computer.OperatingSystem.HasModifiedFileCache, Localizer.String.ModifiedFileCacheDescription + "\n\n" + Constants.App.MemoryAreaSupport.ModifiedFileCache);
+                add(Localizer.String.ModifiedPageList, Enums.Memory.Areas.ModifiedPageList, Computer.OperatingSystem.HasModifiedPageList, Localizer.String.ModifiedPageListDescription + "\n\n" + Constants.App.MemoryAreaSupport.ModifiedPageList);
+                add(Localizer.String.RegistryCache, Enums.Memory.Areas.RegistryCache, Computer.OperatingSystem.HasRegistryHive, Localizer.String.RegistryCacheDescription + "\n\n" + Constants.App.MemoryAreaSupport.RegistryCache);
+                add(Localizer.String.StandbyList, Enums.Memory.Areas.StandbyList, Computer.OperatingSystem.HasStandbyList, Localizer.String.StandbyListDescription + "\n\n" + Constants.App.MemoryAreaSupport.StandbyList);
+                add(Localizer.String.StandbyListLowPriority, Enums.Memory.Areas.StandbyListLowPriority, Computer.OperatingSystem.HasStandbyList, Localizer.String.StandbyListLowPriorityDescription + "\n\n" + Constants.App.MemoryAreaSupport.StandbyListLowPriority);
+                add(Localizer.String.SystemFileCache, Enums.Memory.Areas.SystemFileCache, Computer.OperatingSystem.HasSystemFileCache, Localizer.String.SystemFileCacheDescription + "\n\n" + Constants.App.MemoryAreaSupport.SystemFileCache);
+                add(Localizer.String.WorkingSet, Enums.Memory.Areas.WorkingSet, Computer.OperatingSystem.HasWorkingSet, Localizer.String.WorkingSetDescription + "\n\n" + Constants.App.MemoryAreaSupport.WorkingSet);
 
                 return new ObservableCollection<ObservableItem<bool>>(items.OrderBy(item => item.Name));
             }

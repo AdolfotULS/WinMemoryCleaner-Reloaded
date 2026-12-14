@@ -33,6 +33,7 @@ namespace WinMemoryCleaner
         private string _virtualMemory;
         private string _warningLevel, _whenFreePhysicalMemoryIsBelow, _workingSet;
         private string _yes;
+        private string _combinedPageListDescription, _modifiedFileCacheDescription, _modifiedPageListDescription, _registryCacheDescription, _standbyListDescription, _standbyListLowPriorityDescription, _systemFileCacheDescription, _workingSetDescription;
 
         #endregion
 
@@ -120,6 +121,13 @@ namespace WinMemoryCleaner
         {
             get { return _combinedPageList; }
             private set { _combinedPageList = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string CombinedPageListDescription
+        {
+            get { return _combinedPageListDescription; }
+            private set { _combinedPageListDescription = value.Capitalize(); }
         }
 
         [DataMember]
@@ -277,10 +285,24 @@ namespace WinMemoryCleaner
         }
 
         [DataMember]
+        public string ModifiedFileCacheDescription
+        {
+            get { return _modifiedFileCacheDescription; }
+            private set { _modifiedFileCacheDescription = value.Capitalize(); }
+        }
+
+        [DataMember]
         public string ModifiedPageList
         {
             get { return _modifiedPageList; }
             private set { _modifiedPageList = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string ModifiedPageListDescription
+        {
+            get { return _modifiedPageListDescription; }
+            private set { _modifiedPageListDescription = value.Capitalize(); }
         }
 
         [DataMember]
@@ -365,6 +387,13 @@ namespace WinMemoryCleaner
         {
             get { return _registryCache; }
             private set { _registryCache = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string RegistryCacheDescription
+        {
+            get { return _registryCacheDescription; }
+            private set { _registryCacheDescription = value.Capitalize(); }
         }
 
         [DataMember]
@@ -466,10 +495,24 @@ namespace WinMemoryCleaner
         }
 
         [DataMember]
+        public string StandbyListDescription
+        {
+            get { return _standbyListDescription; }
+            private set { _standbyListDescription = value.Capitalize(); }
+        }
+
+        [DataMember]
         public string StandbyListLowPriority
         {
             get { return _standbyListLowPriority; }
             private set { _standbyListLowPriority = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string StandbyListLowPriorityDescription
+        {
+            get { return _standbyListLowPriorityDescription; }
+            private set { _standbyListLowPriorityDescription = value.Capitalize(); }
         }
 
         [DataMember]
@@ -491,6 +534,13 @@ namespace WinMemoryCleaner
         {
             get { return _systemFileCache; }
             private set { _systemFileCache = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string SystemFileCacheDescription
+        {
+            get { return _systemFileCacheDescription; }
+            private set { _systemFileCacheDescription = value.Capitalize(); }
         }
 
         [DataMember]
@@ -582,6 +632,13 @@ namespace WinMemoryCleaner
         {
             get { return _workingSet; }
             private set { _workingSet = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string WorkingSetDescription
+        {
+            get { return _workingSetDescription; }
+            private set { _workingSetDescription = value.Capitalize(); }
         }
 
         [DataMember]
