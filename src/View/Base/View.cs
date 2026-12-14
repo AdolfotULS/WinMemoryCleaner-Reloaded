@@ -22,6 +22,8 @@ namespace WinMemoryCleaner
         {
             Closed += OnWindowClosed;
             Loaded += OnWindowLoaded;
+            WindowCorners.Attach(this);
+            ContentRendered += OnWindowContentRendered;
 
             IsDialog = isDialog;
             Owner = owner;
@@ -62,6 +64,19 @@ namespace WinMemoryCleaner
         {
             if (Owner != null)
                 Owner.IsEnabled = true;
+        }
+
+        /// <summary>
+        /// Measures the window again after its first render: with WindowChrome, SizeToContent can size the window before the chrome removes the frame.
+        /// </summary>
+        /// <param name="sender">The sender.</param>
+        /// <param name="e">The <see cref="EventArgs"/> instance containing the event data.</param>
+        private void OnWindowContentRendered(object sender, EventArgs e)
+        {
+            ContentRendered -= OnWindowContentRendered;
+
+            if (SizeToContent != SizeToContent.Manual)
+                InvalidateMeasure();
         }
 
         /// <summary>

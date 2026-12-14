@@ -33,7 +33,6 @@ namespace WinMemoryCleaner.Test
         [TestCase(Enums.ThemeMode.Light)]
         public void RenderDocumentationScreenshots(Enums.ThemeMode theme)
         {
-            Assert.IsTrue(Application.Current == null || Application.Current == _application, "Another WPF application is already running in this test domain.");
 
             var previousStore = Settings.Store;
             Settings.Store = new MemorySettingsStore();
@@ -53,7 +52,8 @@ namespace WinMemoryCleaner.Test
                     DependencyInjection.Container.Register<IHotkeyService, HotkeyService>();
                     DependencyInjection.Container.Register<INotificationService>(new SilentNotificationService());
 
-                    _application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                    _application = Application.Current ?? new Application();
+                    _application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
                     _application.Resources = LoadAppResources();
                 }
 
@@ -91,11 +91,14 @@ namespace WinMemoryCleaner.Test
             }
         }
 
-        private static ResourceDictionary LoadAppResources()
+        internal static ResourceDictionary LoadAppResources(bool includeViewModelLocator = true)
         {
             var xaml = File.ReadAllText(Path.Combine(SourceDirectory, "App.xaml"));
             var resources = Regex.Match(xaml, @"<Application\.Resources>\s*(<ResourceDictionary>.*</ResourceDictionary>)\s*</Application\.Resources>", RegexOptions.Singleline).Groups[1].Value;
             var assembly = typeof(App).Assembly.GetName().Name;
+
+            if (!includeViewModelLocator)
+                resources = Regex.Replace(resources, @"\s*<local:ViewModelLocator [^>]*/>", string.Empty);
 
             resources = resources
                 .Replace("<ResourceDictionary>", "<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:System=\"clr-namespace:System;assembly=mscorlib\" xmlns:local=\"clr-namespace:WinMemoryCleaner;assembly=" + assembly + "\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">")

@@ -3,8 +3,7 @@
             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
             xmlns:local="clr-namespace:WinMemoryCleaner"
             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-            AllowsTransparency="True"
-            Background="Transparent"
+            Background="{DynamicResource PrimaryBackground}"
             BorderBrush="Transparent"
             BorderThickness="0"
             DataContext="{Binding MessageViewModel, Source={StaticResource ViewModelLocator}}"
@@ -19,10 +18,13 @@
             UseLayoutRounding="True"
             WindowStartupLocation="CenterScreen"
             WindowStyle="None">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="20" CornerRadius="0" GlassFrameThickness="0" ResizeBorderThickness="0" UseAeroCaptionButtons="False" />
+    </WindowChrome.WindowChrome>
     <Border Background="{DynamicResource PrimaryBackground}"
             BorderBrush="{DynamicResource PrimaryBorder}"
-            BorderThickness="1"
-            CornerRadius="10"
+            BorderThickness="{x:Static local:WindowCorners.BorderThickness}"
+            CornerRadius="{x:Static local:WindowCorners.CornerRadius}"
             Padding="20">
         <Grid>
             <Grid.RowDefinitions>
@@ -43,6 +45,7 @@
                         Padding="15, 5, 15, 5"
                         Visibility="{Binding LeftButton.Key, Converter={StaticResource NullToVisibilityConverter}}" />
                 <Button Click="OnRightButtonClick"
+                        Style="{StaticResource PrimaryButton}"
                         Content="{Binding RightButton.Key}"
                         Padding="15, 5, 15, 5"
                         Name="RightButton" />

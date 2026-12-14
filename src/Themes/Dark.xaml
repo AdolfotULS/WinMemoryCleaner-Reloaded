@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Dark theme (default, merged by App.xaml; WCAG AA: text 4.5:1 and borders 3:1 on PrimaryBackground and SecondaryBackground). Keep the same keys in Dark.xaml and Light.xaml; views reference the brushes with DynamicResource. -->
+<!-- Dark theme (default, merged by App.xaml; WCAG AA: text 4.5:1 and borders 3:1 on PrimaryBackground, SecondaryBackground and CardBackground). Keep the same keys in Dark.xaml and Light.xaml; views reference the brushes with DynamicResource. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options" mc:Ignorable="po">
     <!-- Carbon & Sky tokens (design/carbon-sky). Use OnPrimary on Primary or PrimaryContainer. -->
     <Color x:Key="PrimaryColor">#FF8ED5FF</Color>
@@ -28,8 +28,12 @@
     <Color x:Key="SecondaryBorderColor">#FF87929A</Color> <!-- Outline -->
     <Color x:Key="SecondaryDisabledColor">#FF87929A</Color> <!-- Outline -->
     <Color x:Key="SecondaryForegroundColor">#FFE0E3E8</Color> <!-- OnSurface -->
+    <!-- Surfaces of the control styles: cards (GroupBox) and segmented tab strips -->
+    <Color x:Key="CardBackgroundColor">#FF1C2024</Color> <!-- SurfaceContainer -->
+    <Color x:Key="SegmentedBackgroundColor">#FF0B0F12</Color> <!-- SurfaceContainerLowest -->
     <!-- Brushes (frozen: read-only and safe to read from any thread) -->
     <SolidColorBrush x:Key="Accent" Color="{StaticResource AccentColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="CardBackground" Color="{StaticResource CardBackgroundColor}" po:Freeze="True" />
     <SolidColorBrush x:Key="Danger" Color="{StaticResource DangerColor}" po:Freeze="True" />
     <SolidColorBrush x:Key="MemoryBarIndicatorBackground" Color="{StaticResource MemoryBarIndicatorBackgroundColor}" po:Freeze="True" />
     <SolidColorBrush x:Key="MemoryBarTrackBackground" Color="{StaticResource MemoryBarTrackBackgroundColor}" po:Freeze="True" />
@@ -46,6 +50,7 @@
     <SolidColorBrush x:Key="SecondaryBorder" Color="{StaticResource SecondaryBorderColor}" po:Freeze="True" />
     <SolidColorBrush x:Key="SecondaryDisabled" Color="{StaticResource SecondaryDisabledColor}" po:Freeze="True" />
     <SolidColorBrush x:Key="SecondaryForeground" Color="{StaticResource SecondaryForegroundColor}" po:Freeze="True" />
+    <SolidColorBrush x:Key="SegmentedBackground" Color="{StaticResource SegmentedBackgroundColor}" po:Freeze="True" />
     <SolidColorBrush x:Key="Success" Color="{StaticResource SuccessColor}" po:Freeze="True" />
     <SolidColorBrush x:Key="Surface" Color="{StaticResource SurfaceColor}" po:Freeze="True" />
     <SolidColorBrush x:Key="SurfaceContainer" Color="{StaticResource SurfaceContainerColor}" po:Freeze="True" />

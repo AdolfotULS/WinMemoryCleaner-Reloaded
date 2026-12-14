@@ -17,10 +17,10 @@ namespace WinMemoryCleaner
         private string _close, _closeAfterOptimization, _closeToTheNotificationArea, _collapse, _combinedPageList, _createStartMenuShortcut;
         private string _dangerLevel;
         private string _error, _errorAdminPrivilegeRequired, _errorCanNotSaveLog, _errorMemoryAreaOptimizationNotSupported, _errorResetCommand, _everyHour, _exit, _expand;
-        private string _free;
+        private string _fontSize, _free;
         private string _garbageCollector;
         private string _help, _hotkeyIsInUseByOperatingSystem;
-        private string _invalid;
+        private string _invalid, _language;
         private string _lowMemory;
         private string _manual, _memoryAreas, _memoryOptimized, _memoryUsage, _minimize, _modifiedFileCache, _modifiedPageList;
         private string _no;
@@ -202,6 +202,13 @@ namespace WinMemoryCleaner
         }
 
         [DataMember]
+        public string FontSize
+        {
+            get { return _fontSize; }
+            private set { _fontSize = value.Capitalize(); }
+        }
+
+        [DataMember]
         public string Free
         {
             get { return _free; }
@@ -234,6 +241,13 @@ namespace WinMemoryCleaner
         {
             get { return _invalid; }
             private set { _invalid = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string Language
+        {
+            get { return _language; }
+            private set { _language = value.Capitalize(); }
         }
 
         [DataMember]
