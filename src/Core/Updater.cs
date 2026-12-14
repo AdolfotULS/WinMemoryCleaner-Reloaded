@@ -86,7 +86,7 @@ namespace WinMemoryCleaner
         {
             try
             {
-                ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072 | (SecurityProtocolType)12288; // TLS 1.2 | TLS 1.3
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12 | SecurityProtocolType.Tls13;
             }
             catch (Exception ex)
             {
@@ -94,7 +94,7 @@ namespace WinMemoryCleaner
                 if (!(ex is NotSupportedException) && !(ex is ArgumentException))
                     throw;
 
-                ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072; // TLS 1.2
+                ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             }
         }
 
