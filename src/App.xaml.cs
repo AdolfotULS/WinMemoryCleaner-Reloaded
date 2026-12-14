@@ -387,7 +387,7 @@ namespace WinMemoryCleaner
         /// <param name="value">The value.</param>
         /// <param name="areas">The memory areas.</param>
         /// <returns><c>true</c> if the value contains only valid memory area names; otherwise, <c>false</c>.</returns>
-        private static bool TryParseMemoryAreas(string value, out Enums.Memory.Areas areas)
+        internal static bool TryParseMemoryAreas(string value, out Enums.Memory.Areas areas)
         {
             areas = Enums.Memory.Areas.None;
 

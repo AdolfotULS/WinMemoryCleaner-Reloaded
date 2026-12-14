@@ -867,11 +867,221 @@ namespace WinMemoryCleaner.Test
 
         #endregion
 
+        #region OptimizationPolicy Tests
+
+        [TestFixture]
+        public class OptimizationPolicyTests
+        {
+            private const long Gigabyte = 1024L * 1024L * 1024L;
+            private const Enums.Memory.Areas AllAreas = Enums.Memory.Areas.CombinedPageList | Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.WorkingSet;
+
+            private int _autoOptimizationInterval;
+            private int _autoOptimizationMemoryUsage;
+            private bool _skipAutoOptimizationOnFullScreen;
+            private int _standbyListThreshold;
+
+            [SetUp]
+            public void SetUp()
+            {
+                _autoOptimizationInterval = Settings.AutoOptimizationInterval;
+                _autoOptimizationMemoryUsage = Settings.AutoOptimizationMemoryUsage;
+                _skipAutoOptimizationOnFullScreen = Settings.SkipAutoOptimizationOnFullScreen;
+                _standbyListThreshold = Settings.StandbyListThreshold;
+
+                Settings.SkipAutoOptimizationOnFullScreen = false;
+            }
+
+            [TearDown]
+            public void TearDown()
+            {
+                Settings.AutoOptimizationInterval = _autoOptimizationInterval;
+                Settings.AutoOptimizationMemoryUsage = _autoOptimizationMemoryUsage;
+                Settings.SkipAutoOptimizationOnFullScreen = _skipAutoOptimizationOnFullScreen;
+                Settings.StandbyListThreshold = _standbyListThreshold;
+            }
+
+            private static Memory CreateMemoryWithStandbyList(long standbyListBytes)
+            {
+                var memory = Mocker.CreateHighMemoryUsage();
+                memory.StandbyList = new MemorySize(standbyListBytes);
+                return memory;
+            }
+
+            [Test]
+            public void GetMemoryAreas_Manual_KeepsStandbyListBelowThreshold()
+            {
+                Settings.StandbyListThreshold = 4;
+
+                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Manual, AllAreas, CreateMemoryWithStandbyList(1 * Gigabyte));
+
+                Assert.AreEqual(AllAreas, areas);
+            }
+
+            [Test]
+            public void GetMemoryAreas_ThresholdZero_KeepsStandbyList()
+            {
+                Settings.StandbyListThreshold = 0;
+
+                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Schedule, AllAreas, CreateMemoryWithStandbyList(1 * Gigabyte));
+
+                Assert.AreEqual(AllAreas, areas);
+            }
+
+            [TestCase(Enums.Memory.Optimization.Reason.Schedule)]
+            [TestCase(Enums.Memory.Optimization.Reason.LowMemory)]
+            public void GetMemoryAreas_Automatic_SkipsStandbyListAtOrBelowThreshold(Enums.Memory.Optimization.Reason reason)
+            {
+                Settings.StandbyListThreshold = 4;
+
+                var areas = OptimizationPolicy.GetMemoryAreas(reason, AllAreas | Enums.Memory.Areas.StandbyListLowPriority, CreateMemoryWithStandbyList(4 * Gigabyte));
+
+                Assert.AreEqual(Enums.Memory.Areas.CombinedPageList | Enums.Memory.Areas.WorkingSet, areas);
+            }
+
+            [Test]
+            public void GetMemoryAreas_Automatic_KeepsStandbyListAboveThreshold()
+            {
+                Settings.StandbyListThreshold = 4;
+
+                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Schedule, AllAreas, CreateMemoryWithStandbyList(5 * Gigabyte));
+
+                Assert.AreEqual(AllAreas, areas);
+            }
+
+            [Test]
+            public void GetMemoryAreas_UnknownStandbyListSize_KeepsSelection()
+            {
+                Settings.StandbyListThreshold = 4;
+
+                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Schedule, AllAreas, CreateMemoryWithStandbyList(0));
+
+                Assert.AreEqual(AllAreas, areas);
+            }
+
+            [Test]
+            public void GetDueReason_NothingConfigured_ReturnsNull()
+            {
+                Settings.AutoOptimizationInterval = 0;
+                Settings.AutoOptimizationMemoryUsage = 0;
+
+                Assert.IsNull(OptimizationPolicy.GetDueReason(Mocker.CreateCriticalMemoryUsage(), DateTimeOffset.MinValue, DateTimeOffset.MinValue));
+            }
+
+            [Test]
+            public void GetDueReason_IntervalElapsed_ReturnsSchedule()
+            {
+                Settings.AutoOptimizationInterval = 1;
+                Settings.AutoOptimizationMemoryUsage = 0;
+
+                var reason = OptimizationPolicy.GetDueReason(Mocker.CreateLowMemoryUsage(), DateTimeOffset.Now.AddHours(-2), DateTimeOffset.Now);
+
+                Assert.AreEqual(Enums.Memory.Optimization.Reason.Schedule, reason);
+            }
+
+            [Test]
+            public void GetDueReason_IntervalNotElapsed_ReturnsNull()
+            {
+                Settings.AutoOptimizationInterval = 1;
+                Settings.AutoOptimizationMemoryUsage = 0;
+
+                Assert.IsNull(OptimizationPolicy.GetDueReason(Mocker.CreateLowMemoryUsage(), DateTimeOffset.Now.AddMinutes(-30), DateTimeOffset.Now));
+            }
+
+            [Test]
+            public void GetDueReason_FreeMemoryBelowThreshold_ReturnsLowMemory()
+            {
+                Settings.AutoOptimizationInterval = 0;
+                Settings.AutoOptimizationMemoryUsage = 30;
+
+                var reason = OptimizationPolicy.GetDueReason(Mocker.CreateHighMemoryUsage(), DateTimeOffset.Now, DateTimeOffset.Now.AddMinutes(-(Constants.App.AutoOptimizationMemoryUsageInterval + 1)));
+
+                Assert.AreEqual(Enums.Memory.Optimization.Reason.LowMemory, reason);
+            }
+
+            [Test]
+            public void GetDueReason_FreeMemoryAboveThreshold_ReturnsNull()
+            {
+                Settings.AutoOptimizationInterval = 0;
+                Settings.AutoOptimizationMemoryUsage = 30;
+
+                Assert.IsNull(OptimizationPolicy.GetDueReason(Mocker.CreateLowMemoryUsage(), DateTimeOffset.Now, DateTimeOffset.MinValue));
+            }
+
+            [Test]
+            public void GetDueReason_LowMemoryWithinCooldown_ReturnsNull()
+            {
+                Settings.AutoOptimizationInterval = 0;
+                Settings.AutoOptimizationMemoryUsage = 30;
+
+                Assert.IsNull(OptimizationPolicy.GetDueReason(Mocker.CreateHighMemoryUsage(), DateTimeOffset.Now, DateTimeOffset.Now));
+            }
+        }
+
+        #endregion
+
+        #region Command Line Tests
+
+        [TestFixture]
+        public class CommandLineTests
+        {
+            [TestCase("StandbyList", Enums.Memory.Areas.StandbyList)]
+            [TestCase("workingset", Enums.Memory.Areas.WorkingSet)]
+            [TestCase(" CombinedPageList ", Enums.Memory.Areas.CombinedPageList)]
+            [TestCase("StandbyList,WorkingSet", Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.WorkingSet)]
+            public void TryParseMemoryAreas_ValidNames_ReturnsAreas(string value, Enums.Memory.Areas expected)
+            {
+                Enums.Memory.Areas areas;
+
+                Assert.IsTrue(App.TryParseMemoryAreas(value, out areas));
+                Assert.AreEqual(expected, areas);
+            }
+
+            [TestCase(null)]
+            [TestCase("")]
+            [TestCase("   ")]
+            [TestCase("255")]
+            [TestCase("-1")]
+            [TestCase("+16")]
+            [TestCase("None")]
+            [TestCase("NotAnArea")]
+            [TestCase("Optimize")]
+            public void TryParseMemoryAreas_InvalidValues_ReturnsFalse(string value)
+            {
+                Enums.Memory.Areas areas;
+
+                Assert.IsFalse(App.TryParseMemoryAreas(value, out areas));
+            }
+        }
+
+        #endregion
+
         #region Updater Tests
 
         [TestFixture]
         public class UpdaterTests
         {
+            private const string Hash = "0123456789abcdef0123456789ABCDEF0123456789abcdef0123456789ABCDEF";
+
+            [TestCase(Hash)]
+            [TestCase(Hash + "  WinMemoryCleaner-Reloaded.exe")]
+            [TestCase(Hash + " *WinMemoryCleaner-Reloaded.exe\r\n")]
+            [TestCase("\n" + Hash + "\t")]
+            public void ParseSha256_ValidFormats_ReturnsHash(string content)
+            {
+                Assert.AreEqual(Hash, Updater.ParseSha256(content));
+            }
+
+            [TestCase(null)]
+            [TestCase("")]
+            [TestCase("not a hash")]
+            [TestCase("0123456789abcdef")]
+            [TestCase(Hash + "0")]
+            [TestCase("g123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")]
+            public void ParseSha256_InvalidContent_ReturnsNull(string content)
+            {
+                Assert.IsNull(Updater.ParseSha256(content));
+            }
+
             [Test]
             public void CreateUpdateDirectorySecurity_GrantsOnlyAdministratorsAndSystem_WithoutInheritance()
             {

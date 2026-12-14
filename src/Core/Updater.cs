@@ -138,16 +138,27 @@ namespace WinMemoryCleaner
             }
             else
             {
-                // Accepts "<hash>", "<hash>  <file>" and "<hash> *<file>" (sha256sum format)
-                var checksum = (e.Result ?? string.Empty).Split(new[] { ' ', '\t', '\r', '\n', '*' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+                var checksum = ParseSha256(e.Result);
 
-                if (checksum == null || !Regex.IsMatch(checksum, "^[0-9a-fA-F]{64}$"))
+                if (checksum == null)
                     throw new Exception("Invalid SHA256 checksum file.");
 
                 updateInfo.Sha256 = checksum;
             }
 
             _client.DownloadFileAsync(Constants.App.Repository.LatestExeUri, updateInfo.TempFile, updateInfo);
+        }
+
+        /// <summary>
+        /// Parses a SHA256 checksum file: "&lt;hash&gt;", "&lt;hash&gt;  &lt;file&gt;" or "&lt;hash&gt; *&lt;file&gt;" (sha256sum format).
+        /// </summary>
+        /// <param name="content">The checksum file content.</param>
+        /// <returns>The 64-character hexadecimal hash, or <c>null</c> when the content is not a valid checksum.</returns>
+        internal static string ParseSha256(string content)
+        {
+            var checksum = (content ?? string.Empty).Split(new[] { ' ', '\t', '\r', '\n', '*' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+
+            return checksum != null && Regex.IsMatch(checksum, "^[0-9a-fA-F]{64}$") ? checksum : null;
         }
 
         private static void OnFileDownloadCompleted(object sender, AsyncCompletedEventArgs e)
