@@ -215,6 +215,23 @@ namespace WinMemoryCleaner.Test
         }
 
         [Test]
+        public void Load_RefusesValuesAboveTheSliderLimits()
+        {
+            PresetStore.Save(OptimizationPreset.Capture("Huge"));
+
+            using (var key = _store.CreateKey(Constants.App.Registry.Key.Presets + @"\Huge"))
+            {
+                key.SetValue("AutoOptimizationInterval", 169);
+                key.SetValue("StandbyListThreshold", 65);
+            }
+
+            var loaded = PresetStore.LoadUserPresets().Single();
+
+            Assert.AreEqual(0, loaded.AutoOptimizationInterval);
+            Assert.AreEqual(0, loaded.StandbyListThreshold);
+        }
+
+        [Test]
         public void LoadUserPresets_IsEmptyWithoutThePresetsKey()
         {
             CollectionAssert.IsEmpty(PresetStore.LoadUserPresets());

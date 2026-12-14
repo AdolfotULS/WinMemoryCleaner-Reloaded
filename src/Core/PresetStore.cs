@@ -11,6 +11,16 @@ namespace WinMemoryCleaner
     /// </summary>
     public static class PresetStore
     {
+        /// <summary>
+        /// The longest automatic optimization interval in hours, as the interval slider allows.
+        /// </summary>
+        private const int MaxAutoOptimizationInterval = 168;
+
+        /// <summary>
+        /// The largest standby list threshold in GB, as the threshold slider allows.
+        /// </summary>
+        private const int MaxStandbyListThreshold = 64;
+
         private static readonly char[] InvalidNameCharacters = { '\\', '/', ':', '*', '?', '"', '<', '>', '|' };
 
         /// <summary>
@@ -108,7 +118,16 @@ namespace WinMemoryCleaner
             if (string.Equals(preset.Name, renamed.Name, StringComparison.OrdinalIgnoreCase))
             {
                 Settings.Store.DeleteKey(GetKeyName(preset.Name));
-                Write(renamed);
+
+                try
+                {
+                    Write(renamed);
+                }
+                catch
+                {
+                    Write(preset);
+                    throw;
+                }
             }
             else
             {
@@ -216,9 +235,9 @@ namespace WinMemoryCleaner
                     name,
                     false,
                     ReadMemoryAreas(key, defaults.MemoryAreas),
-                    ReadInt(key, Helper.NameOf(() => defaults.AutoOptimizationInterval), defaults.AutoOptimizationInterval, 0, int.MaxValue),
+                    ReadInt(key, Helper.NameOf(() => defaults.AutoOptimizationInterval), defaults.AutoOptimizationInterval, 0, MaxAutoOptimizationInterval),
                     ReadInt(key, Helper.NameOf(() => defaults.AutoOptimizationMemoryUsage), defaults.AutoOptimizationMemoryUsage, 0, 100),
-                    ReadInt(key, Helper.NameOf(() => defaults.StandbyListThreshold), defaults.StandbyListThreshold, 0, int.MaxValue),
+                    ReadInt(key, Helper.NameOf(() => defaults.StandbyListThreshold), defaults.StandbyListThreshold, 0, MaxStandbyListThreshold),
                     ReadBool(key, Helper.NameOf(() => defaults.ExcludeForegroundApp), defaults.ExcludeForegroundApp),
                     ReadBool(key, Helper.NameOf(() => defaults.SkipAutoOptimizationOnFullScreen), defaults.SkipAutoOptimizationOnFullScreen),
                     ReadList(key, Helper.NameOf(() => defaults.ProcessExclusionList)),
