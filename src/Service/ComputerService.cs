@@ -1,4 +1,5 @@
-﻿using Microsoft.Win32.SafeHandles;
+﻿#nullable enable
+using Microsoft.Win32.SafeHandles;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -22,10 +23,10 @@ namespace WinMemoryCleaner
         // "Memory Compression" is the name reported by Process.ProcessName (Windows 10+), "MemCompression" is kept as a fallback
         private static readonly string[] _memoryCompressionProcessNames = { "Memory Compression", "MemCompression" };
 
-        private volatile string _excludedForegroundProcess;
+        private volatile string? _excludedForegroundProcess;
         private Memory _memory = new Memory(new Structs.Windows.MemoryStatusEx());
         private volatile int _memoryListInformationState; // 0 = unknown, 1 = available, -1 = unavailable (privilege not held or not supported)
-        private OperatingSystem _operatingSystem;
+        private OperatingSystem? _operatingSystem;
 
         #endregion
 
@@ -105,13 +106,13 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Occurs when [optimize progress is update].
         /// </summary>
-        public event Action<byte, string> OnOptimizeProgressUpdate;
+        public event Action<byte, string>? OnOptimizeProgressUpdate;
 
         #endregion
 
         #region Methods (Computer)
 
-        private static SafeFileHandle OpenVolumeHandle(string driveLetter)
+        private static SafeFileHandle? OpenVolumeHandle(string driveLetter)
         {
             if (string.IsNullOrWhiteSpace(driveLetter))
                 return null;
@@ -816,10 +817,13 @@ namespace WinMemoryCleaner
             var errors = new StringBuilder();
             var processExclusionList = GetProcessExclusionListSnapshot();
 
-            if (!string.IsNullOrWhiteSpace(_excludedForegroundProcess))
+            // The volatile field is read once, so the check and both names use the same value even if another optimization overwrites it
+            var excludedForegroundProcess = _excludedForegroundProcess;
+
+            if (excludedForegroundProcess is not null && !string.IsNullOrWhiteSpace(excludedForegroundProcess))
             {
-                processExclusionList.Add(_excludedForegroundProcess);
-                processExclusionList.Add(_excludedForegroundProcess + ".exe");
+                processExclusionList.Add(excludedForegroundProcess);
+                processExclusionList.Add(excludedForegroundProcess + ".exe");
             }
 
             if (processExclusionList.Count > 0)
