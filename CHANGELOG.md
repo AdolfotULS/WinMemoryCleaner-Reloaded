@@ -2,6 +2,12 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.15
+
+**2026-12-14**
+
+- Fixed **Always on top**: after the window was shown from the tray icon, from the hotkey or by a second instance, turning the option on or off no longer changed the window
+
 ### 3.0.14
 
 **2026-12-14**
