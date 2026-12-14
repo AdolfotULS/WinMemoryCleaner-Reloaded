@@ -3,6 +3,8 @@ using System;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Security.AccessControl;
+using System.Security.Principal;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
@@ -1050,6 +1052,95 @@ namespace WinMemoryCleaner.Test
                 Enums.Memory.Areas areas;
 
                 Assert.IsFalse(App.TryParseMemoryAreas(value, out areas));
+            }
+        }
+
+        #endregion
+
+        #region Service Installer Tests
+
+        [TestFixture]
+        public class ServiceInstallerTests
+        {
+            private static readonly SecurityIdentifier Administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+            private static readonly SecurityIdentifier LocalSystem = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
+            private static readonly SecurityIdentifier Users = new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null);
+            private static readonly SecurityIdentifier AuthenticatedUsers = new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null);
+
+            private static DirectorySecurity CreateProtectedSecurity()
+            {
+                var security = new DirectorySecurity();
+                security.SetAccessRuleProtection(true, false);
+                security.SetOwner(Administrators);
+                security.AddAccessRule(new FileSystemAccessRule(Administrators, FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                security.AddAccessRule(new FileSystemAccessRule(LocalSystem, FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                return security;
+            }
+
+            [Test]
+            public void IsWritableByNonAdministrators_ProgramFilesLikeAcl_ReturnsFalse()
+            {
+                var security = CreateProtectedSecurity();
+                security.AddAccessRule(new FileSystemAccessRule(Users, FileSystemRights.ReadAndExecute, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+
+                Assert.IsFalse(WinServiceInstaller.IsWritableByNonAdministrators(security));
+            }
+
+            [TestCase(FileSystemRights.Modify)]
+            [TestCase(FileSystemRights.WriteData)]
+            [TestCase(FileSystemRights.AppendData)]
+            [TestCase(FileSystemRights.Delete)]
+            [TestCase(FileSystemRights.ChangePermissions)]
+            [TestCase(FileSystemRights.TakeOwnership)]
+            public void IsWritableByNonAdministrators_UserCanWrite_ReturnsTrue(FileSystemRights rights)
+            {
+                var security = CreateProtectedSecurity();
+                security.AddAccessRule(new FileSystemAccessRule(AuthenticatedUsers, rights, AccessControlType.Allow));
+
+                Assert.IsTrue(WinServiceInstaller.IsWritableByNonAdministrators(security));
+            }
+
+            [Test]
+            public void IsWritableByNonAdministrators_UserOwner_ReturnsTrue()
+            {
+                var security = CreateProtectedSecurity();
+                security.SetOwner(Users);
+
+                Assert.IsTrue(WinServiceInstaller.IsWritableByNonAdministrators(security));
+            }
+
+            [Test]
+            public void IsWritableByNonAdministrators_InheritOnlyUserRule_ReturnsFalse()
+            {
+                var security = CreateProtectedSecurity();
+                security.AddAccessRule(new FileSystemAccessRule(Users, FileSystemRights.Modify, InheritanceFlags.ContainerInherit, PropagationFlags.InheritOnly, AccessControlType.Allow));
+
+                Assert.IsFalse(WinServiceInstaller.IsWritableByNonAdministrators(security));
+            }
+
+            [Test]
+            public void IsWritableByNonAdministrators_Null_Throws()
+            {
+                Assert.Throws<ArgumentNullException>(() => WinServiceInstaller.IsWritableByNonAdministrators(null));
+            }
+
+            [Test]
+            public void EnsureSecureLocation_UserTempFolder_Throws()
+            {
+                var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(directory);
+                var path = Path.Combine(directory, "app.exe");
+
+                try
+                {
+                    File.WriteAllText(path, string.Empty);
+
+                    Assert.Throws<InvalidOperationException>(() => WinServiceInstaller.EnsureSecureLocation(path));
+                }
+                finally
+                {
+                    Directory.Delete(directory, true);
+                }
             }
         }
 

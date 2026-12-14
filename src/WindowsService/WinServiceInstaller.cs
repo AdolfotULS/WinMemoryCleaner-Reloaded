@@ -3,7 +3,11 @@ using System.Collections;
 using System.ComponentModel;
 using System.Configuration.Install;
 using System.Diagnostics;
+using System.IO;
+using System.Linq;
 using System.Reflection;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.ServiceProcess;
 
 namespace WinMemoryCleaner
@@ -14,6 +18,16 @@ namespace WinMemoryCleaner
     [RunInstaller(true)]
     public class WinServiceInstaller : Installer
     {
+        private const FileSystemRights WriteRights = FileSystemRights.WriteData | FileSystemRights.AppendData | FileSystemRights.WriteAttributes | FileSystemRights.WriteExtendedAttributes | FileSystemRights.Delete | FileSystemRights.DeleteSubdirectoriesAndFiles | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
+
+        private static readonly SecurityIdentifier[] TrustedSids =
+        {
+            new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+            new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null),
+            new SecurityIdentifier(WellKnownSidType.CreatorOwnerSid, null),
+            new SecurityIdentifier("S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464")
+        };
+
         private readonly ServiceInstaller _serviceInstaller;
         private readonly ServiceProcessInstaller _processInstaller;
 
@@ -45,14 +59,54 @@ namespace WinMemoryCleaner
         /// </summary>
         public static void Install()
         {
+            var path = Assembly.GetExecutingAssembly().Location;
+
+            EnsureSecureLocation(path);
+
             Uninstall();
 
             ManagedInstallerClass.InstallHelper(new[]
             {
                 "/LogFile=" + Constants.App.Name + ".log",
                 "/LogToConsole=true",
-                Assembly.GetExecutingAssembly().Location
+                path
             });
+        }
+
+        /// <summary>
+        /// Refuses to install the service when a non-administrator can change the executable or its folder, because the service runs it as SYSTEM.
+        /// </summary>
+        /// <param name="path">The executable path.</param>
+        /// <exception cref="InvalidOperationException">The executable or its folder can be changed by a non-administrator.</exception>
+        internal static void EnsureSecureLocation(string path)
+        {
+            var directory = Path.GetDirectoryName(path);
+
+            if (IsWritableByNonAdministrators(File.GetAccessControl(path)) || IsWritableByNonAdministrators(Directory.GetAccessControl(directory)))
+                throw new InvalidOperationException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "The service runs as SYSTEM, so it cannot be installed from a folder that non-administrators can change: {0}. Move {1} to a protected folder such as Program Files and run /Install again.", directory, Path.GetFileName(path)));
+        }
+
+        /// <summary>
+        /// Determines whether a principal other than Administrators, SYSTEM or TrustedInstaller owns or can change the secured object.
+        /// </summary>
+        /// <param name="security">The file or directory security.</param>
+        /// <returns><c>true</c> if a non-administrator can change the object; otherwise, <c>false</c>.</returns>
+        internal static bool IsWritableByNonAdministrators(FileSystemSecurity security)
+        {
+            if (security == null)
+                throw new ArgumentNullException("security");
+
+            var owner = security.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
+
+            if (owner == null || !TrustedSids.Contains(owner))
+                return true;
+
+            return security.GetAccessRules(true, true, typeof(SecurityIdentifier))
+                .Cast<FileSystemAccessRule>()
+                .Any(rule => rule.AccessControlType == AccessControlType.Allow
+                    && (rule.PropagationFlags & PropagationFlags.InheritOnly) == 0
+                    && (rule.FileSystemRights & WriteRights) != 0
+                    && !TrustedSids.Contains((SecurityIdentifier)rule.IdentityReference));
         }
 
         /// <summary>

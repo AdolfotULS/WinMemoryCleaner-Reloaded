@@ -763,6 +763,7 @@ namespace WinMemoryCleaner
                         break;
 
                     case Enums.StartupType.Installation:
+                        Logger.EnableConsoleOutput();
                         WinServiceInstaller.Install();
 
                         Shutdown();
