@@ -4,15 +4,19 @@ updates:
     directory: "/src"
     schedule:
       interval: "weekly"
-    target-branch: "develop"
+    target-branch: "main"
     labels:
       - "dependencies"
       - "nuget"
+    ignore:
+      - dependency-name: "NUnit"
+      - dependency-name: "NUnit.Runners"
+      - dependency-name: "NUnitTestAdapter"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
-    target-branch: "develop"
+    target-branch: "main"
     labels:
       - "dependencies"
       - "github-actions"
