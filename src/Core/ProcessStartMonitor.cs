@@ -22,7 +22,7 @@ namespace WinMemoryCleaner
         /// <returns>The name of a watched process that started; <c>null</c> if none did (and always on the first check).</returns>
         public string? Check(ICollection<string>? watched, IEnumerable<string> running)
         {
-            var current = new HashSet<string>(running.Select(Settings.NormalizeProcessName).Where(name => !string.IsNullOrEmpty(name)), StringComparer.OrdinalIgnoreCase);
+            var current = new HashSet<string>(running.Select(Settings.NormalizeProcessName).OfType<string>().Where(name => name.Length > 0), StringComparer.OrdinalIgnoreCase);
             var previous = _running;
 
             _running = current;
