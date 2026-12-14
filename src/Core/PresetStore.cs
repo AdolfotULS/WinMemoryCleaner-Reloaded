@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -164,7 +165,7 @@ namespace WinMemoryCleaner
         /// <param name="name">The name.</param>
         /// <param name="renamingFrom">The name of the preset being renamed, which the new name may repeat; <c>null</c> for a new preset.</param>
         /// <returns>The result.</returns>
-        public static Enums.PresetNameValidation ValidateName(string name, string renamingFrom)
+        public static Enums.PresetNameValidation ValidateName(string name, string? renamingFrom)
         {
             if (string.IsNullOrWhiteSpace(name))
                 return Enums.PresetNameValidation.Empty;
@@ -222,7 +223,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="name">The preset name (the key name).</param>
         /// <returns>The preset; <c>null</c> when it does not exist.</returns>
-        private static OptimizationPreset Load(string name)
+        private static OptimizationPreset? Load(string name)
         {
             var defaults = OptimizationPreset.BuiltIn.First(preset => preset.Name == OptimizationPreset.BalancedName);
 
@@ -297,9 +298,7 @@ namespace WinMemoryCleaner
             if (list != null)
                 return list;
 
-            var single = value as string;
-
-            return string.IsNullOrEmpty(single) ? new string[0] : new[] { single };
+            return value is string { Length: > 0 } single ? new[] { single } : new string[0];
         }
 
         private static Enums.Memory.Areas ReadMemoryAreas(ISettingsKey key, Enums.Memory.Areas defaultValue)

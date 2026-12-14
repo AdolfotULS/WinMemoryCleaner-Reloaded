@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -45,7 +46,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="obj">The object.</param>
         /// <returns></returns>
-        public static object DefaultValue(this Type obj)
+        public static object? DefaultValue(this Type obj)
         {
             return obj.IsValueType && Nullable.GetUnderlyingType(obj) == null ? Activator.CreateInstance(obj) : null;
         }
@@ -95,18 +96,18 @@ namespace WinMemoryCleaner
         /// <param name="obj">The object.</param>
         /// <returns></returns>
         /// <exception cref="NotImplementedException"></exception>
-        public static KeyValuePair<string, bool?> GetKeyValue(this Enums.Dialog.Button obj)
+        public static KeyValuePair<string?, bool?> GetKeyValue(this Enums.Dialog.Button obj)
         {
             switch (obj)
             {
                 case Enums.Dialog.Button.None:
-                    return new KeyValuePair<string, bool?>(null, null);
+                    return new KeyValuePair<string?, bool?>(null, null);
 
                 case Enums.Dialog.Button.Yes:
-                    return new KeyValuePair<string, bool?>(Localizer.String.Yes, true);
+                    return new KeyValuePair<string?, bool?>(Localizer.String.Yes, true);
 
                 case Enums.Dialog.Button.No:
-                    return new KeyValuePair<string, bool?>(Localizer.String.No, false);
+                    return new KeyValuePair<string?, bool?>(Localizer.String.No, false);
 
                 default:
                     throw new NotImplementedException();
@@ -116,7 +117,7 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Returns a compact, de-duplicated message across the exception chain.
         /// </summary>
-        public static string GetMessage(this Exception obj)
+        public static string? GetMessage(this Exception? obj)
         {
             if (obj == null)
                 return null;
@@ -254,7 +255,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="obj">The object.</param>
         /// <returns></returns>
-        public static Brush ToBrush(this System.Windows.Media.Brush obj)
+        public static Brush? ToBrush(this System.Windows.Media.Brush? obj)
         {
             var mediaBrush = obj as System.Windows.Media.SolidColorBrush;
 

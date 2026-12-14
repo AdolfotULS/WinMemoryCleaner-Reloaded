@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -11,7 +12,7 @@ namespace WinMemoryCleaner
     /// </summary>
     internal sealed class ProcessStartMonitor
     {
-        private HashSet<string> _running;
+        private HashSet<string>? _running;
 
         /// <summary>
         /// Checks the running process names and returns the watched process that started since the last check.
@@ -19,7 +20,7 @@ namespace WinMemoryCleaner
         /// <param name="watched">The watched process names (normalized, see <see cref="Settings.NormalizeProcessName" />).</param>
         /// <param name="running">The running process names.</param>
         /// <returns>The name of a watched process that started; <c>null</c> if none did (and always on the first check).</returns>
-        public string Check(ICollection<string> watched, IEnumerable<string> running)
+        public string? Check(ICollection<string>? watched, IEnumerable<string> running)
         {
             var current = new HashSet<string>(running.Select(Settings.NormalizeProcessName).Where(name => !string.IsNullOrEmpty(name)), StringComparer.OrdinalIgnoreCase);
             var previous = _running;
@@ -36,7 +37,7 @@ namespace WinMemoryCleaner
         /// Checks the processes running now. See <see cref="Check(ICollection{string}, IEnumerable{string})" />.
         /// </summary>
         /// <returns>The name of a watched process that started; otherwise, <c>null</c>.</returns>
-        public string Check()
+        public string? Check()
         {
             var watched = Settings.ProcessStartList;
 

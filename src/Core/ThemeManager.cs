@@ -1,4 +1,5 @@
-﻿using Microsoft.Win32;
+﻿#nullable enable
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -33,7 +34,7 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Occurs after the applied theme changed (e.g. to refresh the tray icon menu colors). Raised on the UI thread.
         /// </summary>
-        public static event EventHandler ThemeChanged;
+        public static event EventHandler? ThemeChanged;
 
         /// <summary>
         /// Gets the accent color for Windows Forms controls.
