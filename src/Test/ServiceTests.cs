@@ -56,12 +56,51 @@ namespace WinMemoryCleaner.Test
 
                 Assert.AreEqual(1, steps.Count);
                 Assert.AreEqual(Localizer.String.StandbyListLowPriority, steps[0].Name);
+                Assert.AreEqual(Enums.Memory.Areas.StandbyListLowPriority, steps[0].Area);
+            }
+
+            [Test]
+            public void GetOptimizationSteps_AllAreas_HaveTheirMemoryArea()
+            {
+                var areas = (Enums.Memory.Areas)Enum.GetValues(typeof(Enums.Memory.Areas)).Cast<int>().Sum();
+
+                var stepAreas = _computerService.GetOptimizationSteps(areas).Select(step => step.Area).ToArray();
+
+                CollectionAssert.AreEqual(new[]
+                {
+                    Enums.Memory.Areas.WorkingSet,
+                    Enums.Memory.Areas.SystemFileCache,
+                    Enums.Memory.Areas.ModifiedPageList,
+                    Enums.Memory.Areas.StandbyList,
+                    Enums.Memory.Areas.CombinedPageList,
+                    Enums.Memory.Areas.RegistryCache,
+                    Enums.Memory.Areas.ModifiedFileCache
+                }, stepAreas);
+            }
+
+            [TestCase(0, "0.0")]
+            [TestCase(1234, "1.2")]
+            [TestCase(65000, "65.0")]
+            public void FormatDuration_IsInvariantSeconds(int milliseconds, string expected)
+            {
+                var culture = System.Threading.Thread.CurrentThread.CurrentCulture;
+
+                try
+                {
+                    System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("pt-BR");
+
+                    Assert.AreEqual(expected, ComputerService.FormatDuration(TimeSpan.FromMilliseconds(milliseconds)));
+                }
+                finally
+                {
+                    System.Threading.Thread.CurrentThread.CurrentCulture = culture;
+                }
             }
 
             [Test]
             public void OptimizationStep_NullAction_Throws()
             {
-                Assert.Throws<ArgumentNullException>(() => new OptimizationStep("name", null));
+                Assert.Throws<ArgumentNullException>(() => new OptimizationStep(Enums.Memory.Areas.WorkingSet, "name", null));
             }
 
             [Test]

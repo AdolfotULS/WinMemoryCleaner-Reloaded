@@ -210,6 +210,32 @@ namespace WinMemoryCleaner.Test
             {
                 Assert.DoesNotThrow(() => new Log(Enums.Log.Levels.Information, "Test message", null, null));
             }
+
+            [TestCase(Enums.Log.Levels.Debug, 0)]
+            [TestCase(Enums.Log.Levels.Information, Constants.App.EventId.Information)]
+            [TestCase(Enums.Log.Levels.Warning, Constants.App.EventId.Warning)]
+            [TestCase(Enums.Log.Levels.Error, Constants.App.EventId.Error)]
+            public void EventId_DefaultsToTheLevelId(Enums.Log.Levels level, int expected)
+            {
+                Assert.AreEqual(expected, new Log(level, "message").EventId);
+            }
+
+            [Test]
+            public void EventId_UsesTheGivenId()
+            {
+                var log = new Log(Enums.Log.Levels.Information, "message", null, null, null, Constants.App.EventId.OptimizationCompleted);
+
+                Assert.AreEqual(Constants.App.EventId.OptimizationCompleted, log.EventId);
+            }
+
+            [Test]
+            public void Serialize_Minified_IsOneLineWithTheEventId()
+            {
+                var json = Helper.Serialize(new Log(Enums.Log.Levels.Error, "message", null, null, null, Constants.App.EventId.OptimizationFailed), true);
+
+                StringAssert.DoesNotContain(System.Environment.NewLine, json);
+                StringAssert.Contains("\"eventId\":1102", json);
+            }
         }
 
         #endregion
@@ -561,6 +587,13 @@ namespace WinMemoryCleaner.Test
             public void Generic_CanBeInstantiated()
             {
                 Assert.DoesNotThrow(() => new ObservableItem<string>("TestItem", () => "value", null));
+            }
+
+            [Test]
+            public void ObservableItem_ToolTip_CanBeSet()
+            {
+                var item = new ObservableItem<bool>("TestItem", () => true, null, true, "Tooltip content");
+                Assert.AreEqual("Tooltip content", item.ToolTip);
             }
         }
 

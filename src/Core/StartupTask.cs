@@ -32,6 +32,26 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
+        /// Checks that the startup task can point to a path: an .exe file outside the temporary folder.
+        /// A task that points to a leftover update file (such as WinMemoryCleaner.exe.3.0.8.0.new) makes Windows ask, at every sign-in, which app opens it.
+        /// </summary>
+        /// <param name="path">The executable path.</param>
+        /// <param name="tempPath">The temporary folder.</param>
+        /// <returns><c>true</c> if the task can point to the path; otherwise, <c>false</c>.</returns>
+        internal static bool IsValidTaskPath(string path, string tempPath)
+        {
+            if (string.IsNullOrWhiteSpace(path) || !path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            if (string.IsNullOrWhiteSpace(tempPath))
+                return true;
+
+            var folder = Path.GetFullPath(tempPath).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
+
+            return !Path.GetFullPath(path).StartsWith(folder, StringComparison.OrdinalIgnoreCase);
+        }
+
+        /// <summary>
         /// Builds the task definition. Every value is XML-escaped, because paths and user names may contain characters such as &amp; or &lt;.
         /// </summary>
         /// <param name="title">The task description title.</param>
@@ -107,6 +127,12 @@ namespace WinMemoryCleaner
         /// </summary>
         private static void Create()
         {
+            if (!IsValidTaskPath(App.Path, Path.GetTempPath()))
+            {
+                Logger.Warning(string.Format(CultureInfo.InvariantCulture, "The startup task was not changed, because the app is not running from an .exe file outside the temporary folder: {0}", App.Path));
+                return;
+            }
+
             string userId;
             string userName;
 

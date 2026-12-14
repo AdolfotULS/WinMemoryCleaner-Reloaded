@@ -427,7 +427,7 @@ namespace WinMemoryCleaner
                     graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
                     graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
                     graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                    graphics.TextRenderingHint = TextRenderingHint.SingleBitPerPixelGridFit;
+                    graphics.TextRenderingHint = scale > 1 ? TextRenderingHint.AntiAliasGridFit : TextRenderingHint.SingleBitPerPixelGridFit;
 
                     // Draw background
                     if (!Settings.TrayIconUseTransparentBackground)

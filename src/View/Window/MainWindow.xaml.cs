@@ -28,6 +28,8 @@ namespace WinMemoryCleaner
 
             InitializeComponent();
 
+            RestorePosition();
+
             // Set initial focus once on load
             Loaded += (s, e) =>
             {
@@ -107,6 +109,82 @@ namespace WinMemoryCleaner
             }
             else
                 App.Shutdown();
+        }
+
+        /// <summary>
+        /// Called when the browse button of the process exclusion list is clicked: adds the .exe file the user selects.
+        /// </summary>
+        /// <param name="sender">The sender.</param>
+        /// <param name="e">The <see cref="RoutedEventArgs"/> instance containing the event data.</param>
+        private void OnBrowseProcessClick(object sender, RoutedEventArgs e)
+        {
+            if (_viewModel == null)
+                return;
+
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                CheckFileExists = true,
+                Filter = "*.exe|*.exe",
+                Multiselect = false
+            };
+
+            if (dialog.ShowDialog(this) != true)
+                return;
+
+            _viewModel.AddProcessToExclusionListCommand.Execute(System.IO.Path.GetFileName(dialog.FileName));
+        }
+
+        /// <summary>
+        /// Checks that a saved window position is still on a monitor, so the window is never restored off screen (for example after a monitor is unplugged).
+        /// </summary>
+        /// <param name="left">The saved left position.</param>
+        /// <param name="top">The saved top position.</param>
+        /// <param name="screen">The virtual screen (all monitors).</param>
+        /// <returns><c>true</c> if the window title bar would be on screen; otherwise, <c>false</c>.</returns>
+        internal static bool IsPositionOnScreen(double left, double top, Rect screen)
+        {
+            if (double.IsNaN(left) || double.IsNaN(top) || double.IsInfinity(left) || double.IsInfinity(top))
+                return false;
+
+            return screen.Contains(new Point(left + 40, top + 15));
+        }
+
+        /// <summary>
+        /// Opens the window where it was last hidden or closed, or centered when that position is not on a monitor.
+        /// </summary>
+        private void RestorePosition()
+        {
+            var screen = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+
+            if (!IsPositionOnScreen(Settings.WindowLeft, Settings.WindowTop, screen))
+                return;
+
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Left = Settings.WindowLeft;
+            Top = Settings.WindowTop;
+        }
+
+        /// <summary>
+        /// Saves the window position, unless the window is minimized or was never placed.
+        /// </summary>
+        private void SavePosition()
+        {
+            try
+            {
+                if (WindowState != WindowState.Normal || double.IsNaN(Left) || double.IsNaN(Top))
+                    return;
+
+                if (Settings.WindowLeft.Equals(Left) && Settings.WindowTop.Equals(Top))
+                    return;
+
+                Settings.WindowLeft = Left;
+                Settings.WindowTop = Top;
+                Settings.Save();
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e);
+            }
         }
 
         /// <summary>
@@ -295,6 +373,9 @@ namespace WinMemoryCleaner
         /// <param name="e">The <see cref="DependencyPropertyChangedEventArgs"/> instance containing the event data.</param>
         private void OnWindowVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
         {
+            if (!IsVisible)
+                SavePosition();
+
             foreach (var window in OwnedWindows.Cast<View>().Where(window => window != null && !window.IsDialog))
             {
                 if (window.IsLoaded)

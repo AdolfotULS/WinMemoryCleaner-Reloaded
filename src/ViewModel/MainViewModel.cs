@@ -29,6 +29,7 @@ namespace WinMemoryCleaner
         private bool _isReiniziliating;
         private DateTimeOffset _lastAutoOptimizationByInterval = DateTimeOffset.Now;
         private DateTimeOffset _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+        private string _lastOptimization;
         private readonly object _lockObject = new object();
         private byte _optimizationProgressPercentage;
         private string _optimizationProgressStep = Localizer.String.Optimize;
@@ -479,6 +480,25 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
+        /// Gets the result of the last optimization (time, reason and memory released), shown as the Optimize button tooltip.
+        /// </summary>
+        /// <value>
+        /// The last optimization result; <c>null</c> before the first optimization.
+        /// </value>
+        public string LastOptimization
+        {
+            get { return _lastOptimization; }
+            private set
+            {
+                if (_lastOptimization == value)
+                    return;
+
+                _lastOptimization = value;
+                RaisePropertyChanged(() => LastOptimization);
+            }
+        }
+
+        /// <summary>
         /// Gets or sets a value indicating whether is optimization running.
         /// </summary>
         /// <value>
@@ -590,7 +610,7 @@ namespace WinMemoryCleaner
             {
                 var items = new List<ObservableItem<bool>>();
 
-                Action<string, Enums.Memory.Areas, bool> add = (name, area, isEnabled) =>
+                Action<string, Enums.Memory.Areas, bool, string> add = (name, area, isEnabled, toolTip) =>
                 {
 
                     items.Add(new ObservableItem<bool>
@@ -598,18 +618,19 @@ namespace WinMemoryCleaner
                         name,
                         () => (MemoryAreas & area) == area,
                         (value) => { MemoryAreas = area; },
-                        isEnabled
+                        isEnabled,
+                        toolTip
                     ));
                 };
 
-                add(Localizer.String.CombinedPageList, Enums.Memory.Areas.CombinedPageList, Computer.OperatingSystem.HasCombinedPageList);
-                add(Localizer.String.ModifiedFileCache, Enums.Memory.Areas.ModifiedFileCache, Computer.OperatingSystem.HasModifiedFileCache);
-                add(Localizer.String.ModifiedPageList, Enums.Memory.Areas.ModifiedPageList, Computer.OperatingSystem.HasModifiedPageList);
-                add(Localizer.String.RegistryCache, Enums.Memory.Areas.RegistryCache, Computer.OperatingSystem.HasRegistryHive);
-                add(Localizer.String.StandbyList, Enums.Memory.Areas.StandbyList, Computer.OperatingSystem.HasStandbyList);
-                add(Localizer.String.StandbyListLowPriority, Enums.Memory.Areas.StandbyListLowPriority, Computer.OperatingSystem.HasStandbyList);
-                add(Localizer.String.SystemFileCache, Enums.Memory.Areas.SystemFileCache, Computer.OperatingSystem.HasSystemFileCache);
-                add(Localizer.String.WorkingSet, Enums.Memory.Areas.WorkingSet, Computer.OperatingSystem.HasWorkingSet);
+                add(Localizer.String.CombinedPageList, Enums.Memory.Areas.CombinedPageList, Computer.OperatingSystem.HasCombinedPageList, Constants.App.MemoryAreaDescription.CombinedPageList);
+                add(Localizer.String.ModifiedFileCache, Enums.Memory.Areas.ModifiedFileCache, Computer.OperatingSystem.HasModifiedFileCache, Constants.App.MemoryAreaDescription.ModifiedFileCache);
+                add(Localizer.String.ModifiedPageList, Enums.Memory.Areas.ModifiedPageList, Computer.OperatingSystem.HasModifiedPageList, Constants.App.MemoryAreaDescription.ModifiedPageList);
+                add(Localizer.String.RegistryCache, Enums.Memory.Areas.RegistryCache, Computer.OperatingSystem.HasRegistryHive, Constants.App.MemoryAreaDescription.RegistryCache);
+                add(Localizer.String.StandbyList, Enums.Memory.Areas.StandbyList, Computer.OperatingSystem.HasStandbyList, Constants.App.MemoryAreaDescription.StandbyList);
+                add(Localizer.String.StandbyListLowPriority, Enums.Memory.Areas.StandbyListLowPriority, Computer.OperatingSystem.HasStandbyList, Constants.App.MemoryAreaDescription.StandbyListLowPriority);
+                add(Localizer.String.SystemFileCache, Enums.Memory.Areas.SystemFileCache, Computer.OperatingSystem.HasSystemFileCache, Constants.App.MemoryAreaDescription.SystemFileCache);
+                add(Localizer.String.WorkingSet, Enums.Memory.Areas.WorkingSet, Computer.OperatingSystem.HasWorkingSet, Constants.App.MemoryAreaDescription.WorkingSet);
 
                 return new ObservableCollection<ObservableItem<bool>>(items.OrderBy(item => item.Name));
             }
@@ -2066,18 +2087,18 @@ namespace WinMemoryCleaner
                     Computer.Memory = _computerService.Memory;
                     RaisePropertyChanged(() => Computer);
 
+                    var physicalReleased = (Computer.Memory.Physical.Free.Bytes > tempPhysicalAvailable ? Computer.Memory.Physical.Free.Bytes - tempPhysicalAvailable : tempPhysicalAvailable - Computer.Memory.Physical.Free.Bytes).ToMemoryUnit();
+                    var virtualReleased = (Computer.Memory.Virtual.Free.Bytes > tempVirtualAvailable ? Computer.Memory.Virtual.Free.Bytes - tempVirtualAvailable : tempVirtualAvailable - Computer.Memory.Virtual.Free.Bytes).ToMemoryUnit();
+
+                    var details = Settings.ShowVirtualMemory
+                        ? string.Format(Localizer.Culture, "{1}: {2}{0}{3}: {4:0.#} {5}{0}{6}: {7:0.#} {8}", Environment.NewLine, Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value, Localizer.String.VirtualMemory, virtualReleased.Key, virtualReleased.Value)
+                        : string.Format(Localizer.Culture, "{1}: {2}{0}{3}: {4:0.#} {5}", Environment.NewLine, Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value);
+
+                    LastOptimization = string.Format(Localizer.Culture, "{1} ({2:t}){0}{3}", Environment.NewLine, Localizer.String.MemoryOptimized, DateTime.Now, details);
+
                     // Notification
                     if (Settings.ShowOptimizationNotifications)
-                    {
-                        var physicalReleased = (Computer.Memory.Physical.Free.Bytes > tempPhysicalAvailable ? Computer.Memory.Physical.Free.Bytes - tempPhysicalAvailable : tempPhysicalAvailable - Computer.Memory.Physical.Free.Bytes).ToMemoryUnit();
-                        var virtualReleased = (Computer.Memory.Virtual.Free.Bytes > tempVirtualAvailable ? Computer.Memory.Virtual.Free.Bytes - tempVirtualAvailable : tempVirtualAvailable - Computer.Memory.Virtual.Free.Bytes).ToMemoryUnit();
-
-                        var message = Settings.ShowVirtualMemory
-                            ? string.Format(Localizer.Culture, "{1}{0}{0}{2}: {3}{0}{4}: {5:0.#} {6}{0}{7}: {8:0.#} {9}", Environment.NewLine, Localizer.String.MemoryOptimized.ToUpper(Localizer.Culture), Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value, Localizer.String.VirtualMemory, virtualReleased.Key, virtualReleased.Value)
-                            : string.Format(Localizer.Culture, "{1}{0}{0}{2}: {3}{0}{4}: {5:0.#} {6}", Environment.NewLine, Localizer.String.MemoryOptimized.ToUpper(Localizer.Culture), Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value);
-
-                        Notify(message);
-                    }
+                        Notify(string.Format(Localizer.Culture, "{1}{0}{0}{2}", Environment.NewLine, Localizer.String.MemoryOptimized.ToUpper(Localizer.Culture), details));
                 }
                 finally
                 {
