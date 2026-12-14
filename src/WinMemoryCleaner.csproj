@@ -156,6 +156,7 @@
     <Compile Include="Model\ObservableItem.cs" />
     <Compile Include="Model\OperatingSystem.cs" />
     <Compile Include="Service\ComputerService.cs" />
+    <Compile Include="Service\OptimizationStep.cs" />
     <Compile Include="Service\HotkeyService.cs" />
     <Compile Include="Service\NotificationService.cs" />
     <Compile Include="View\Base\View.cs" />

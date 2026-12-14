@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using System;
+using System.Linq;
 using System.Windows.Forms;
 using System.Windows.Input;
 
@@ -21,6 +22,46 @@ namespace WinMemoryCleaner.Test
             public ComputerServiceTests()
             {
                 _computerService = new ComputerService();
+            }
+
+            [Test]
+            public void GetOptimizationSteps_None_ReturnsNoSteps()
+            {
+                Assert.AreEqual(0, _computerService.GetOptimizationSteps(Enums.Memory.Areas.None).Count);
+            }
+
+            [Test]
+            public void GetOptimizationSteps_AllAreas_KeepsTheRunOrder()
+            {
+                var areas = (Enums.Memory.Areas)Enum.GetValues(typeof(Enums.Memory.Areas)).Cast<int>().Sum();
+
+                var names = _computerService.GetOptimizationSteps(areas).Select(step => step.Name).ToArray();
+
+                CollectionAssert.AreEqual(new[]
+                {
+                    Localizer.String.WorkingSet,
+                    Localizer.String.SystemFileCache,
+                    Localizer.String.ModifiedPageList,
+                    Localizer.String.StandbyList,
+                    Localizer.String.CombinedPageList,
+                    Localizer.String.RegistryCache,
+                    Localizer.String.ModifiedFileCache
+                }, names);
+            }
+
+            [Test]
+            public void GetOptimizationSteps_OnlyLowPriorityStandbyList_UsesLowPriorityStep()
+            {
+                var steps = _computerService.GetOptimizationSteps(Enums.Memory.Areas.StandbyListLowPriority);
+
+                Assert.AreEqual(1, steps.Count);
+                Assert.AreEqual(Localizer.String.StandbyListLowPriority, steps[0].Name);
+            }
+
+            [Test]
+            public void OptimizationStep_NullAction_Throws()
+            {
+                Assert.Throws<ArgumentNullException>(() => new OptimizationStep("name", null));
             }
 
             [Test]
