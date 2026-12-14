@@ -29,7 +29,12 @@ namespace WinMemoryCleaner
         private bool _isReiniziliating;
         private DateTimeOffset _lastAutoOptimizationByInterval = DateTimeOffset.Now;
         private DateTimeOffset _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+        private string _lastAppliedPresetName;
         private string _lastOptimization;
+        private string _newPresetName = string.Empty;
+        private readonly HashSet<string> _policyPropertyNames;
+        private string _presetNameError;
+        private readonly ObservableCollection<OptimizationPreset> _presets = new ObservableCollection<OptimizationPreset>();
         private readonly ProcessStartMonitor _processStartMonitor = new ProcessStartMonitor();
         private readonly object _lockObject = new object();
         private byte _optimizationProgressPercentage;
@@ -79,6 +84,24 @@ namespace WinMemoryCleaner
             AddProcessToStartListCommand = new RelayCommand<string>(AddProcessToStartList);
             RemoveProcessFromStartListCommand = new RelayCommand<string>(RemoveProcessFromStartList);
             ResetSettingsToDefaultConfigurationCommand = new RelayCommand(ResetSettingsToDefaultConfiguration);
+            SavePresetCommand = new RelayCommand(SavePreset);
+            RenamePresetCommand = new RelayCommand(RenamePreset, () => CanEditSelectedPreset);
+            DeletePresetCommand = new RelayCommand(DeletePreset, () => CanEditSelectedPreset);
+
+            _policyPropertyNames = new HashSet<string>(StringComparer.Ordinal)
+            {
+                string.Empty,
+                Helper.NameOf(() => AutoOptimizationInterval),
+                Helper.NameOf(() => AutoOptimizationMemoryUsage),
+                Helper.NameOf(() => ExcludeForegroundApp),
+                Helper.NameOf(() => MemoryAreas),
+                Helper.NameOf(() => ProcessExclusionList),
+                Helper.NameOf(() => ProcessStartList),
+                Helper.NameOf(() => SkipAutoOptimizationOnFullScreen),
+                Helper.NameOf(() => StandbyListThreshold)
+            };
+
+            PropertyChanged += OnPolicyPropertyChanged;
 
             if (notificationService != null)
                 notificationService.OptimizeRequested += OnOptimizeRequested;
@@ -89,6 +112,7 @@ namespace WinMemoryCleaner
 
             // Models
             Computer = new Computer();
+            ReloadPresets();
 
             if (App.IsInDesignMode)
             {
@@ -590,6 +614,7 @@ namespace WinMemoryCleaner
                         NotificationService.Update(Computer.Memory, IsOptimizationRunning);
                     }
 
+                    ReloadPresets();
                     RaisePropertyChanged(string.Empty);
 
                     if (OnLanguageChangeCompleted != null)
@@ -848,6 +873,193 @@ namespace WinMemoryCleaner
             get
             {
                 return string.Format(Localizer.Culture, "{0} ({1:0.#} {2})", Localizer.String.PhysicalMemory, Computer.Memory.Physical.Total.Value, Computer.Memory.Physical.Total.Unit);
+            }
+        }
+
+        /// <summary>
+        /// Gets a value indicating whether the selected preset is a user preset, which can be renamed and deleted.
+        /// </summary>
+        public bool CanEditSelectedPreset
+        {
+            get
+            {
+                var preset = SelectedPreset;
+
+                return preset != null && !preset.IsBuiltIn;
+            }
+        }
+
+        /// <summary>
+        /// Gets a value indicating whether the current optimization settings match no preset ("Custom").
+        /// </summary>
+        public bool IsCustomPreset
+        {
+            get { return SelectedPreset == null; }
+        }
+
+        /// <summary>
+        /// Gets or sets the name typed for a new preset or for renaming the selected one. Changing it clears <see cref="PresetNameError" />.
+        /// </summary>
+        public string NewPresetName
+        {
+            get { return _newPresetName; }
+            set
+            {
+                _newPresetName = value ?? string.Empty;
+
+                RaisePropertyChanged();
+                PresetNameError = null;
+            }
+        }
+
+        /// <summary>
+        /// Gets the message that explains why the typed preset name was refused; <c>null</c> when there is none.
+        /// </summary>
+        public string PresetNameError
+        {
+            get { return _presetNameError; }
+            private set
+            {
+                if (_presetNameError == value)
+                    return;
+
+                _presetNameError = value;
+
+                RaisePropertyChanged();
+            }
+        }
+
+        /// <summary>
+        /// Gets the built-in presets followed by the user presets.
+        /// </summary>
+        public ObservableCollection<OptimizationPreset> Presets
+        {
+            get { return _presets; }
+        }
+
+        /// <summary>
+        /// Gets the tooltip of the preset selector: the description of the selected built-in preset, or what "Custom" means.
+        /// </summary>
+        public string PresetToolTip
+        {
+            get
+            {
+                var preset = SelectedPreset;
+
+                if (preset == null)
+                    return Localizer.String.PresetCustomDescription;
+
+                return preset.Description;
+            }
+        }
+
+        /// <summary>
+        /// Gets or sets the preset that matches the current optimization settings; <c>null</c> when none does ("Custom").
+        /// Setting a preset applies and saves its values, so the Windows service, which reloads the settings before every check,
+        /// uses them from its next check on. Setting <c>null</c> does nothing.
+        /// </summary>
+        /// <remarks>
+        /// When several presets have the same values, the one applied or saved last is shown.
+        /// </remarks>
+        public OptimizationPreset SelectedPreset
+        {
+            get
+            {
+                var supportedAreas = SupportedMemoryAreas;
+                OptimizationPreset match = null;
+
+                foreach (var preset in _presets)
+                {
+                    if (!preset.MatchesSettings(supportedAreas))
+                        continue;
+
+                    if (string.Equals(preset.Name, _lastAppliedPresetName, StringComparison.OrdinalIgnoreCase))
+                        return preset;
+
+                    if (match == null)
+                        match = preset;
+                }
+
+                return match;
+            }
+            set
+            {
+                if (value == null)
+                    return;
+
+                if (value == SelectedPreset && string.Equals(value.Name, _lastAppliedPresetName, StringComparison.OrdinalIgnoreCase))
+                    return;
+
+                try
+                {
+                    IsBusy = true;
+
+                    value.ApplyToSettings();
+                    Settings.Save();
+
+                    _lastAppliedPresetName = value.Name;
+                    _lastAutoOptimizationByInterval = DateTimeOffset.Now;
+                    _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+
+                    RaisePropertyChanged(() => AutoOptimizationInterval);
+                    RaisePropertyChanged(() => AutoOptimizationMemoryIntervalDescription);
+                    RaisePropertyChanged(() => AutoOptimizationMemoryUsage);
+                    RaisePropertyChanged(() => AutoOptimizationMemoryUsageDescription);
+                    RaisePropertyChanged(() => CanOptimize);
+                    RaisePropertyChanged(() => ExcludeForegroundApp);
+                    RaisePropertyChanged(() => MemoryAreas);
+                    RaisePropertyChanged(() => MemoryAreaItems);
+                    RaisePropertyChanged(() => Processes);
+                    RaisePropertyChanged(() => ProcessExclusionList);
+                    RaisePropertyChanged(() => ProcessStartList);
+                    RaisePropertyChanged(() => SkipAutoOptimizationOnFullScreen);
+                    RaisePropertyChanged(() => StandbyListThreshold);
+                    RaisePropertyChanged(() => StandbyListThresholdDescription);
+                }
+                catch (Exception e)
+                {
+                    NotificationService.Notify(e.GetMessage());
+                    Logger.Error(e);
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Gets the memory areas this system supports (the others are dropped from the settings by <see cref="MemoryAreas" />).
+        /// </summary>
+        private Enums.Memory.Areas SupportedMemoryAreas
+        {
+            get
+            {
+                var operatingSystem = Computer.OperatingSystem;
+                var areas = Enums.Memory.Areas.None;
+
+                if (operatingSystem.HasCombinedPageList)
+                    areas |= Enums.Memory.Areas.CombinedPageList;
+
+                if (operatingSystem.HasModifiedFileCache)
+                    areas |= Enums.Memory.Areas.ModifiedFileCache;
+
+                if (operatingSystem.HasModifiedPageList)
+                    areas |= Enums.Memory.Areas.ModifiedPageList;
+
+                if (operatingSystem.HasRegistryHive)
+                    areas |= Enums.Memory.Areas.RegistryCache;
+
+                if (operatingSystem.HasStandbyList)
+                    areas |= Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.StandbyListLowPriority;
+
+                if (operatingSystem.HasSystemFileCache)
+                    areas |= Enums.Memory.Areas.SystemFileCache;
+
+                if (operatingSystem.HasWorkingSet)
+                    areas |= Enums.Memory.Areas.WorkingSet;
+
+                return areas;
             }
         }
 
@@ -1804,6 +2016,21 @@ namespace WinMemoryCleaner
         /// </value>
         public ICommand ResetSettingsToDefaultConfigurationCommand { get; private set; }
 
+        /// <summary>
+        /// Gets the command that deletes the selected user preset. The settings keep their values.
+        /// </summary>
+        public ICommand DeletePresetCommand { get; private set; }
+
+        /// <summary>
+        /// Gets the command that renames the selected user preset to <see cref="NewPresetName" />.
+        /// </summary>
+        public ICommand RenamePresetCommand { get; private set; }
+
+        /// <summary>
+        /// Gets the command that saves the current optimization settings as a new preset named <see cref="NewPresetName" />.
+        /// </summary>
+        public ICommand SavePresetCommand { get; private set; }
+
         #endregion
 
         #region Actions
@@ -2367,6 +2594,177 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
+        /// Deletes the selected user preset.
+        /// </summary>
+        private void DeletePreset()
+        {
+            var preset = SelectedPreset;
+
+            if (preset == null || preset.IsBuiltIn)
+                return;
+
+            try
+            {
+                IsBusy = true;
+
+                PresetStore.Delete(preset.Name);
+
+                if (string.Equals(preset.Name, _lastAppliedPresetName, StringComparison.OrdinalIgnoreCase))
+                    _lastAppliedPresetName = null;
+
+                ReloadPresets();
+            }
+            catch (Exception e)
+            {
+                NotificationService.Notify(e.GetMessage());
+                Logger.Error(e);
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        /// <summary>
+        /// Gets the message for a refused preset name.
+        /// </summary>
+        /// <param name="validation">The validation result.</param>
+        /// <returns>The message; <c>null</c> when the name is valid.</returns>
+        private static string GetPresetNameError(Enums.PresetNameValidation validation)
+        {
+            switch (validation)
+            {
+                case Enums.PresetNameValidation.Valid:
+                    return null;
+
+                case Enums.PresetNameValidation.Duplicate:
+                    return Localizer.String.PresetNameDuplicate;
+
+                case Enums.PresetNameValidation.Reserved:
+                    return Localizer.String.PresetNameReserved;
+
+                default:
+                    return string.Format(Localizer.Culture, Localizer.String.PresetNameInvalid, OptimizationPreset.MaxNameLength);
+            }
+        }
+
+        /// <summary>
+        /// Updates the preset selector when an optimization setting changes, so a hand-made change shows "Custom".
+        /// </summary>
+        /// <param name="sender">The sender.</param>
+        /// <param name="e">The <see cref="System.ComponentModel.PropertyChangedEventArgs" /> instance containing the event data.</param>
+        private void OnPolicyPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == null || !_policyPropertyNames.Contains(e.PropertyName))
+                return;
+
+            RaisePresetSelectionChanged();
+        }
+
+        /// <summary>
+        /// Raises the change of the preset selector properties.
+        /// </summary>
+        private void RaisePresetSelectionChanged()
+        {
+            RaisePropertyChanged(() => SelectedPreset);
+            RaisePropertyChanged(() => IsCustomPreset);
+            RaisePropertyChanged(() => CanEditSelectedPreset);
+            RaisePropertyChanged(() => PresetToolTip);
+        }
+
+        /// <summary>
+        /// Reloads the built-in and user presets.
+        /// </summary>
+        private void ReloadPresets()
+        {
+            _presets.Clear();
+
+            foreach (var preset in PresetStore.GetAll())
+                _presets.Add(preset);
+
+            RaisePresetSelectionChanged();
+        }
+
+        /// <summary>
+        /// Renames the selected user preset to <see cref="NewPresetName" />.
+        /// </summary>
+        private void RenamePreset()
+        {
+            var preset = SelectedPreset;
+
+            if (preset == null || preset.IsBuiltIn)
+                return;
+
+            var error = GetPresetNameError(PresetStore.ValidateName(NewPresetName, preset.Name));
+
+            if (error != null)
+            {
+                PresetNameError = error;
+                return;
+            }
+
+            try
+            {
+                IsBusy = true;
+
+                var newName = NewPresetName.Trim();
+
+                PresetStore.Rename(preset.Name, newName);
+
+                _lastAppliedPresetName = newName;
+
+                ReloadPresets();
+                NewPresetName = string.Empty;
+            }
+            catch (Exception e)
+            {
+                NotificationService.Notify(e.GetMessage());
+                Logger.Error(e);
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        /// <summary>
+        /// Saves the current optimization settings as a new preset named <see cref="NewPresetName" /> and selects it.
+        /// </summary>
+        private void SavePreset()
+        {
+            var error = GetPresetNameError(PresetStore.ValidateName(NewPresetName, null));
+
+            if (error != null)
+            {
+                PresetNameError = error;
+                return;
+            }
+
+            try
+            {
+                IsBusy = true;
+
+                var preset = OptimizationPreset.Capture(NewPresetName.Trim());
+
+                PresetStore.Save(preset);
+
+                _lastAppliedPresetName = preset.Name;
+
+                ReloadPresets();
+                NewPresetName = string.Empty;
+            }
+            catch (Exception e)
+            {
+                NotificationService.Notify(e.GetMessage());
+                Logger.Error(e);
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        /// <summary>
         /// Resets settings to the default configuration.
         /// </summary>
         private void ResetSettingsToDefaultConfiguration()
@@ -2374,6 +2772,8 @@ namespace WinMemoryCleaner
             try
             {
                 IsBusy = true;
+
+                _lastAppliedPresetName = null;
 
                 UnregisterOptimizationHotkey();
 

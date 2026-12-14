@@ -22,6 +22,13 @@ namespace WinMemoryCleaner
         void DeleteKey(string name);
 
         /// <summary>
+        /// Gets the names of the subkeys of a key.
+        /// </summary>
+        /// <param name="name">The key name.</param>
+        /// <returns>The subkey names; empty when the key does not exist.</returns>
+        string[] GetSubKeyNames(string name);
+
+        /// <summary>
         /// Opens an existing key for reading.
         /// </summary>
         /// <param name="name">The key name.</param>
@@ -104,6 +111,17 @@ namespace WinMemoryCleaner
         public void DeleteKey(string name)
         {
             _root.DeleteSubKey(name, false);
+        }
+
+        /// <summary>
+        /// Gets the names of the subkeys of a key.
+        /// </summary>
+        /// <param name="name">The key name.</param>
+        /// <returns>The subkey names; empty when the key does not exist.</returns>
+        public string[] GetSubKeyNames(string name)
+        {
+            using (var key = _root.OpenSubKey(name))
+                return key == null ? new string[0] : key.GetSubKeyNames();
         }
 
         /// <summary>

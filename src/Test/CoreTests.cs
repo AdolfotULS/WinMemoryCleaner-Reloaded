@@ -2261,6 +2261,16 @@ namespace WinMemoryCleaner.Test
             return _keys.TryGetValue(name, out values) ? new MemorySettingsKey(values) : null;
         }
 
+        public string[] GetSubKeyNames(string name)
+        {
+            var prefix = name + @"\";
+
+            return _keys.Keys
+                .Where(key => key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && key.IndexOf('\\', prefix.Length) < 0)
+                .Select(key => key.Substring(prefix.Length))
+                .ToArray();
+        }
+
         public object GetValue(string keyName, string name)
         {
             using (var key = OpenKey(keyName))

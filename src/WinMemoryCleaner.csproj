@@ -129,6 +129,8 @@
     <Compile Include="Core\Migrator.cs" />
     <Compile Include="Core\ObservableObject.cs" />
     <Compile Include="Core\OptimizationPolicy.cs" />
+    <Compile Include="Core\OptimizationPreset.cs" />
+    <Compile Include="Core\PresetStore.cs" />
     <Compile Include="Core\Settings.cs" />
     <Compile Include="Core\CommandLine.cs" />
     <Compile Include="Core\ProcessStartMonitor.cs" />

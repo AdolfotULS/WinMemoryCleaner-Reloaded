@@ -254,6 +254,52 @@ namespace WinMemoryCleaner
             }
         }
 
+        /// <summary>
+        /// Replaces the process exclusion list (normalized). Thread-safe.
+        /// </summary>
+        /// <param name="processes">The process names.</param>
+        public static void ReplaceProcessExclusionList(IEnumerable<string> processes)
+        {
+            var list = ToProcessSet(processes);
+
+            lock (_processExclusionListLock)
+            {
+                _processExclusionList = list;
+            }
+        }
+
+        /// <summary>
+        /// Replaces the list of processes that start an automatic optimization (normalized). Thread-safe.
+        /// </summary>
+        /// <param name="processes">The process names.</param>
+        public static void ReplaceProcessStartList(IEnumerable<string> processes)
+        {
+            var list = ToProcessSet(processes);
+
+            lock (_processStartListLock)
+            {
+                _processStartList = list;
+            }
+        }
+
+        private static SortedSet<string> ToProcessSet(IEnumerable<string> processes)
+        {
+            var list = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (processes == null)
+                return list;
+
+            foreach (var process in processes)
+            {
+                var name = NormalizeProcessName(process);
+
+                if (!string.IsNullOrEmpty(name))
+                    list.Add(name);
+            }
+
+            return list;
+        }
+
         private static T Read<T>(ISettingsKey key, string name, T defaultValue, Func<object, T> convert)
         {
             try
