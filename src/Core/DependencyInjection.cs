@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -14,8 +15,8 @@ namespace WinMemoryCleaner
         /// </summary>
         public static class Container
         {
-            private static readonly Dictionary<Type, Func<object>> _container = new Dictionary<Type, Func<object>>();
-            private static readonly Dictionary<Type, object> _singleton = new Dictionary<Type, object>();
+            private static readonly Dictionary<Type, Func<object?>> _container = new Dictionary<Type, Func<object?>>();
+            private static readonly Dictionary<Type, object?> _singleton = new Dictionary<Type, object?>();
 
             // Guards both dictionaries (resolved from the UI, monitor, hotkey and power event threads).
             // Instances are created outside the lock so a constructor that waits on another thread cannot deadlock it.
@@ -71,14 +72,14 @@ namespace WinMemoryCleaner
             /// <exception cref="InvalidOperationException"></exception>
             private static object Resolve(Type type)
             {
-                Func<object> func;
-                object instance = null;
+                Func<object?> func;
+                object? instance = null;
                 bool isSingleton;
                 bool isRegistered;
 
                 lock (_lock)
                 {
-                    object existing;
+                    object? existing;
 
                     isSingleton = _singleton.TryGetValue(type, out existing);
 
@@ -102,7 +103,7 @@ namespace WinMemoryCleaner
                     lock (_lock)
                     {
                         // Another thread may have created the singleton meanwhile: keep the first one
-                        object existing;
+                        object? existing;
 
                         if (_singleton.TryGetValue(type, out existing) && existing != null)
                             return existing;

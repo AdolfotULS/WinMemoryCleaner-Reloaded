@@ -1,4 +1,5 @@
-﻿using Microsoft.Win32;
+﻿#nullable enable
+using Microsoft.Win32;
 using System;
 
 namespace WinMemoryCleaner
@@ -13,7 +14,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="name">The key name.</param>
         /// <returns>The key, or <c>null</c> when it cannot be created.</returns>
-        ISettingsKey CreateKey(string name);
+        ISettingsKey? CreateKey(string name);
 
         /// <summary>
         /// Deletes a key and its values, if it exists.
@@ -33,7 +34,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="name">The key name.</param>
         /// <returns>The key, or <c>null</c> when it does not exist.</returns>
-        ISettingsKey OpenKey(string name);
+        ISettingsKey? OpenKey(string name);
     }
 
     /// <summary>
@@ -52,7 +53,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="name">The value name.</param>
         /// <returns>The value, or <c>null</c> when it does not exist.</returns>
-        object GetValue(string name);
+        object? GetValue(string name);
 
         /// <summary>
         /// Gets the value names.
@@ -99,7 +100,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="name">The key name.</param>
         /// <returns>The key, or <c>null</c> when it cannot be created.</returns>
-        public ISettingsKey CreateKey(string name)
+        public ISettingsKey? CreateKey(string name)
         {
             return Wrap(_root.CreateSubKey(name));
         }
@@ -129,12 +130,13 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="name">The key name.</param>
         /// <returns>The key, or <c>null</c> when it does not exist.</returns>
-        public ISettingsKey OpenKey(string name)
+        public ISettingsKey? OpenKey(string name)
         {
             return Wrap(_root.OpenSubKey(name));
         }
 
-        private static ISettingsKey Wrap(RegistryKey key)
+        [return: System.Diagnostics.CodeAnalysis.NotNullIfNotNull(nameof(key))]
+        private static ISettingsKey? Wrap(RegistryKey? key)
         {
             return key == null ? null : new RegistrySettingsKey(key);
         }
@@ -158,7 +160,7 @@ namespace WinMemoryCleaner
                 _key.Dispose();
             }
 
-            public object GetValue(string name)
+            public object? GetValue(string name)
             {
                 return _key.GetValue(name, null);
             }
