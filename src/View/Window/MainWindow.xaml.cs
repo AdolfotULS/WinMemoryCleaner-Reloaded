@@ -237,9 +237,7 @@ namespace WinMemoryCleaner
         private void OnHelpButtonClick(object sender, RoutedEventArgs e)
         {
             var button = (Button)sender;
-            var contextMenu = button.Resources["HelpContextMenu"] as ContextMenu;
-
-            if (contextMenu != null)
+            if (button.Resources["HelpContextMenu"] is ContextMenu contextMenu)
             {
                 contextMenu.IsOpen = true;
                 contextMenu.Placement = PlacementMode.Bottom;
@@ -357,8 +355,7 @@ namespace WinMemoryCleaner
         /// <param name="e">The <see cref="RoutedEventArgs"/> instance containing the event data.</param>
         private void OnTrayIconItemCheckBoxChecked(object sender, RoutedEventArgs e)
         {
-            var checkBox = sender as CheckBox;
-            if (checkBox == null)
+            if (sender is not CheckBox checkBox)
                 return;
 
             SetFocusTo(checkBox);
@@ -371,8 +368,7 @@ namespace WinMemoryCleaner
         /// <param name="e">The <see cref="RoutedEventArgs"/> instance containing the event data.</param>
         private void OnTrayIconItemCheckBoxUnchecked(object sender, RoutedEventArgs e)
         {
-            var checkBox = sender as CheckBox;
-            if (checkBox == null)
+            if (sender is not CheckBox checkBox)
                 return;
 
             SetFocusTo(checkBox);
