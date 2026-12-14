@@ -62,18 +62,16 @@ namespace WinMemoryCleaner.Test
 
             internal static RegistrySnapshot Capture(string keyName)
             {
-                using (var key = Registry.LocalMachine.OpenSubKey(keyName))
+                using var key = Registry.LocalMachine.OpenSubKey(keyName);
+                var snapshot = new RegistrySnapshot(keyName, key != null);
+
+                if (key != null)
                 {
-                    var snapshot = new RegistrySnapshot(keyName, key != null);
-
-                    if (key != null)
-                    {
-                        foreach (var name in key.GetValueNames())
-                            snapshot._values[name] = new KeyValuePair<object, RegistryValueKind>(key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames), key.GetValueKind(name));
-                    }
-
-                    return snapshot;
+                    foreach (var name in key.GetValueNames())
+                        snapshot._values[name] = new KeyValuePair<object, RegistryValueKind>(key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames), key.GetValueKind(name));
                 }
+
+                return snapshot;
             }
 
             internal void Restore()

@@ -335,15 +335,13 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using (var key = Registry.CurrentUser.OpenSubKey(PersonalizeRegistryKey))
-                {
-                    var value = key != null ? key.GetValue(valueName, null) : null;
+                using var key = Registry.CurrentUser.OpenSubKey(PersonalizeRegistryKey);
+                var value = key != null ? key.GetValue(valueName, null) : null;
 
-                    if (value == null)
-                        return Enums.Theme.Dark;
+                if (value == null)
+                    return Enums.Theme.Dark;
 
-                    return Convert.ToInt32(value, CultureInfo.InvariantCulture) == 0 ? Enums.Theme.Dark : Enums.Theme.Light;
-                }
+                return Convert.ToInt32(value, CultureInfo.InvariantCulture) == 0 ? Enums.Theme.Dark : Enums.Theme.Light;
             }
             catch (Exception e)
             {

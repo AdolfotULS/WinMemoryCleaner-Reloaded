@@ -59,18 +59,16 @@ namespace WinMemoryCleaner.Test
 
             var hotkeys = new RecordingHotkeyService();
 
-            using (var viewModel = new MainViewModel(new ComputerService(), hotkeys, new SilentNotificationService()))
-            {
-                viewModel.UseHotkey = true;
-                viewModel.OptimizationKey = Key.F5;
+            using var viewModel = new MainViewModel(new ComputerService(), hotkeys, new SilentNotificationService());
+            viewModel.UseHotkey = true;
+            viewModel.OptimizationKey = Key.F5;
 
-                CollectionAssert.AreEquivalent(new[] { new Hotkey(ModifierKeys.Control | ModifierKeys.Alt, Key.F5) }, hotkeys.Registered);
+            CollectionAssert.AreEquivalent(new[] { new Hotkey(ModifierKeys.Control | ModifierKeys.Alt, Key.F5) }, hotkeys.Registered);
 
-                viewModel.ResetSettingsToDefaultConfigurationCommand.Execute(null);
+            viewModel.ResetSettingsToDefaultConfigurationCommand.Execute(null);
 
-                Assert.IsFalse(viewModel.UseHotkey);
-                CollectionAssert.IsEmpty(hotkeys.Registered, "The hotkey must not work after a reset: the default turns it off");
-            }
+            Assert.IsFalse(viewModel.UseHotkey);
+            CollectionAssert.IsEmpty(hotkeys.Registered, "The hotkey must not work after a reset: the default turns it off");
         }
 
         [Test]
@@ -107,18 +105,16 @@ namespace WinMemoryCleaner.Test
         {
             MainViewModel.ApplySystemSettings = () => { };
 
-            using (var viewModel = new MainViewModel(new ComputerService(), new RecordingHotkeyService(), new SilentNotificationService()))
-            {
-                viewModel.SelectedProcess = "   ";
-                Assert.IsFalse(viewModel.AddProcessToExclusionListCommand.CanExecute(viewModel.SelectedProcess));
+            using var viewModel = new MainViewModel(new ComputerService(), new RecordingHotkeyService(), new SilentNotificationService());
+            viewModel.SelectedProcess = "   ";
+            Assert.IsFalse(viewModel.AddProcessToExclusionListCommand.CanExecute(viewModel.SelectedProcess));
 
-                viewModel.SelectedProcess = "Not Running App.exe";
-                Assert.IsTrue(viewModel.AddProcessToExclusionListCommand.CanExecute(viewModel.SelectedProcess));
+            viewModel.SelectedProcess = "Not Running App.exe";
+            Assert.IsTrue(viewModel.AddProcessToExclusionListCommand.CanExecute(viewModel.SelectedProcess));
 
-                viewModel.AddProcessToExclusionListCommand.Execute(viewModel.SelectedProcess);
+            viewModel.AddProcessToExclusionListCommand.Execute(viewModel.SelectedProcess);
 
-                CollectionAssert.Contains(Settings.ProcessExclusionList, "not running app");
-            }
+            CollectionAssert.Contains(Settings.ProcessExclusionList, "not running app");
         }
 
         private static readonly string[] MemoryAreaNames =
@@ -170,17 +166,15 @@ namespace WinMemoryCleaner.Test
         {
             MainViewModel.ApplySystemSettings = () => { };
 
-            using (var viewModel = new MainViewModel(new ComputerService(), new RecordingHotkeyService(), new SilentNotificationService()))
+            using var viewModel = new MainViewModel(new ComputerService(), new RecordingHotkeyService(), new SilentNotificationService());
+            var items = viewModel.MemoryAreaItems;
+
+            foreach (var name in MemoryAreaNames)
             {
-                var items = viewModel.MemoryAreaItems;
+                var item = items.Single(i => i.Name == GetText(Localizer.String, name));
 
-                foreach (var name in MemoryAreaNames)
-                {
-                    var item = items.Single(i => i.Name == GetText(Localizer.String, name));
-
-                    StringAssert.StartsWith(GetText(Localizer.String, name + "Description"), item.ToolTip);
-                    StringAssert.Contains("Windows:", item.ToolTip);
-                }
+                StringAssert.StartsWith(GetText(Localizer.String, name + "Description"), item.ToolTip);
+                StringAssert.Contains("Windows:", item.ToolTip);
             }
         }
 

@@ -145,16 +145,14 @@ namespace WinMemoryCleaner.Test
                 
                 try
                 {
-                    using (var newBackground = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255, 100, 100, 100)))
-                    using (var newDanger = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255, 200, 50, 50)))
-                    {
-                        Settings.TrayIconBackgroundColor = newBackground;
-                        Settings.TrayIconDangerColor = newDanger;
-                        Settings.Save();
-                        
-                        Assert.IsNotNull(Settings.TrayIconBackgroundColor);
-                        Assert.IsNotNull(Settings.TrayIconDangerColor);
-                    }
+                    using var newBackground = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255, 100, 100, 100));
+                    using var newDanger = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255, 200, 50, 50));
+                    Settings.TrayIconBackgroundColor = newBackground;
+                    Settings.TrayIconDangerColor = newDanger;
+                    Settings.Save();
+
+                    Assert.IsNotNull(Settings.TrayIconBackgroundColor);
+                    Assert.IsNotNull(Settings.TrayIconDangerColor);
                 }
                 finally
                 {
@@ -442,20 +440,18 @@ namespace WinMemoryCleaner.Test
                 
                 try
                 {
-                    using (var testBrush = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255, 128, 128, 128)))
-                    {
-                        Settings.TrayIconBackgroundColor = testBrush;
-                        Settings.TrayIconDangerColor = testBrush;
-                        Settings.TrayIconWarningColor = testBrush;
-                        Settings.TrayIconOptimizingColor = testBrush;
-                        Settings.TrayIconTextColor = testBrush;
-                        
-                        Assert.IsNotNull(Settings.TrayIconBackgroundColor);
-                        Assert.IsNotNull(Settings.TrayIconDangerColor);
-                        Assert.IsNotNull(Settings.TrayIconWarningColor);
-                        Assert.IsNotNull(Settings.TrayIconOptimizingColor);
-                        Assert.IsNotNull(Settings.TrayIconTextColor);
-                    }
+                    using var testBrush = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255, 128, 128, 128));
+                    Settings.TrayIconBackgroundColor = testBrush;
+                    Settings.TrayIconDangerColor = testBrush;
+                    Settings.TrayIconWarningColor = testBrush;
+                    Settings.TrayIconOptimizingColor = testBrush;
+                    Settings.TrayIconTextColor = testBrush;
+
+                    Assert.IsNotNull(Settings.TrayIconBackgroundColor);
+                    Assert.IsNotNull(Settings.TrayIconDangerColor);
+                    Assert.IsNotNull(Settings.TrayIconWarningColor);
+                    Assert.IsNotNull(Settings.TrayIconOptimizingColor);
+                    Assert.IsNotNull(Settings.TrayIconTextColor);
                 }
                 finally
                 {

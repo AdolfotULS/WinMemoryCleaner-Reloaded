@@ -256,26 +256,22 @@ namespace WinMemoryCleaner.Test
             [Test]
             public void GetHex_WithBrush_ReturnsHexCode()
             {
-                using (var brush = new System.Drawing.SolidBrush(System.Drawing.Color.Red))
-                {
-                    var hex = brush.GetHex();
+                using var brush = new System.Drawing.SolidBrush(System.Drawing.Color.Red);
+                var hex = brush.GetHex();
 
-                    Assert.IsNotNull(hex);
-                    Assert.IsTrue(hex.StartsWith("#", System.StringComparison.Ordinal));
-                }
+                Assert.IsNotNull(hex);
+                Assert.IsTrue(hex.StartsWith("#", System.StringComparison.Ordinal));
             }
 
             [Test]
             public void GetHex_WithBrushAndAlpha_ReturnsHexCodeWithAlpha()
             {
-                using (var brush = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(128, 255, 0, 0)))
-                {
-                    var hex = brush.GetHex(true);
+                using var brush = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(128, 255, 0, 0));
+                var hex = brush.GetHex(true);
 
-                    Assert.IsNotNull(hex);
-                    Assert.IsTrue(hex.StartsWith("#", System.StringComparison.Ordinal));
-                    Assert.AreEqual(9, hex.Length); // #AARRGGBB
-                }
+                Assert.IsNotNull(hex);
+                Assert.IsTrue(hex.StartsWith("#", System.StringComparison.Ordinal));
+                Assert.AreEqual(9, hex.Length); // #AARRGGBB
             }
 
             [Test]
@@ -533,12 +529,10 @@ namespace WinMemoryCleaner.Test
             public void ToBrush_WithInvalidHexString_ReturnsFallback()
             {
                 string hex = "invalid";
-                using (var fallback = new System.Drawing.SolidBrush(System.Drawing.Color.Red))
+                using var fallback = new System.Drawing.SolidBrush(System.Drawing.Color.Red);
+                using (var result = hex.ToBrush(fallback))
                 {
-                    using (var result = hex.ToBrush(fallback))
-                    {
-                        Assert.AreEqual(fallback, result);
-                    }
+                    Assert.AreEqual(fallback, result);
                 }
             }
 
@@ -555,22 +549,18 @@ namespace WinMemoryCleaner.Test
             public void ToBrush_WithValidHexString_ReturnsCorrectBrush()
             {
                 string hex = "#FF0000";
-                using (var fallback = new System.Drawing.SolidBrush(System.Drawing.Color.Blue))
-                using (var result = hex.ToBrush(fallback))
-                {
-                    Assert.IsNotNull(result);
-                }
+                using var fallback = new System.Drawing.SolidBrush(System.Drawing.Color.Blue);
+                using var result = hex.ToBrush(fallback);
+                Assert.IsNotNull(result);
             }
 
             [Test]
             public void ToBrush_WithValidMediaBrush_ReturnsDrawingBrush()
             {
                 var mediaBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(255, 128, 64));
-                using (var result = mediaBrush.ToBrush())
-                {
-                    Assert.IsNotNull(result);
-                    Assert.IsInstanceOf<System.Drawing.SolidBrush>(result);
-                }
+                using var result = mediaBrush.ToBrush();
+                Assert.IsNotNull(result);
+                Assert.IsInstanceOf<System.Drawing.SolidBrush>(result);
             }
 
             [Test]
