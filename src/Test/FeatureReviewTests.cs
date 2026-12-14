@@ -1,0 +1,193 @@
+using NUnit.Framework;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows.Input;
+using System.Xml.Linq;
+
+#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
+
+namespace WinMemoryCleaner.Test
+{
+    /// <summary>
+    /// Regression tests for bugs that only show up when the app is used (found by reviewing each feature end to end).
+    /// Settings live in an in-memory store and the startup task, shortcut and hotkeys are faked, so the machine is never changed.
+    /// </summary>
+    [TestFixture]
+    public class FeatureReviewTests
+    {
+        private Action _previousApplySystemSettings;
+        private ISettingsStore _previousStore;
+
+        private static string SourceDirectory
+        {
+            get { return Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "..", "..", "..")); }
+        }
+
+        [SetUp]
+        public void SetUp()
+        {
+            if (System.Windows.Application.Current == null)
+                new System.Windows.Application();
+
+            if (App.Version == null)
+                typeof(App).GetProperty("Version").SetValue(null, typeof(App).Assembly.GetName().Version, null);
+
+            _previousStore = Settings.Store;
+            _previousApplySystemSettings = MainViewModel.ApplySystemSettings;
+
+            Settings.Store = new MemorySettingsStore();
+            Settings.Reset(true);
+            Settings.ThemeMode = Enums.ThemeMode.Dark;
+            Settings.AutoUpdate = false;
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            MainViewModel.ApplySystemSettings = _previousApplySystemSettings;
+            Settings.Store = _previousStore;
+            Settings.Load();
+        }
+
+        [Test]
+        public void ResetSettings_UnregistersTheCustomHotkeyAndLeavesTheHotkeyOff()
+        {
+            MainViewModel.ApplySystemSettings = () => { };
+
+            var hotkeys = new RecordingHotkeyService();
+
+            using (var viewModel = new MainViewModel(new ComputerService(), hotkeys, new SilentNotificationService()))
+            {
+                viewModel.UseHotkey = true;
+                viewModel.OptimizationKey = Key.F5;
+
+                CollectionAssert.AreEquivalent(new[] { new Hotkey(ModifierKeys.Control | ModifierKeys.Alt, Key.F5) }, hotkeys.Registered);
+
+                viewModel.ResetSettingsToDefaultConfigurationCommand.Execute(null);
+
+                Assert.IsFalse(viewModel.UseHotkey);
+                CollectionAssert.IsEmpty(hotkeys.Registered, "The hotkey must not work after a reset: the default turns it off");
+            }
+        }
+
+        [Test]
+        public void ResetSettings_AppliesTheStartupTaskShortcutAndPriorityRightAway()
+        {
+            var calls = new List<string>();
+
+            MainViewModel.ApplySystemSettings = () => calls.Add(string.Format("{0}|{1}|{2}", Settings.RunOnStartup, Settings.CreateStartMenuShortcut, Settings.RunOnPriority));
+
+            using (var viewModel = new MainViewModel(new ComputerService(), new RecordingHotkeyService(), new SilentNotificationService()))
+            {
+                Settings.RunOnStartup = true;
+                Settings.CreateStartMenuShortcut = false;
+                Settings.RunOnPriority = Enums.Priority.Normal;
+
+                viewModel.ResetSettingsToDefaultConfigurationCommand.Execute(null);
+            }
+
+            CollectionAssert.AreEqual(new[] { "False|True|Low" }, calls);
+        }
+
+        [Test]
+        public void ProcessExclusionList_CanBeTypedByHand()
+        {
+            var window = XDocument.Load(Path.Combine(SourceDirectory, "View", "Window", "MainWindow.xaml"));
+            var comboBox = window.Descendants().Single(element => element.Name.LocalName == "ComboBox" && (string)element.Attribute("Name") == "Processes");
+
+            Assert.AreEqual("True", (string)comboBox.Attribute("IsEditable"));
+            StringAssert.Contains("SelectedProcess", (string)comboBox.Attribute("Text"));
+        }
+
+        [Test]
+        public void ProcessExclusionList_TypedNameCanBeAdded()
+        {
+            MainViewModel.ApplySystemSettings = () => { };
+
+            using (var viewModel = new MainViewModel(new ComputerService(), new RecordingHotkeyService(), new SilentNotificationService()))
+            {
+                viewModel.SelectedProcess = "   ";
+                Assert.IsFalse(viewModel.AddProcessToExclusionListCommand.CanExecute(viewModel.SelectedProcess));
+
+                viewModel.SelectedProcess = "Not Running App.exe";
+                Assert.IsTrue(viewModel.AddProcessToExclusionListCommand.CanExecute(viewModel.SelectedProcess));
+
+                viewModel.AddProcessToExclusionListCommand.Execute(viewModel.SelectedProcess);
+
+                CollectionAssert.Contains(Settings.ProcessExclusionList, "not running app");
+            }
+        }
+
+        private sealed class RecordingHotkeyService : IHotkeyService
+        {
+            public RecordingHotkeyService()
+            {
+                Registered = new HashSet<Hotkey>();
+            }
+
+            public List<Key> Keys
+            {
+                get { return new List<Key> { Key.F5, Key.M }; }
+            }
+
+            public Dictionary<ModifierKeys, string> Modifiers
+            {
+                get { return new Dictionary<ModifierKeys, string> { { ModifierKeys.Control | ModifierKeys.Alt, "CTRL + ALT" } }; }
+            }
+
+            public HashSet<Hotkey> Registered { get; private set; }
+
+            public void Dispose()
+            {
+            }
+
+            public bool Register(Hotkey hotkey, Action action)
+            {
+                Registered.Add(hotkey);
+                return true;
+            }
+
+            public bool Unregister(Hotkey hotkey)
+            {
+                return Registered.Remove(hotkey);
+            }
+        }
+
+        private sealed class SilentNotificationService : INotificationService
+        {
+            public event EventHandler OptimizeRequested
+            {
+                add { }
+                remove { }
+            }
+
+            public void Dispose()
+            {
+            }
+
+            public void Initialize()
+            {
+            }
+
+            public void Loading(bool running)
+            {
+            }
+
+            public void Notify(string message, string title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None)
+            {
+            }
+
+            public void RefreshTheme()
+            {
+            }
+
+            public void Update(Memory memory, bool isOptimizing = false)
+            {
+            }
+        }
+    }
+}
+
+#pragma warning restore CS1591 // Missing XML comment for publicly visible type or member

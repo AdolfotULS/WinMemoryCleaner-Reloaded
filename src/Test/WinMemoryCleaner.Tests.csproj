@@ -34,6 +34,7 @@
     <Compile Include="CommandTests.cs" />
     <Compile Include="ConverterTests.cs" />
     <Compile Include="CoreTests.cs" />
+    <Compile Include="FeatureReviewTests.cs" />
     <Compile Include="IntegrationTests.cs" />
     <Compile Include="Mocker.cs" />
     <Compile Include="ModelTests.cs" />

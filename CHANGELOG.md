@@ -2,6 +2,14 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.16
+
+**2026-12-14**
+
+- Fixed **Reset**: the hotkey you had set kept optimizing after the reset, and the default hotkey was turned on even though the reset turns the hotkey off
+- Fixed **Reset**: **Run on startup**, the Start menu shortcut and low priority now change right away instead of at the next start of the app
+- The process exclusion list accepts a typed name, like the list of apps that start an optimization, so you can exclude an app that is not running
+
 ### 3.0.15
 
 **2026-12-14**

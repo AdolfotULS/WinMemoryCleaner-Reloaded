@@ -47,6 +47,17 @@ namespace WinMemoryCleaner
 
         #endregion
 
+        /// <summary>
+        /// Applies the settings that live outside the app (startup task, Start menu shortcut and process priority).
+        /// Tests replace it so they never change the real machine.
+        /// </summary>
+        internal static Action ApplySystemSettings = () =>
+        {
+            App.RunOnStartup(Settings.RunOnStartup);
+            Helper.StartMenuShortcut(Settings.CreateStartMenuShortcut);
+            App.SetPriority(Settings.RunOnPriority);
+        };
+
         #region Constructors
 
         /// <summary>
@@ -280,7 +291,7 @@ namespace WinMemoryCleaner
         /// </value>
         public bool CanAddProcessToExclusionList
         {
-            get { return SelectedProcess != null; }
+            get { return !string.IsNullOrWhiteSpace(SelectedProcess); }
         }
 
         /// <summary>
@@ -2364,12 +2375,17 @@ namespace WinMemoryCleaner
             {
                 IsBusy = true;
 
+                UnregisterOptimizationHotkey();
+
                 Settings.Reset(true);
                 ThemeManager.Apply(Settings.ThemeMode);
 
                 ApplyFontSize(Settings.FontSize);
-                OptimizationKey = Settings.OptimizationKey;
-                OptimizationModifiers = Settings.OptimizationModifiers;
+
+                if (Settings.UseHotkey)
+                    RegisterOptimizationHotkey(Settings.OptimizationModifiers, Settings.OptimizationKey);
+
+                ApplySystemSettings();
 
                 _trayIconItems = null;
 
