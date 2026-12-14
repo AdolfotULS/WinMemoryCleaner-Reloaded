@@ -998,10 +998,12 @@ namespace WinMemoryCleaner
 
                     using (process)
                     {
+                        var processName = string.Empty;
+
                         try
                         {
                             var processId = process.Id;
-                            var processName = process.ProcessName;
+                            processName = process.ProcessName;
 
                             // System Idle Process (0), System (4) and Memory Compression are protected and must not be trimmed
                             if (processId == 0 || processId == 4 || IsMemoryCompressionProcess(processName))
@@ -1033,7 +1035,7 @@ namespace WinMemoryCleaner
                         catch (Win32Exception e)
                         {
                             if (e.NativeErrorCode != Constants.Windows.SystemErrorCode.ErrorAccessDenied)
-                                errors.Append(string.Format(Localizer.Culture, "{0}: {1} | ", process.ProcessName, e.GetMessage()));
+                                errors.Append(string.Format(Localizer.Culture, "{0}: {1} | ", processName, e.GetMessage()));
                         }
                     }
                 }
