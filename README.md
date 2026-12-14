@@ -55,6 +55,8 @@ nuget restore src\WinMemoryCleaner.sln
 msbuild src\WinMemoryCleaner.sln /p:Configuration=Release
 ```
 
+The command line build does not need administrator rights. Only the first build inside Visual Studio does, because it copies the .NET Framework 4.0 reference assemblies for the XAML designer.
+
 ## What it cleans
 
 Each option calls a native Windows function. Availability depends on the Windows version.
@@ -110,6 +112,8 @@ Options: `/CombinedPageList`, `/ModifiedFileCache`, `/ModifiedPageList`, `/Regis
 WinMemoryCleaner-Reloaded.exe /Install
 WinMemoryCleaner-Reloaded.exe /Uninstall
 ```
+
+The service runs as SYSTEM, so `/Install` only works when the executable is in a folder that only administrators can change, such as `C:\Program Files\WinMemoryCleaner-Reloaded`.
 
 **Reset to factory defaults** (closes stuck windows, resets settings except language, turns off auto update):
 

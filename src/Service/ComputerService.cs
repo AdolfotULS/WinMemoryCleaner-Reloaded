@@ -458,25 +458,24 @@ namespace WinMemoryCleaner
             var error = new LogOptimizationData { Reason = optimizationReason };
             var info = new LogOptimizationData { Reason = optimizationReason };
 
-            // Optimize Working Set
-            if ((areas & Enums.Memory.Areas.WorkingSet) != 0)
+            foreach (var step in GetOptimizationSteps(areas))
             {
                 try
                 {
                     if (OnOptimizeProgressUpdate != null)
                     {
                         value++;
-                        OnOptimizeProgressUpdate(value, Localizer.String.WorkingSet);
+                        OnOptimizeProgressUpdate(value, step.Name);
                     }
 
                     stopwatch.Restart();
 
-                    OptimizeWorkingSet();
+                    step.Optimize();
 
                     info.MemoryAreas.Add(new LogOptimizationDataMemoryArea
                     {
-                        Name = Localizer.String.WorkingSet,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
+                        Name = step.Name,
+                        Duration = FormatDuration(stopwatch.Elapsed)
                     });
 
                     infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
@@ -485,228 +484,8 @@ namespace WinMemoryCleaner
                 {
                     error.MemoryAreas.Add(new LogOptimizationDataMemoryArea
                     {
-                        Name = Localizer.String.WorkingSet,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
-                        Error = e.GetMessage()
-                    });
-
-                    errorRuntime = errorRuntime.Add(stopwatch.Elapsed);
-                }
-            }
-
-            // Optimize System File Cache
-            if ((areas & Enums.Memory.Areas.SystemFileCache) != 0)
-            {
-                try
-                {
-                    if (OnOptimizeProgressUpdate != null)
-                    {
-                        value++;
-                        OnOptimizeProgressUpdate(value, Localizer.String.SystemFileCache);
-                    }
-
-                    stopwatch.Restart();
-
-                    OptimizeSystemFileCache();
-
-                    info.MemoryAreas.Add(new LogOptimizationDataMemoryArea
-                    {
-                        Name = Localizer.String.SystemFileCache,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
-                    });
-
-                    infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
-                }
-                catch (Exception e)
-                {
-                    error.MemoryAreas.Add(new LogOptimizationDataMemoryArea
-                    {
-                        Name = Localizer.String.SystemFileCache,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
-                        Error = e.GetMessage()
-                    });
-
-                    errorRuntime = errorRuntime.Add(stopwatch.Elapsed);
-                }
-            }
-
-            // Optimize Modified Page List
-            if ((areas & Enums.Memory.Areas.ModifiedPageList) != 0)
-            {
-                try
-                {
-                    if (OnOptimizeProgressUpdate != null)
-                    {
-                        value++;
-                        OnOptimizeProgressUpdate(value, Localizer.String.ModifiedPageList);
-                    }
-
-                    stopwatch.Restart();
-
-                    OptimizeModifiedPageList();
-
-                    info.MemoryAreas.Add(new LogOptimizationDataMemoryArea
-                    {
-                        Name = Localizer.String.ModifiedPageList,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
-                    });
-
-                    infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
-                }
-                catch (Exception e)
-                {
-                    error.MemoryAreas.Add(new LogOptimizationDataMemoryArea
-                    {
-                        Name = Localizer.String.ModifiedPageList,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
-                        Error = e.GetMessage()
-                    });
-
-                    errorRuntime = errorRuntime.Add(stopwatch.Elapsed);
-                }
-            }
-
-            // Optimize Standby List
-            if ((areas & (Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.StandbyListLowPriority)) != 0)
-            {
-                // When both are selected the full purge runs, because it already includes the low priority standby list
-                var lowPriority = (areas & Enums.Memory.Areas.StandbyListLowPriority) != 0 && (areas & Enums.Memory.Areas.StandbyList) == 0;
-                var standbyList = lowPriority ? Localizer.String.StandbyListLowPriority : Localizer.String.StandbyList;
-
-                try
-                {
-                    if (OnOptimizeProgressUpdate != null)
-                    {
-                        value++;
-                        OnOptimizeProgressUpdate(value, standbyList);
-                    }
-
-                    stopwatch.Restart();
-
-                    OptimizeStandbyList(lowPriority);
-
-                    info.MemoryAreas.Add(new LogOptimizationDataMemoryArea
-                    {
-                        Name = standbyList,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
-                    });
-
-                    infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
-                }
-                catch (Exception e)
-                {
-                    error.MemoryAreas.Add(new LogOptimizationDataMemoryArea
-                    {
-                        Name = standbyList,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
-                        Error = e.GetMessage()
-                    });
-
-                    errorRuntime = errorRuntime.Add(stopwatch.Elapsed);
-                }
-            }
-
-            // Optimize Combined Page List
-            if ((areas & Enums.Memory.Areas.CombinedPageList) != 0)
-            {
-                try
-                {
-                    if (OnOptimizeProgressUpdate != null)
-                    {
-                        value++;
-                        OnOptimizeProgressUpdate(value, Localizer.String.CombinedPageList);
-                    }
-
-                    stopwatch.Restart();
-
-                    OptimizeCombinedPageList();
-
-                    info.MemoryAreas.Add(new LogOptimizationDataMemoryArea
-                    {
-                        Name = Localizer.String.CombinedPageList,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
-                    });
-
-                    infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
-                }
-                catch (Exception e)
-                {
-                    error.MemoryAreas.Add(new LogOptimizationDataMemoryArea
-                    {
-                        Name = Localizer.String.CombinedPageList,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
-                        Error = e.GetMessage()
-                    });
-
-                    errorRuntime = errorRuntime.Add(stopwatch.Elapsed);
-                }
-            }
-
-            // Optimize Registry Cache
-            if ((areas & Enums.Memory.Areas.RegistryCache) != 0)
-            {
-                try
-                {
-                    if (OnOptimizeProgressUpdate != null)
-                    {
-                        value++;
-                        OnOptimizeProgressUpdate(value, Localizer.String.RegistryCache);
-                    }
-
-                    stopwatch.Restart();
-
-                    OptimizeRegistryCache();
-
-                    info.MemoryAreas.Add(new LogOptimizationDataMemoryArea
-                    {
-                        Name = Localizer.String.RegistryCache,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
-                    });
-
-                    infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
-                }
-                catch (Exception e)
-                {
-                    error.MemoryAreas.Add(new LogOptimizationDataMemoryArea
-                    {
-                        Name = Localizer.String.RegistryCache,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
-                        Error = e.GetMessage()
-                    });
-
-                    errorRuntime = errorRuntime.Add(stopwatch.Elapsed);
-                }
-            }
-
-            // Optimize Modified File Cache
-            if ((areas & Enums.Memory.Areas.ModifiedFileCache) != 0)
-            {
-                try
-                {
-                    if (OnOptimizeProgressUpdate != null)
-                    {
-                        value++;
-                        OnOptimizeProgressUpdate(value, Localizer.String.ModifiedFileCache);
-                    }
-
-                    stopwatch.Restart();
-
-                    OptimizeModifiedFileCache();
-
-                    info.MemoryAreas.Add(new LogOptimizationDataMemoryArea
-                    {
-                        Name = Localizer.String.ModifiedFileCache,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture))
-                    });
-
-                    infoRuntime = infoRuntime.Add(stopwatch.Elapsed);
-                }
-                catch (Exception e)
-                {
-                    error.MemoryAreas.Add(new LogOptimizationDataMemoryArea
-                    {
-                        Name = Localizer.String.ModifiedFileCache,
-                        Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", stopwatch.Elapsed.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture)),
+                        Name = step.Name,
+                        Duration = FormatDuration(stopwatch.Elapsed),
                         Error = e.GetMessage()
                     });
 
@@ -736,14 +515,14 @@ namespace WinMemoryCleaner
                 // Info
                 if (info.MemoryAreas.Any())
                 {
-                    info.Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", infoRuntime.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture));
+                    info.Duration = FormatDuration(infoRuntime);
 
                     Logger.Log(new Log(Enums.Log.Levels.Information, Localizer.String.MemoryOptimized, info));
                 }
                 // Error
                 if (error.MemoryAreas.Any())
                 {
-                    error.Duration = string.Format(Localizer.Culture, "{0:0.0} {1}", errorRuntime.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture));
+                    error.Duration = FormatDuration(errorRuntime);
 
                     Logger.Log(new Log(Enums.Log.Levels.Error, Localizer.String.Invalid, error));
                 }
@@ -752,6 +531,53 @@ namespace WinMemoryCleaner
             {
                 // ignored
             }
+        }
+
+        /// <summary>
+        /// Formats an optimization duration in seconds for the log.
+        /// </summary>
+        /// <param name="duration">The duration.</param>
+        /// <returns>The formatted duration.</returns>
+        private static string FormatDuration(TimeSpan duration)
+        {
+            return string.Format(Localizer.Culture, "{0:0.0} {1}", duration.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture));
+        }
+
+        /// <summary>
+        /// Gets the optimization steps for the selected memory areas, in the order they run.
+        /// </summary>
+        /// <param name="areas">The memory areas.</param>
+        /// <returns>The steps to run.</returns>
+        internal IList<OptimizationStep> GetOptimizationSteps(Enums.Memory.Areas areas)
+        {
+            var steps = new List<OptimizationStep>();
+
+            if ((areas & Enums.Memory.Areas.WorkingSet) != 0)
+                steps.Add(new OptimizationStep(Localizer.String.WorkingSet, OptimizeWorkingSet));
+
+            if ((areas & Enums.Memory.Areas.SystemFileCache) != 0)
+                steps.Add(new OptimizationStep(Localizer.String.SystemFileCache, OptimizeSystemFileCache));
+
+            if ((areas & Enums.Memory.Areas.ModifiedPageList) != 0)
+                steps.Add(new OptimizationStep(Localizer.String.ModifiedPageList, OptimizeModifiedPageList));
+
+            if ((areas & (Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.StandbyListLowPriority)) != 0)
+            {
+                var lowPriority = (areas & Enums.Memory.Areas.StandbyListLowPriority) != 0 && (areas & Enums.Memory.Areas.StandbyList) == 0;
+
+                steps.Add(new OptimizationStep(lowPriority ? Localizer.String.StandbyListLowPriority : Localizer.String.StandbyList, () => OptimizeStandbyList(lowPriority)));
+            }
+
+            if ((areas & Enums.Memory.Areas.CombinedPageList) != 0)
+                steps.Add(new OptimizationStep(Localizer.String.CombinedPageList, OptimizeCombinedPageList));
+
+            if ((areas & Enums.Memory.Areas.RegistryCache) != 0)
+                steps.Add(new OptimizationStep(Localizer.String.RegistryCache, OptimizeRegistryCache));
+
+            if ((areas & Enums.Memory.Areas.ModifiedFileCache) != 0)
+                steps.Add(new OptimizationStep(Localizer.String.ModifiedFileCache, OptimizeModifiedFileCache));
+
+            return steps;
         }
 
         /// <summary>
@@ -809,6 +635,8 @@ namespace WinMemoryCleaner
             if (!OperatingSystem.HasModifiedFileCache)
                 throw new Exception(string.Format(Localizer.Culture, Localizer.String.ErrorMemoryAreaOptimizationNotSupported, Localizer.String.ModifiedFileCache));
 
+            var errors = new StringBuilder();
+
             foreach (var drive in DriveInfo.GetDrives())
             {
                 if (drive == null || drive.DriveType != DriveType.Fixed || string.IsNullOrWhiteSpace(drive.Name))
@@ -829,9 +657,17 @@ namespace WinMemoryCleaner
                     }
 
                     if (!NativeMethods.FlushFileBuffers(handle))
-                        throw new Win32Exception(Marshal.GetLastWin32Error());
+                    {
+                        if (errors.Length > 0)
+                            errors.Append(" | ");
+
+                        errors.Append(string.Format(Localizer.Culture, "{0}: {1}", drive.Name, new Win32Exception(Marshal.GetLastWin32Error()).Message));
+                    }
                 }
             }
+
+            if (errors.Length > 0)
+                throw new Exception(errors.ToString());
         }
 
         /// <summary>
@@ -998,10 +834,12 @@ namespace WinMemoryCleaner
 
                     using (process)
                     {
+                        var processName = string.Empty;
+
                         try
                         {
                             var processId = process.Id;
-                            var processName = process.ProcessName;
+                            processName = process.ProcessName;
 
                             // System Idle Process (0), System (4) and Memory Compression are protected and must not be trimmed
                             if (processId == 0 || processId == 4 || IsMemoryCompressionProcess(processName))
@@ -1033,7 +871,7 @@ namespace WinMemoryCleaner
                         catch (Win32Exception e)
                         {
                             if (e.NativeErrorCode != Constants.Windows.SystemErrorCode.ErrorAccessDenied)
-                                errors.Append(string.Format(Localizer.Culture, "{0}: {1} | ", process.ProcessName, e.GetMessage()));
+                                errors.Append(string.Format(Localizer.Culture, "{0}: {1} | ", processName, e.GetMessage()));
                         }
                     }
                 }

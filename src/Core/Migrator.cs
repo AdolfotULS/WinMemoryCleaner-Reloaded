@@ -1,6 +1,9 @@
 ﻿using Microsoft.Win32;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 
 namespace WinMemoryCleaner
 {
@@ -134,89 +137,119 @@ namespace WinMemoryCleaner
         {
             try
             {
-                // Settings  
-                using (var userKey = Registry.CurrentUser.OpenSubKey(Constants.App.Registry.Key.Settings))
-                {
-                    if (userKey == null)
-                        return;
-
-                    using (var machineKey = Registry.LocalMachine.CreateSubKey(Constants.App.Registry.Key.Settings))
-                    {
-                        foreach (var name in userKey.GetValueNames())
-                        {
-                            var value = userKey.GetValue(name);
-
-                            switch (name)
-                            {
-                                case V28.Registry.MemoryAreas:
-                                    var newMemoryAreas = Enums.Memory.Areas.None;
-                                    V28.Enums.MemoryAreas oldMemoryAreas;
-
-                                    if (Enum.TryParse(value.ToString(), out oldMemoryAreas) && oldMemoryAreas.IsValid())
-                                    {
-                                        if ((oldMemoryAreas & V28.Enums.MemoryAreas.StandbyList) != 0 && (oldMemoryAreas & V28.Enums.MemoryAreas.StandbyListLowPriority) != 0)
-                                            oldMemoryAreas &= ~V28.Enums.MemoryAreas.StandbyListLowPriority;
-                                    }
-
-                                    if ((oldMemoryAreas & V28.Enums.MemoryAreas.CombinedPageList) != 0)
-                                        newMemoryAreas |= Enums.Memory.Areas.CombinedPageList;
-
-                                    if ((oldMemoryAreas & V28.Enums.MemoryAreas.ModifiedPageList) != 0)
-                                        newMemoryAreas |= Enums.Memory.Areas.ModifiedPageList;
-
-                                    if ((oldMemoryAreas & V28.Enums.MemoryAreas.ProcessesWorkingSet) != 0)
-                                        newMemoryAreas |= Enums.Memory.Areas.WorkingSet;
-
-                                    if ((oldMemoryAreas & V28.Enums.MemoryAreas.StandbyList) != 0)
-                                        newMemoryAreas |= Enums.Memory.Areas.StandbyList;
-
-                                    if ((oldMemoryAreas & V28.Enums.MemoryAreas.StandbyListLowPriority) != 0)
-                                        newMemoryAreas |= Enums.Memory.Areas.StandbyListLowPriority;
-
-                                    if ((oldMemoryAreas & V28.Enums.MemoryAreas.SystemWorkingSet) != 0)
-                                        newMemoryAreas |= Enums.Memory.Areas.SystemFileCache;
-
-                                    newMemoryAreas |= Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.ModifiedFileCache;
-
-                                    machineKey.SetValue(name, (int)newMemoryAreas);
-                                    break;
-
-                                case V28.Registry.TrayIcon:
-                                    machineKey.SetValue(V28.Registry.TrayIconShowMemoryUsage, value);
-                                    break;
-
-                                default:
-                                    machineKey.SetValue(name, value);
-                                    break;
-                            }
-                        }
-                    }
-                }
-
-                // Process Exclusion List
-                using (var userKey = Registry.CurrentUser.OpenSubKey(Constants.App.Registry.Key.ProcessExclusionList))
-                {
-                    if (userKey != null)
-                    {
-                        Registry.LocalMachine.DeleteSubKey(Constants.App.Registry.Key.ProcessExclusionList, false);
-
-                        using (var machineKey = Registry.LocalMachine.CreateSubKey(Constants.App.Registry.Key.ProcessExclusionList))
-                        {
-                            foreach (var name in userKey.GetValueNames())
-                                machineKey.SetValue(name, userKey.GetValue(name, string.Empty));
-                        }
-                    }
-                }
-
-                Registry.CurrentUser.DeleteSubKey(Constants.App.Registry.Key.ProcessExclusionList, false);
-                Registry.CurrentUser.DeleteSubKey(Constants.App.Registry.Key.Settings, false);
-
-                Logger.Information("Migration version update: Settings migrated from Current User to Local Machine on registry.");
+                if (MigrateSettings(new RegistrySettingsStore(Registry.CurrentUser), new RegistrySettingsStore(Registry.LocalMachine)))
+                    Logger.Information("Migration version update: Settings migrated from Current User to Local Machine on registry.");
             }
             catch (Exception e)
             {
                 Logger.Error(e);
             }
+        }
+
+        /// <summary>
+        /// Copies the known settings and the process exclusion list from the user store to the machine store, then deletes them from the user store.
+        /// </summary>
+        /// <param name="userStore">The user (HKEY_CURRENT_USER) store.</param>
+        /// <param name="machineStore">The machine (HKEY_LOCAL_MACHINE) store.</param>
+        /// <returns><c>true</c> if there were user settings to migrate; otherwise, <c>false</c>.</returns>
+        internal static bool MigrateSettings(ISettingsStore userStore, ISettingsStore machineStore)
+        {
+            using (var userKey = userStore.OpenKey(Constants.App.Registry.Key.Settings))
+            {
+                if (userKey == null)
+                    return false;
+
+                var settingNames = GetSettingNames();
+
+                using (var machineKey = machineStore.CreateKey(Constants.App.Registry.Key.Settings))
+                {
+                    foreach (var name in userKey.GetValueNames())
+                    {
+                        var value = userKey.GetValue(name);
+
+                        switch (name)
+                        {
+                            case V28.Registry.MemoryAreas:
+                                machineKey.SetValue(name, (int)ConvertV28MemoryAreas(value));
+                                break;
+
+                            case V28.Registry.TrayIcon:
+                                machineKey.SetValue(V28.Registry.TrayIconShowMemoryUsage, value);
+                                break;
+
+                            default:
+                                if (settingNames.Contains(name))
+                                    machineKey.SetValue(name, value);
+                                break;
+                        }
+                    }
+                }
+            }
+
+            using (var userKey = userStore.OpenKey(Constants.App.Registry.Key.ProcessExclusionList))
+            {
+                if (userKey != null)
+                {
+                    machineStore.DeleteKey(Constants.App.Registry.Key.ProcessExclusionList);
+
+                    using (var machineKey = machineStore.CreateKey(Constants.App.Registry.Key.ProcessExclusionList))
+                    {
+                        foreach (var name in userKey.GetValueNames())
+                            machineKey.SetValue(name, userKey.GetValue(name) ?? string.Empty);
+                    }
+                }
+            }
+
+            userStore.DeleteKey(Constants.App.Registry.Key.ProcessExclusionList);
+            userStore.DeleteKey(Constants.App.Registry.Key.Settings);
+
+            return true;
+        }
+
+        /// <summary>
+        /// Converts the memory areas stored by version 2.8 to the current flags. Registry cache and modified file cache did not exist then, so they are turned on.
+        /// </summary>
+        /// <param name="value">The stored 2.8 value.</param>
+        /// <returns>The current memory areas.</returns>
+        internal static Enums.Memory.Areas ConvertV28MemoryAreas(object value)
+        {
+            var newMemoryAreas = Enums.Memory.Areas.None;
+            V28.Enums.MemoryAreas oldMemoryAreas;
+
+            if (Enum.TryParse(Convert.ToString(value, System.Globalization.CultureInfo.InvariantCulture), out oldMemoryAreas) && oldMemoryAreas.IsValid())
+            {
+                if ((oldMemoryAreas & V28.Enums.MemoryAreas.StandbyList) != 0 && (oldMemoryAreas & V28.Enums.MemoryAreas.StandbyListLowPriority) != 0)
+                    oldMemoryAreas &= ~V28.Enums.MemoryAreas.StandbyListLowPriority;
+            }
+
+            if ((oldMemoryAreas & V28.Enums.MemoryAreas.CombinedPageList) != 0)
+                newMemoryAreas |= Enums.Memory.Areas.CombinedPageList;
+
+            if ((oldMemoryAreas & V28.Enums.MemoryAreas.ModifiedPageList) != 0)
+                newMemoryAreas |= Enums.Memory.Areas.ModifiedPageList;
+
+            if ((oldMemoryAreas & V28.Enums.MemoryAreas.ProcessesWorkingSet) != 0)
+                newMemoryAreas |= Enums.Memory.Areas.WorkingSet;
+
+            if ((oldMemoryAreas & V28.Enums.MemoryAreas.StandbyList) != 0)
+                newMemoryAreas |= Enums.Memory.Areas.StandbyList;
+
+            if ((oldMemoryAreas & V28.Enums.MemoryAreas.StandbyListLowPriority) != 0)
+                newMemoryAreas |= Enums.Memory.Areas.StandbyListLowPriority;
+
+            if ((oldMemoryAreas & V28.Enums.MemoryAreas.SystemWorkingSet) != 0)
+                newMemoryAreas |= Enums.Memory.Areas.SystemFileCache;
+
+            return newMemoryAreas | Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.ModifiedFileCache;
+        }
+
+        /// <summary>
+        /// Gets the names of the settings the app reads, so the migration never copies unknown values from the user's registry.
+        /// </summary>
+        /// <returns>The setting names.</returns>
+        internal static HashSet<string> GetSettingNames()
+        {
+            return new HashSet<string>(typeof(Settings).GetProperties(BindingFlags.Public | BindingFlags.Static).Select(property => property.Name), StringComparer.OrdinalIgnoreCase);
         }
 
         /// <summary>

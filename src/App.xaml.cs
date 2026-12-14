@@ -24,6 +24,11 @@ namespace WinMemoryCleaner
     {
         #region Fields
 
+        /// <summary>
+        /// 1 once the user has been notified of an unhandled UI exception; later ones are only logged.
+        /// </summary>
+        private int _isUnhandledExceptionNotified;
+
         private static bool _isRunning;
         private static Mutex _mutex;
         private static NotifyIcon _notifyIcon;
@@ -210,7 +215,7 @@ namespace WinMemoryCleaner
             // DI/IOC
             DependencyInjection.Container.Register<IComputerService, ComputerService>();
             DependencyInjection.Container.Register<IHotkeyService, HotkeyService>();
-            DependencyInjection.Container.Register<INotificationService, NotificationService>();
+            DependencyInjection.Container.Register<INotificationService, NotificationService>(true);
 
             // App properties
             Path = Helper.GetExecutablePath();
@@ -382,27 +387,6 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
-        /// Parses memory area names. Numeric values (e.g. /255), which Enum.TryParse also accepts, are rejected.
-        /// </summary>
-        /// <param name="value">The value.</param>
-        /// <param name="areas">The memory areas.</param>
-        /// <returns><c>true</c> if the value contains only valid memory area names; otherwise, <c>false</c>.</returns>
-        private static bool TryParseMemoryAreas(string value, out Enums.Memory.Areas areas)
-        {
-            areas = Enums.Memory.Areas.None;
-
-            if (string.IsNullOrEmpty(value))
-                return false;
-
-            value = value.Trim();
-
-            if (value.Length == 0 || value.Any(c => char.IsDigit(c) || c == '-' || c == '+'))
-                return false;
-
-            return Enum.TryParse(value, true, out areas) && areas != Enums.Memory.Areas.None && areas.IsValid();
-        }
-
-        /// <summary>
         /// Navigates the specified URI.
         /// </summary>
         /// <param name="uri">The URI.</param>
@@ -428,6 +412,18 @@ namespace WinMemoryCleaner
             e.Handled = true;
 
             Logger.Error(e.Exception);
+
+            if (Interlocked.Exchange(ref _isUnhandledExceptionNotified, 1) != 0)
+                return;
+
+            try
+            {
+                DependencyInjection.Container.Resolve<INotificationService>().Notify(e.Exception.GetMessage(), Constants.App.Title, 5, Enums.Icon.Notification.Error);
+            }
+            catch (Exception exception)
+            {
+                Logger.Error(exception);
+            }
         }
 
         /// <summary>
@@ -622,69 +618,16 @@ namespace WinMemoryCleaner
             {
                 Initialize();
 
-                var commandLineArguments = startupEvent != null ? startupEvent.Args.Select(arg => arg.Replace("-", "/").Trim()).ToArray() : null;
-                var memoryAreas = Enums.Memory.Areas.None;
-                var hasInvalidMemoryArea = false;
-                var isOptimize = false;
-                var isSilent = false;
+                var commandLine = CommandLine.Parse(startupEvent != null ? startupEvent.Args : null, Version);
 
-                if (commandLineArguments != null)
-                {
-                    // Process command‑line arguments
-                    foreach (var argument in commandLineArguments.Select(arg => arg.Replace("/", string.Empty)))
-                    {
-                        // Memory areas to optimize
-                        Enums.Memory.Areas area;
+                startupType = commandLine.StartupType;
 
-                        if (TryParseMemoryAreas(argument, out area))
-                            memoryAreas |= area;
-
-                        // Optimize (/Optimize or /Optimize:StandbyList,WorkingSet)
-                        if (argument.Equals(Constants.App.CommandLineArgument.Optimize, StringComparison.OrdinalIgnoreCase))
-                            isOptimize = true;
-
-                        if (argument.StartsWith(Constants.App.CommandLineArgument.Optimize + Constants.App.CommandLineArgument.OptimizeValueSeparator, StringComparison.OrdinalIgnoreCase))
-                        {
-                            isOptimize = true;
-
-                            foreach (var name in argument.Substring(Constants.App.CommandLineArgument.Optimize.Length + 1).Split(Constants.App.CommandLineArgument.OptimizeAreasSeparator))
-                            {
-                                if (TryParseMemoryAreas(name, out area))
-                                    memoryAreas |= area;
-                                else
-                                    hasInvalidMemoryArea = true;
-                            }
-                        }
-
-                        // Silent (no UI, notification or console output)
-                        if (argument.Equals(Constants.App.CommandLineArgument.Silent, StringComparison.OrdinalIgnoreCase))
-                            isSilent = true;
-
-                        // Startup Type
-                        if (memoryAreas != Enums.Memory.Areas.None || isOptimize || isSilent)
-                            startupType = Enums.StartupType.Silent;
-
-                        if (argument.Equals(Constants.App.CommandLineArgument.Install, StringComparison.OrdinalIgnoreCase))
-                            startupType = Enums.StartupType.Installation;
-
-                        if (argument.Equals(Constants.App.CommandLineArgument.Reset, StringComparison.OrdinalIgnoreCase))
-                            startupType = Enums.StartupType.Reset;
-
-                        if (argument.Equals(Constants.App.CommandLineArgument.Service, StringComparison.OrdinalIgnoreCase))
-                            startupType = Enums.StartupType.Service;
-
-                        if (argument.Equals(Constants.App.CommandLineArgument.Uninstall, StringComparison.OrdinalIgnoreCase))
-                            startupType = Enums.StartupType.Uninstallation;
-
-                        // Notify version update
-                        if (argument.Equals(Version.ToString()))
-                            _notifications.Add(string.Format(Localizer.Culture, Localizer.String.UpdatedToVersion, string.Format(Localizer.Culture, Constants.App.VersionFormat, Version.Major, Version.Minor, Version.Build)));
-                    }
-                }
+                if (commandLine.IsVersionUpdate)
+                    _notifications.Add(string.Format(Localizer.Culture, Localizer.String.UpdatedToVersion, string.Format(Localizer.Culture, Constants.App.VersionFormat, Version.Major, Version.Minor, Version.Build)));
 
                 // Update to the latest version (UI mode only: never in service, install, uninstall, reset or headless runs)
                 if (startupType == Enums.StartupType.App && !_isRunning)
-                    Updater.Update(commandLineArguments);
+                    Updater.Update(commandLine.Arguments);
 
                 switch (startupType)
                 {
@@ -763,6 +706,7 @@ namespace WinMemoryCleaner
                         break;
 
                     case Enums.StartupType.Installation:
+                        Logger.EnableConsoleOutput();
                         WinServiceInstaller.Install();
 
                         Shutdown();
@@ -829,7 +773,7 @@ namespace WinMemoryCleaner
 
                     case Enums.StartupType.Silent:
                         // Headless: no main window, notification area icon or notification. Exit code 0 (success) or 1 (failure)
-                        Environment.Exit(OptimizeHeadless(memoryAreas, isOptimize && !isSilent, hasInvalidMemoryArea));
+                        Environment.Exit(OptimizeHeadless(commandLine.MemoryAreas, commandLine.IsOptimize && !commandLine.IsSilent, commandLine.HasInvalidMemoryArea));
                         break;
 
                     case Enums.StartupType.Uninstallation:
@@ -857,7 +801,12 @@ namespace WinMemoryCleaner
         /// <param name="e">The <see cref="UnhandledExceptionEventArgs" /> instance containing the event data.</param>
         private void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
         {
-            Logger.Error((Exception)e.ExceptionObject);
+            var exception = e.ExceptionObject as Exception;
+
+            if (exception != null)
+                Logger.Error(exception);
+            else
+                Logger.Error(Convert.ToString(e.ExceptionObject, CultureInfo.InvariantCulture));
         }
 
         /// <summary>
@@ -895,158 +844,7 @@ namespace WinMemoryCleaner
         /// <param name="enable">if set to <c>true</c> [enable].</param>
         public static void RunOnStartup(bool enable)
         {
-            try
-            {
-                if (enable)
-                {
-                    var isTaskCreated = false;
-
-                    // Current user: SID for the principal, DOMAIN\user for the logon trigger and the fallback
-                    string userId;
-                    string userName;
-
-                    using (var identity = WindowsIdentity.GetCurrent())
-                    {
-                        userId = identity.User.Value;
-                        userName = identity.Name;
-                    }
-
-                    try
-                    {
-                        var taskXml = string.Format
-                            (
-                                CultureInfo.InvariantCulture,
-                                @"<?xml version=""1.0"" encoding=""UTF-16""?>
-                                <Task version=""1.2""
-	                                xmlns=""http://schemas.microsoft.com/windows/2004/02/mit/task"">
-	                                <RegistrationInfo>
-		                                <Author>{3}</Author>
-		                                <Description>Runs {0} at logon.</Description>
-		                                <Date>{4}</Date>
-	                                </RegistrationInfo>
-	                                <Triggers>
-		                                <LogonTrigger>
-			                                <Enabled>true</Enabled>
-			                                <UserId>{5}</UserId>
-		                                </LogonTrigger>
-	                                </Triggers>
-	                                <Principals>
-		                                <Principal id=""Author"">
-			                                <UserId>{2}</UserId>
-			                                <LogonType>InteractiveToken</LogonType>
-			                                <RunLevel>HighestAvailable</RunLevel>
-		                                </Principal>
-	                                </Principals>
-	                                <Settings>
-		                                <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
-		                                <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
-		                                <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
-		                                <AllowHardTerminate>true</AllowHardTerminate>
-		                                <StartWhenAvailable>true</StartWhenAvailable>
-		                                <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
-		                                <IdleSettings>
-			                                <WaitTimeout>PT10M</WaitTimeout>
-			                                <StopOnIdleEnd>false</StopOnIdleEnd>
-			                                <RestartOnIdle>false</RestartOnIdle>
-		                                </IdleSettings>
-		                                <AllowStartOnDemand>true</AllowStartOnDemand>
-		                                <Enabled>true</Enabled>
-		                                <Hidden>false</Hidden>
-		                                <RunOnlyIfIdle>false</RunOnlyIfIdle>
-		                                <WakeToRun>false</WakeToRun>
-		                                <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
-		                                <Priority>7</Priority>
-	                                </Settings>
-	                                <Actions Context=""Author"">
-		                                <Exec>
-			                                <Command>""{1}""</Command>
-		                                </Exec>
-	                                </Actions>
-                                </Task>",
-                                // Every value is XML-escaped (paths and user names may contain &, <, ' ...)
-                                SecurityElement.Escape(Constants.App.Title),
-                                SecurityElement.Escape(Path),
-                                SecurityElement.Escape(userId),
-                                SecurityElement.Escape(string.Format(CultureInfo.InvariantCulture, "WMC {0} ({1})", string.Format(Localizer.Culture, Constants.App.VersionFormat, Version.Major, Version.Minor, Version.Build), Environment.UserName)),
-                                SecurityElement.Escape(DateTime.Now.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture)),
-                                SecurityElement.Escape(userName)
-                            );
-
-                                var tempXmlFile = System.IO.Path.GetTempFileName();
-
-                        // The XML declares UTF-16, so it must be written as UTF-16 (Encoding.Unicode), not UTF-8
-                        File.WriteAllText(tempXmlFile, taskXml, System.Text.Encoding.Unicode);
-
-                        var createStartInfo = new ProcessStartInfo("schtasks")
-                        {
-                            Arguments = string.Format(CultureInfo.InvariantCulture, @"/CREATE /F /TN ""{0}"" /XML ""{1}""", Constants.App.Title, tempXmlFile),
-                            CreateNoWindow = true,
-                            UseShellExecute = false,
-                            WindowStyle = ProcessWindowStyle.Hidden,
-                            RedirectStandardError = true
-                        };
-
-                        using (var createProcess = Process.Start(createStartInfo))
-                        {
-                            var errorMessage = createProcess.StandardError.ReadToEnd();
-                            createProcess.WaitForExit();
-
-                            if (createProcess.ExitCode == Constants.Windows.SystemErrorCode.ErrorSuccess)
-                                isTaskCreated = true;
-                            else
-                                Logger.Error(string.Format(Localizer.Culture, "XML task creation failed (will attempt fallback). Error: {0}", errorMessage));
-                        }
-
-                        Helper.DeleteFile(tempXmlFile);
-                    }
-                    catch (Exception ex)
-                    {
-                        Logger.Error(string.Format(Localizer.Culture, "An exception occurred during XML task creation (will attempt fallback): {0}", ex.GetMessage()));
-                    }
-
-                    if (!isTaskCreated)
-                    {
-                        Logger.Information("Attempting basic fallback method to create startup task.");
-
-                        var createStartInfo = new ProcessStartInfo("schtasks")
-                        {
-                            Arguments = string.Format(CultureInfo.InvariantCulture, @"/CREATE /F /SC ONLOGON /RL HIGHEST /IT /TN ""{0}"" /TR ""\""{1}\"""" /RU ""{2}""", Constants.App.Title, Path, userName),
-                            CreateNoWindow = true,
-                            UseShellExecute = false,
-                            WindowStyle = ProcessWindowStyle.Hidden,
-                            RedirectStandardError = true
-                        };
-
-                        using (var createProcess = Process.Start(createStartInfo))
-                        {
-                            var errorMessage = createProcess.StandardError.ReadToEnd();
-                            createProcess.WaitForExit();
-
-                            if (createProcess.ExitCode != Constants.Windows.SystemErrorCode.ErrorSuccess)
-                                Logger.Error(string.Format(Localizer.Culture, "Fallback task creation also failed for '{0}'. Error: {1}", Constants.App.Title, errorMessage));
-                        }
-                    }
-                }
-                else
-                {
-                    var deleteStartInfo = new ProcessStartInfo("schtasks")
-                    {
-                        Arguments = string.Format(CultureInfo.InvariantCulture, @"/DELETE /F /TN ""{0}""", Constants.App.Title),
-                        CreateNoWindow = true,
-                        UseShellExecute = false,
-                        WindowStyle = ProcessWindowStyle.Hidden
-                    };
-
-                    using (var deleteProcess = Process.Start(deleteStartInfo))
-                    {
-                        deleteProcess.WaitForExit();
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                Logger.Error(string.Format(Localizer.Culture, "An error occurred while managing the scheduled task for app startup. Error: {0}", e.GetMessage()));
-            }
+            StartupTask.Set(enable);
         }
 
         /// <summary>

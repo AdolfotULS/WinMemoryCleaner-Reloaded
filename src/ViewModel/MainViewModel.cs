@@ -65,8 +65,11 @@ namespace WinMemoryCleaner
             RemoveProcessFromExclusionListCommand = new RelayCommand<string>(RemoveProcessFromExclusionList);
             ResetSettingsToDefaultConfigurationCommand = new RelayCommand(ResetSettingsToDefaultConfiguration);
 
+            if (notificationService != null)
+                notificationService.OptimizeRequested += OnOptimizeRequested;
+
             // Properties
-            FontSize = Settings.FontSize;
+            ApplyFontSize(Settings.FontSize);
             MemoryUsageThresholds = Enumerable.Range(1, 99).Select(number => (byte)number).ToList();
 
             // Models
@@ -445,13 +448,7 @@ namespace WinMemoryCleaner
                     Settings.FontSize = value;
                     Settings.Save();
 
-                if (WpfApplication.Current != null)
-                {
-                    WpfApplication.Current.Dispatcher.Invoke((Action)(() =>
-                    {
-                        WpfApplication.Current.Resources["FontSize"] = value;
-                        }));
-                    }
+                    ApplyFontSize(value);
 
                     RaisePropertyChanged();
                 }
@@ -1638,6 +1635,9 @@ namespace WinMemoryCleaner
         {
             if (disposing)
             {
+                if (NotificationService != null)
+                    NotificationService.OptimizeRequested -= OnOptimizeRequested;
+
                 if (_cancellationTokenSource != null)
                 {
                     try
@@ -1748,6 +1748,34 @@ namespace WinMemoryCleaner
         #endregion
 
         #region Methods
+
+        /// <summary>
+        /// Optimizes when the user asks for it from the notification area menu.
+        /// </summary>
+        /// <param name="sender">The sender.</param>
+        /// <param name="e">The <see cref="EventArgs" /> instance containing the event data.</param>
+        private void OnOptimizeRequested(object sender, EventArgs e)
+        {
+            if (OptimizeCommand.CanExecute(null))
+                OptimizeCommand.Execute(null);
+        }
+
+        /// <summary>
+        /// Applies the font size to the application resources.
+        /// </summary>
+        /// <param name="fontSize">The font size.</param>
+        private static void ApplyFontSize(double fontSize)
+        {
+            var application = WpfApplication.Current;
+
+            if (application == null)
+                return;
+
+            application.Dispatcher.Invoke((Action)(() =>
+            {
+                application.Resources["FontSize"] = fontSize;
+            }));
+        }
 
         /// <summary>
         /// Adds the process to exclusion list.
@@ -2229,7 +2257,7 @@ namespace WinMemoryCleaner
                 Settings.Reset(true);
                 ThemeManager.Apply(Settings.ThemeMode);
 
-                FontSize = Settings.FontSize;
+                ApplyFontSize(Settings.FontSize);
                 OptimizationKey = Settings.OptimizationKey;
                 OptimizationModifiers = Settings.OptimizationModifiers;
 

@@ -302,6 +302,32 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
+        /// Determines whether the log level is enabled.
+        /// </summary>
+        /// <param name="level">The log level.</param>
+        /// <returns><c>true</c> if messages of this level are written; otherwise, <c>false</c>.</returns>
+        internal static bool IsEnabled(Enums.Log.Levels level)
+        {
+            switch (level)
+            {
+                case Enums.Log.Levels.Debug:
+                    return IsDebugEnabled;
+
+                case Enums.Log.Levels.Information:
+                    return IsInformationEnabled;
+
+                case Enums.Log.Levels.Warning:
+                    return IsWarningEnabled;
+
+                case Enums.Log.Levels.Error:
+                    return IsErrorEnabled;
+
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
         /// Information
         /// </summary>
         /// <param name="message">Message</param>
@@ -322,9 +348,11 @@ namespace WinMemoryCleaner
                 if (log == null)
                     throw new ArgumentNullException("log");
 
+                if (!IsEnabled(log.Level))
+                    return;
+
                 var message = log.Message;
 
-                // Write plain message to console if enabled (user-friendly)
                 if (IsConsoleEnabled && !string.IsNullOrEmpty(message))
                 {
                     try
@@ -333,33 +361,27 @@ namespace WinMemoryCleaner
                     }
                     catch
                     {
-                        // ignored
                     }
                 }
 
-                // Write structured JSON to Trace listeners (EventLog, etc.)
                 message = Helper.Serialize(log);
 
                 switch (log.Level)
                 {
                     case Enums.Log.Levels.Debug:
-                        if (IsDebugEnabled)
-                            Trace.WriteLine(message);
+                        Trace.WriteLine(message);
                         break;
 
                     case Enums.Log.Levels.Information:
-                        if (IsInformationEnabled)
-                            Trace.TraceInformation(message);
+                        Trace.TraceInformation(message);
                         break;
 
                     case Enums.Log.Levels.Warning:
-                        if (IsWarningEnabled)
-                            Trace.TraceWarning(message);
+                        Trace.TraceWarning(message);
                         break;
 
                     case Enums.Log.Levels.Error:
-                        if (IsErrorEnabled)
-                            Trace.TraceError(message);
+                        Trace.TraceError(message);
                         break;
                 }
             }

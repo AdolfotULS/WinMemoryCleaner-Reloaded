@@ -1,5 +1,4 @@
-﻿using Microsoft.Win32;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
@@ -15,6 +14,7 @@ namespace WinMemoryCleaner
         private static readonly CultureInfo _culture = new CultureInfo(Constants.Windows.Locale.Name.English);
         private static readonly object _processExclusionListLock = new object();
         private static SortedSet<string> _processExclusionList = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static ISettingsStore _store = new RegistrySettingsStore();
 
         #region Constructors
 
@@ -109,6 +109,21 @@ namespace WinMemoryCleaner
 
         public static bool UseHotkey { get; set; }
 
+        /// <summary>
+        /// Gets or sets where the settings are stored. Defaults to the HKEY_LOCAL_MACHINE registry.
+        /// </summary>
+        internal static ISettingsStore Store
+        {
+            get { return _store; }
+            set
+            {
+                if (value == null)
+                    throw new ArgumentNullException("value");
+
+                _store = value;
+            }
+        }
+
         #endregion
 
         #region Methods
@@ -173,11 +188,11 @@ namespace WinMemoryCleaner
             }
         }
 
-        private static T Read<T>(RegistryKey key, string name, T defaultValue, Func<object, T> convert)
+        private static T Read<T>(ISettingsKey key, string name, T defaultValue, Func<object, T> convert)
         {
             try
             {
-                var value = key.GetValue(name, null);
+                var value = key.GetValue(name);
 
                 if (value == null)
                     return defaultValue;
@@ -192,27 +207,27 @@ namespace WinMemoryCleaner
             }
         }
 
-        private static bool ReadBool(RegistryKey key, string name, bool defaultValue)
+        private static bool ReadBool(ISettingsKey key, string name, bool defaultValue)
         {
             return Read(key, name, defaultValue, value => Convert.ToBoolean(value, _culture));
         }
 
-        private static Brush ReadBrush(RegistryKey key, string name, Brush defaultValue)
+        private static Brush ReadBrush(ISettingsKey key, string name, Brush defaultValue)
         {
             return Read(key, name, defaultValue, value => Convert.ToString(value, _culture).ToBrush(defaultValue));
         }
 
-        private static byte ReadByte(RegistryKey key, string name, byte defaultValue)
+        private static byte ReadByte(ISettingsKey key, string name, byte defaultValue)
         {
             return Read(key, name, defaultValue, value => Convert.ToByte(value, _culture));
         }
 
-        private static double ReadDouble(RegistryKey key, string name, double defaultValue)
+        private static double ReadDouble(ISettingsKey key, string name, double defaultValue)
         {
             return Read(key, name, defaultValue, value => Convert.ToDouble(value, _culture));
         }
 
-        private static T ReadEnum<T>(RegistryKey key, string name, T defaultValue) where T : struct
+        private static T ReadEnum<T>(ISettingsKey key, string name, T defaultValue) where T : struct
         {
             return Read(key, name, defaultValue, value =>
             {
@@ -225,12 +240,12 @@ namespace WinMemoryCleaner
             });
         }
 
-        private static int ReadInt(RegistryKey key, string name, int defaultValue)
+        private static int ReadInt(ISettingsKey key, string name, int defaultValue)
         {
             return Read(key, name, defaultValue, value => Convert.ToInt32(value, _culture));
         }
 
-        private static string ReadString(RegistryKey key, string name, string defaultValue)
+        private static string ReadString(ISettingsKey key, string name, string defaultValue)
         {
             return Read(key, name, defaultValue, value => Convert.ToString(value, CultureInfo.InvariantCulture));
         }
@@ -289,7 +304,7 @@ namespace WinMemoryCleaner
                 // Process Exclusion List
                 try
                 {
-                    using (var key = Registry.LocalMachine.OpenSubKey(Constants.App.Registry.Key.ProcessExclusionList))
+                    using (var key = Store.OpenKey(Constants.App.Registry.Key.ProcessExclusionList))
                     {
                         if (key != null)
                         {
@@ -309,7 +324,7 @@ namespace WinMemoryCleaner
                 }
 
                 // Settings
-                using (var key = Registry.LocalMachine.OpenSubKey(Constants.App.Registry.Key.Settings))
+                using (var key = Store.OpenKey(Constants.App.Registry.Key.Settings))
                 {
                     if (key != null)
                     {
@@ -407,25 +422,27 @@ namespace WinMemoryCleaner
         {
             try
             {
-                // Process Exclusion List
-                var processExclusionList = ProcessExclusionList; // Snapshot
-
-                Registry.LocalMachine.DeleteSubKey(Constants.App.Registry.Key.ProcessExclusionList, false);
+                var processExclusionList = ProcessExclusionList.Select(NormalizeProcessName).Where(process => !string.IsNullOrEmpty(process)).ToList();
 
                 if (processExclusionList.Any())
                 {
-                    using (var key = Registry.LocalMachine.CreateSubKey(Constants.App.Registry.Key.ProcessExclusionList))
+                    using (var key = Store.CreateKey(Constants.App.Registry.Key.ProcessExclusionList))
                     {
                         if (key != null)
                         {
+                            foreach (var name in key.GetValueNames().Where(name => !processExclusionList.Contains(NormalizeProcessName(name), StringComparer.OrdinalIgnoreCase)))
+                                key.DeleteValue(name);
+
                             foreach (var process in processExclusionList)
-                                key.SetValue(NormalizeProcessName(process), string.Empty, RegistryValueKind.String);
+                                key.SetValue(process, string.Empty);
                         }
                     }
                 }
+                else
+                    Store.DeleteKey(Constants.App.Registry.Key.ProcessExclusionList);
 
                 // Settings
-                using (var key = Registry.LocalMachine.CreateSubKey(Constants.App.Registry.Key.Settings))
+                using (var key = Store.CreateKey(Constants.App.Registry.Key.Settings))
                 {
                     if (key != null)
                     {
@@ -437,7 +454,7 @@ namespace WinMemoryCleaner
                         key.SetValue(Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => CompactMode), CompactMode ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => CreateStartMenuShortcut), CreateStartMenuShortcut ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => FontSize), FontSize);
+                        key.SetValue(Helper.NameOf(() => FontSize), FontSize.ToString(CultureInfo.InvariantCulture));
                         key.SetValue(Helper.NameOf(() => Language), Language);
                         key.SetValue(Helper.NameOf(() => MemoryAreas), (int)MemoryAreas);
                         key.SetValue(Helper.NameOf(() => OptimizationKey), (int)OptimizationKey);
@@ -477,7 +494,7 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using (var key = Registry.LocalMachine.CreateSubKey(Constants.App.Registry.Key.Settings))
+                using (var key = Store.CreateKey(Constants.App.Registry.Key.Settings))
                 {
                     if (key != null)
                     {

@@ -214,6 +214,22 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
+        /// Gets the absolute path of an executable in the Windows system directory, so the elevated app never resolves it from its own folder.
+        /// </summary>
+        /// <param name="fileName">The executable file name (e.g. "cmd.exe").</param>
+        /// <returns>The absolute path.</returns>
+        internal static string GetSystemExecutablePath(string fileName)
+        {
+            if (string.IsNullOrWhiteSpace(fileName))
+                throw new ArgumentNullException("fileName");
+
+            if (!string.Equals(Path.GetFileName(fileName), fileName, StringComparison.Ordinal))
+                throw new ArgumentException("Expected a file name without a directory.", "fileName");
+
+            return Path.Combine(Environment.SystemDirectory, fileName);
+        }
+
+        /// <summary>
         /// Gets the application's assembly version
         /// </summary>
         public static Version GetVersion()
@@ -382,13 +398,18 @@ namespace WinMemoryCleaner
                 {
                     var link = (ShellInterop.IShellLink)new ShellInterop.ShellLink();
 
-                    link.SetDescription(Constants.App.Title);
-                    link.SetPath(App.Path);
-                    link.SetWorkingDirectory(Path.GetDirectoryName(App.Path));
+                    try
+                    {
+                        link.SetDescription(Constants.App.Title);
+                        link.SetPath(App.Path);
+                        link.SetWorkingDirectory(Path.GetDirectoryName(App.Path));
 
-                    IPersistFile file = (IPersistFile)link;
-
-                    file.Save(shortcutPath, false);
+                        ((IPersistFile)link).Save(shortcutPath, false);
+                    }
+                    finally
+                    {
+                        System.Runtime.InteropServices.Marshal.ReleaseComObject(link);
+                    }
                 }
                 else
                     DeleteFile(shortcutPath);

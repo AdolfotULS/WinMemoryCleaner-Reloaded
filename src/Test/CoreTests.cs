@@ -1,7 +1,11 @@
 using NUnit.Framework;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
+using System.Security.AccessControl;
+using System.Security.Principal;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
@@ -788,6 +792,558 @@ namespace WinMemoryCleaner.Test
 
                 Assert.AreEqual("#000000", hexCode);
             }
+
+            [TestCase("cmd.exe")]
+            [TestCase("schtasks.exe")]
+            public void GetSystemExecutablePath_ReturnsAbsolutePathInSystemDirectory(string fileName)
+            {
+                var path = Helper.GetSystemExecutablePath(fileName);
+
+                Assert.IsTrue(Path.IsPathRooted(path));
+                Assert.AreEqual(Environment.SystemDirectory, Path.GetDirectoryName(path));
+                Assert.AreEqual(fileName, Path.GetFileName(path));
+                Assert.IsTrue(File.Exists(path), path);
+            }
+
+            [Test]
+            public void GetSystemExecutablePath_WithDirectory_Throws()
+            {
+                Assert.Throws<ArgumentException>(() => Helper.GetSystemExecutablePath(@"..\cmd.exe"));
+            }
+
+            [Test]
+            public void GetSystemExecutablePath_WithEmptyName_Throws()
+            {
+                Assert.Throws<ArgumentNullException>(() => Helper.GetSystemExecutablePath(" "));
+            }
+        }
+
+        #endregion
+
+        #region DependencyInjection Tests
+
+        [TestFixture]
+        public class DependencyInjectionTests
+        {
+            public interface ISingletonProbe
+            {
+            }
+
+            public class SingletonProbe : ISingletonProbe
+            {
+            }
+
+            public interface ITransientProbe
+            {
+            }
+
+            public class TransientProbe : ITransientProbe
+            {
+            }
+
+            [OneTimeSetUp]
+            public void RegisterProbes()
+            {
+                DependencyInjection.Container.Register<ISingletonProbe, SingletonProbe>(true);
+                DependencyInjection.Container.Register<ITransientProbe, TransientProbe>();
+            }
+
+            [Test]
+            public void Resolve_SingletonRegistration_ReturnsSameInstance()
+            {
+                var first = DependencyInjection.Container.Resolve<ISingletonProbe>();
+                var second = DependencyInjection.Container.Resolve<ISingletonProbe>();
+
+                Assert.IsNotNull(first);
+                Assert.AreSame(first, second);
+            }
+
+            [Test]
+            public void Resolve_DefaultRegistration_ReturnsNewInstance()
+            {
+                var first = DependencyInjection.Container.Resolve<ITransientProbe>();
+                var second = DependencyInjection.Container.Resolve<ITransientProbe>();
+
+                Assert.AreNotSame(first, second);
+            }
+        }
+
+        #endregion
+
+        #region OptimizationPolicy Tests
+
+        [TestFixture]
+        public class OptimizationPolicyTests
+        {
+            private const long Gigabyte = 1024L * 1024L * 1024L;
+            private const Enums.Memory.Areas AllAreas = Enums.Memory.Areas.CombinedPageList | Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.WorkingSet;
+
+            private int _autoOptimizationInterval;
+            private int _autoOptimizationMemoryUsage;
+            private bool _skipAutoOptimizationOnFullScreen;
+            private int _standbyListThreshold;
+
+            [SetUp]
+            public void SetUp()
+            {
+                _autoOptimizationInterval = Settings.AutoOptimizationInterval;
+                _autoOptimizationMemoryUsage = Settings.AutoOptimizationMemoryUsage;
+                _skipAutoOptimizationOnFullScreen = Settings.SkipAutoOptimizationOnFullScreen;
+                _standbyListThreshold = Settings.StandbyListThreshold;
+
+                Settings.SkipAutoOptimizationOnFullScreen = false;
+            }
+
+            [TearDown]
+            public void TearDown()
+            {
+                Settings.AutoOptimizationInterval = _autoOptimizationInterval;
+                Settings.AutoOptimizationMemoryUsage = _autoOptimizationMemoryUsage;
+                Settings.SkipAutoOptimizationOnFullScreen = _skipAutoOptimizationOnFullScreen;
+                Settings.StandbyListThreshold = _standbyListThreshold;
+            }
+
+            private static Memory CreateMemoryWithStandbyList(long standbyListBytes)
+            {
+                var memory = Mocker.CreateHighMemoryUsage();
+                memory.StandbyList = new MemorySize(standbyListBytes);
+                return memory;
+            }
+
+            [Test]
+            public void GetMemoryAreas_Manual_KeepsStandbyListBelowThreshold()
+            {
+                Settings.StandbyListThreshold = 4;
+
+                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Manual, AllAreas, CreateMemoryWithStandbyList(1 * Gigabyte));
+
+                Assert.AreEqual(AllAreas, areas);
+            }
+
+            [Test]
+            public void GetMemoryAreas_ThresholdZero_KeepsStandbyList()
+            {
+                Settings.StandbyListThreshold = 0;
+
+                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Schedule, AllAreas, CreateMemoryWithStandbyList(1 * Gigabyte));
+
+                Assert.AreEqual(AllAreas, areas);
+            }
+
+            [TestCase(Enums.Memory.Optimization.Reason.Schedule)]
+            [TestCase(Enums.Memory.Optimization.Reason.LowMemory)]
+            public void GetMemoryAreas_Automatic_SkipsStandbyListAtOrBelowThreshold(Enums.Memory.Optimization.Reason reason)
+            {
+                Settings.StandbyListThreshold = 4;
+
+                var areas = OptimizationPolicy.GetMemoryAreas(reason, AllAreas | Enums.Memory.Areas.StandbyListLowPriority, CreateMemoryWithStandbyList(4 * Gigabyte));
+
+                Assert.AreEqual(Enums.Memory.Areas.CombinedPageList | Enums.Memory.Areas.WorkingSet, areas);
+            }
+
+            [Test]
+            public void GetMemoryAreas_Automatic_KeepsStandbyListAboveThreshold()
+            {
+                Settings.StandbyListThreshold = 4;
+
+                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Schedule, AllAreas, CreateMemoryWithStandbyList(5 * Gigabyte));
+
+                Assert.AreEqual(AllAreas, areas);
+            }
+
+            [Test]
+            public void GetMemoryAreas_UnknownStandbyListSize_KeepsSelection()
+            {
+                Settings.StandbyListThreshold = 4;
+
+                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Schedule, AllAreas, CreateMemoryWithStandbyList(0));
+
+                Assert.AreEqual(AllAreas, areas);
+            }
+
+            [Test]
+            public void GetDueReason_NothingConfigured_ReturnsNull()
+            {
+                Settings.AutoOptimizationInterval = 0;
+                Settings.AutoOptimizationMemoryUsage = 0;
+
+                Assert.IsNull(OptimizationPolicy.GetDueReason(Mocker.CreateCriticalMemoryUsage(), DateTimeOffset.MinValue, DateTimeOffset.MinValue));
+            }
+
+            [Test]
+            public void GetDueReason_IntervalElapsed_ReturnsSchedule()
+            {
+                Settings.AutoOptimizationInterval = 1;
+                Settings.AutoOptimizationMemoryUsage = 0;
+
+                var reason = OptimizationPolicy.GetDueReason(Mocker.CreateLowMemoryUsage(), DateTimeOffset.Now.AddHours(-2), DateTimeOffset.Now);
+
+                Assert.AreEqual(Enums.Memory.Optimization.Reason.Schedule, reason);
+            }
+
+            [Test]
+            public void GetDueReason_IntervalNotElapsed_ReturnsNull()
+            {
+                Settings.AutoOptimizationInterval = 1;
+                Settings.AutoOptimizationMemoryUsage = 0;
+
+                Assert.IsNull(OptimizationPolicy.GetDueReason(Mocker.CreateLowMemoryUsage(), DateTimeOffset.Now.AddMinutes(-30), DateTimeOffset.Now));
+            }
+
+            [Test]
+            public void GetDueReason_FreeMemoryBelowThreshold_ReturnsLowMemory()
+            {
+                Settings.AutoOptimizationInterval = 0;
+                Settings.AutoOptimizationMemoryUsage = 30;
+
+                var reason = OptimizationPolicy.GetDueReason(Mocker.CreateHighMemoryUsage(), DateTimeOffset.Now, DateTimeOffset.Now.AddMinutes(-(Constants.App.AutoOptimizationMemoryUsageInterval + 1)));
+
+                Assert.AreEqual(Enums.Memory.Optimization.Reason.LowMemory, reason);
+            }
+
+            [Test]
+            public void GetDueReason_FreeMemoryAboveThreshold_ReturnsNull()
+            {
+                Settings.AutoOptimizationInterval = 0;
+                Settings.AutoOptimizationMemoryUsage = 30;
+
+                Assert.IsNull(OptimizationPolicy.GetDueReason(Mocker.CreateLowMemoryUsage(), DateTimeOffset.Now, DateTimeOffset.MinValue));
+            }
+
+            [Test]
+            public void GetDueReason_LowMemoryWithinCooldown_ReturnsNull()
+            {
+                Settings.AutoOptimizationInterval = 0;
+                Settings.AutoOptimizationMemoryUsage = 30;
+
+                Assert.IsNull(OptimizationPolicy.GetDueReason(Mocker.CreateHighMemoryUsage(), DateTimeOffset.Now, DateTimeOffset.Now));
+            }
+        }
+
+        #endregion
+
+        #region Command Line Tests
+
+        [TestFixture]
+        public class CommandLineTests
+        {
+            private static readonly Version Version = new Version(3, 0, 12, 0);
+
+            [Test]
+            public void Parse_NoArguments_StartsTheApp()
+            {
+                var commandLine = CommandLine.Parse(null, Version);
+
+                Assert.AreEqual(Enums.StartupType.App, commandLine.StartupType);
+                Assert.IsNull(commandLine.Arguments);
+                Assert.AreEqual(Enums.Memory.Areas.None, commandLine.MemoryAreas);
+            }
+
+            [TestCase("/Install", Enums.StartupType.Installation)]
+            [TestCase("-uninstall", Enums.StartupType.Uninstallation)]
+            [TestCase("/RESET", Enums.StartupType.Reset)]
+            [TestCase("/Service", Enums.StartupType.Service)]
+            [TestCase("/Silent", Enums.StartupType.Silent)]
+            [TestCase("/Optimize", Enums.StartupType.Silent)]
+            [TestCase("/WorkingSet", Enums.StartupType.Silent)]
+            [TestCase("/Unknown", Enums.StartupType.App)]
+            public void Parse_SingleArgument_SetsStartupType(string argument, Enums.StartupType expected)
+            {
+                Assert.AreEqual(expected, CommandLine.Parse(new[] { argument }, Version).StartupType);
+            }
+
+            [Test]
+            public void Parse_OptimizeWithAreas_CombinesAreas()
+            {
+                var commandLine = CommandLine.Parse(new[] { "/Optimize:StandbyList,WorkingSet", "/RegistryCache", "/Silent" }, Version);
+
+                Assert.IsTrue(commandLine.IsOptimize);
+                Assert.IsTrue(commandLine.IsSilent);
+                Assert.IsFalse(commandLine.HasInvalidMemoryArea);
+                Assert.AreEqual(Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.WorkingSet | Enums.Memory.Areas.RegistryCache, commandLine.MemoryAreas);
+                Assert.AreEqual(Enums.StartupType.Silent, commandLine.StartupType);
+            }
+
+            [Test]
+            public void Parse_OptimizeWithInvalidArea_FlagsIt()
+            {
+                var commandLine = CommandLine.Parse(new[] { "/Optimize:StandbyList,255" }, Version);
+
+                Assert.IsTrue(commandLine.HasInvalidMemoryArea);
+                Assert.AreEqual(Enums.Memory.Areas.StandbyList, commandLine.MemoryAreas);
+            }
+
+            [Test]
+            public void Parse_LastStartupArgumentWins()
+            {
+                Assert.AreEqual(Enums.StartupType.Installation, CommandLine.Parse(new[] { "/Silent", "/Install" }, Version).StartupType);
+                Assert.AreEqual(Enums.StartupType.Silent, CommandLine.Parse(new[] { "/Install", "/Silent" }, Version).StartupType);
+            }
+
+            [Test]
+            public void Parse_VersionArgument_FlagsTheUpdate()
+            {
+                var commandLine = CommandLine.Parse(new[] { " " + Version + " " }, Version);
+
+                Assert.IsTrue(commandLine.IsVersionUpdate);
+                Assert.AreEqual(Enums.StartupType.App, commandLine.StartupType);
+                CollectionAssert.AreEqual(new[] { Version.ToString() }, commandLine.Arguments);
+            }
+            [TestCase("StandbyList", Enums.Memory.Areas.StandbyList)]
+            [TestCase("workingset", Enums.Memory.Areas.WorkingSet)]
+            [TestCase(" CombinedPageList ", Enums.Memory.Areas.CombinedPageList)]
+            [TestCase("StandbyList,WorkingSet", Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.WorkingSet)]
+            public void TryParseMemoryAreas_ValidNames_ReturnsAreas(string value, Enums.Memory.Areas expected)
+            {
+                Enums.Memory.Areas areas;
+
+                Assert.IsTrue(CommandLine.TryParseMemoryAreas(value, out areas));
+                Assert.AreEqual(expected, areas);
+            }
+
+            [TestCase(null)]
+            [TestCase("")]
+            [TestCase("   ")]
+            [TestCase("255")]
+            [TestCase("-1")]
+            [TestCase("+16")]
+            [TestCase("None")]
+            [TestCase("NotAnArea")]
+            [TestCase("Optimize")]
+            public void TryParseMemoryAreas_InvalidValues_ReturnsFalse(string value)
+            {
+                Enums.Memory.Areas areas;
+
+                Assert.IsFalse(CommandLine.TryParseMemoryAreas(value, out areas));
+            }
+        }
+
+        #endregion
+
+        #region Service Installer Tests
+
+        [TestFixture]
+        public class ServiceInstallerTests
+        {
+            private static readonly SecurityIdentifier Administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+            private static readonly SecurityIdentifier LocalSystem = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
+            private static readonly SecurityIdentifier Users = new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null);
+            private static readonly SecurityIdentifier AuthenticatedUsers = new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null);
+
+            private static DirectorySecurity CreateProtectedSecurity()
+            {
+                var security = new DirectorySecurity();
+                security.SetAccessRuleProtection(true, false);
+                security.SetOwner(Administrators);
+                security.AddAccessRule(new FileSystemAccessRule(Administrators, FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                security.AddAccessRule(new FileSystemAccessRule(LocalSystem, FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+                return security;
+            }
+
+            [Test]
+            public void IsWritableByNonAdministrators_ProgramFilesLikeAcl_ReturnsFalse()
+            {
+                var security = CreateProtectedSecurity();
+                security.AddAccessRule(new FileSystemAccessRule(Users, FileSystemRights.ReadAndExecute, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+
+                Assert.IsFalse(WinServiceInstaller.IsWritableByNonAdministrators(security));
+            }
+
+            [TestCase(FileSystemRights.Modify)]
+            [TestCase(FileSystemRights.WriteData)]
+            [TestCase(FileSystemRights.AppendData)]
+            [TestCase(FileSystemRights.Delete)]
+            [TestCase(FileSystemRights.ChangePermissions)]
+            [TestCase(FileSystemRights.TakeOwnership)]
+            public void IsWritableByNonAdministrators_UserCanWrite_ReturnsTrue(FileSystemRights rights)
+            {
+                var security = CreateProtectedSecurity();
+                security.AddAccessRule(new FileSystemAccessRule(AuthenticatedUsers, rights, AccessControlType.Allow));
+
+                Assert.IsTrue(WinServiceInstaller.IsWritableByNonAdministrators(security));
+            }
+
+            [Test]
+            public void IsWritableByNonAdministrators_UserOwner_ReturnsTrue()
+            {
+                var security = CreateProtectedSecurity();
+                security.SetOwner(Users);
+
+                Assert.IsTrue(WinServiceInstaller.IsWritableByNonAdministrators(security));
+            }
+
+            [Test]
+            public void IsWritableByNonAdministrators_InheritOnlyUserRule_ReturnsFalse()
+            {
+                var security = CreateProtectedSecurity();
+                security.AddAccessRule(new FileSystemAccessRule(Users, FileSystemRights.Modify, InheritanceFlags.ContainerInherit, PropagationFlags.InheritOnly, AccessControlType.Allow));
+
+                Assert.IsFalse(WinServiceInstaller.IsWritableByNonAdministrators(security));
+            }
+
+            [Test]
+            public void IsWritableByNonAdministrators_Null_Throws()
+            {
+                Assert.Throws<ArgumentNullException>(() => WinServiceInstaller.IsWritableByNonAdministrators(null));
+            }
+
+            [Test]
+            public void EnsureSecureLocation_UserTempFolder_Throws()
+            {
+                var directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(directory);
+                var path = Path.Combine(directory, "app.exe");
+
+                try
+                {
+                    File.WriteAllText(path, string.Empty);
+
+                    Assert.Throws<InvalidOperationException>(() => WinServiceInstaller.EnsureSecureLocation(path));
+                }
+                finally
+                {
+                    Directory.Delete(directory, true);
+                }
+            }
+        }
+
+        #endregion
+
+        #region Startup Task Tests
+
+        [TestFixture]
+        public class StartupTaskTests
+        {
+            [Test]
+            public void CreateTaskXml_EscapesValuesAndIsValidXml()
+            {
+                var xml = StartupTask.CreateTaskXml("Title <&>", @"C:\Tools & Apps\app.exe", "S-1-5-21-1", "Author 'A'", new DateTime(2026, 12, 13, 10, 20, 30), @"DOMAIN\user&name");
+
+                var document = System.Xml.Linq.XDocument.Parse(xml);
+                var ns = System.Xml.Linq.XNamespace.Get("http://schemas.microsoft.com/windows/2004/02/mit/task");
+
+                Assert.AreEqual(@"""C:\Tools & Apps\app.exe""", document.Descendants(ns + "Command").Single().Value);
+                Assert.AreEqual(@"DOMAIN\user&name", document.Descendants(ns + "LogonTrigger").Single().Element(ns + "UserId").Value);
+                Assert.AreEqual("S-1-5-21-1", document.Descendants(ns + "Principal").Single().Element(ns + "UserId").Value);
+                Assert.AreEqual("Author 'A'", document.Descendants(ns + "Author").Single().Value);
+                Assert.AreEqual("2026-12-13T10:20:30", document.Descendants(ns + "Date").Single().Value);
+                Assert.AreEqual("Runs Title <&> at logon.", document.Descendants(ns + "Description").Single().Value);
+            }
+        }
+
+        #endregion
+
+        #region Migrator Tests
+
+        [TestFixture]
+        public class MigratorTests
+        {
+            [TestCase("MemoryAreas")]
+            [TestCase("FontSize")]
+            [TestCase("language")]
+            [TestCase("TrayIconShowMemoryUsage")]
+            public void GetSettingNames_ContainsKnownSettings(string name)
+            {
+                Assert.IsTrue(Migrator.GetSettingNames().Contains(name));
+            }
+
+            [TestCase("Path")]
+            [TestCase("Debugger")]
+            [TestCase("Store")]
+            [TestCase("")]
+            public void GetSettingNames_DoesNotContainUnknownValues(string name)
+            {
+                Assert.IsFalse(Migrator.GetSettingNames().Contains(name));
+            }
+
+            [Test]
+            public void ConvertV28MemoryAreas_MapsOldFlags()
+            {
+                Assert.AreEqual(Enums.Memory.Areas.CombinedPageList | Enums.Memory.Areas.ModifiedPageList | Enums.Memory.Areas.WorkingSet | Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.SystemFileCache | Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.ModifiedFileCache, Migrator.ConvertV28MemoryAreas(1 | 2 | 4 | 8 | 16 | 32));
+                Assert.AreEqual(Enums.Memory.Areas.StandbyListLowPriority | Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.ModifiedFileCache, Migrator.ConvertV28MemoryAreas("16"));
+                Assert.AreEqual(Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.ModifiedFileCache, Migrator.ConvertV28MemoryAreas("garbage"));
+            }
+
+            [Test]
+            public void MigrateSettings_NoUserSettings_DoesNothing()
+            {
+                var userStore = new MemorySettingsStore();
+                var machineStore = new MemorySettingsStore();
+
+                Assert.IsFalse(Migrator.MigrateSettings(userStore, machineStore));
+                Assert.IsNull(machineStore.OpenKey(Constants.App.Registry.Key.Settings));
+            }
+
+            [Test]
+            public void MigrateSettings_CopiesKnownValuesAndTheExclusionList()
+            {
+                var userStore = new MemorySettingsStore();
+                var machineStore = new MemorySettingsStore();
+                userStore.SetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop", 1);
+                userStore.SetValue(Constants.App.Registry.Key.Settings, "MemoryAreas", 8);
+                userStore.SetValue(Constants.App.Registry.Key.Settings, "TrayIcon", 1);
+                userStore.SetValue(Constants.App.Registry.Key.Settings, "Debugger", "C:\\evil.exe");
+                userStore.SetValue(Constants.App.Registry.Key.ProcessExclusionList, "chrome", string.Empty);
+                machineStore.SetValue(Constants.App.Registry.Key.ProcessExclusionList, "stale", string.Empty);
+
+                Assert.IsTrue(Migrator.MigrateSettings(userStore, machineStore));
+
+                Assert.AreEqual(1, machineStore.GetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop"));
+                Assert.AreEqual((int)(Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.ModifiedFileCache), machineStore.GetValue(Constants.App.Registry.Key.Settings, "MemoryAreas"));
+                Assert.AreEqual(1, machineStore.GetValue(Constants.App.Registry.Key.Settings, "TrayIconShowMemoryUsage"));
+                Assert.IsNull(machineStore.GetValue(Constants.App.Registry.Key.Settings, "Debugger"));
+                CollectionAssert.AreEquivalent(new[] { "chrome" }, machineStore.GetValueNames(Constants.App.Registry.Key.ProcessExclusionList));
+                Assert.IsNull(userStore.OpenKey(Constants.App.Registry.Key.Settings));
+                Assert.IsNull(userStore.OpenKey(Constants.App.Registry.Key.ProcessExclusionList));
+            }
+        }
+
+        #endregion
+
+        #region Updater Tests
+
+        [TestFixture]
+        public class UpdaterTests
+        {
+            private const string Hash = "0123456789abcdef0123456789ABCDEF0123456789abcdef0123456789ABCDEF";
+
+            [TestCase(Hash)]
+            [TestCase(Hash + "  WinMemoryCleaner-Reloaded.exe")]
+            [TestCase(Hash + " *WinMemoryCleaner-Reloaded.exe\r\n")]
+            [TestCase("\n" + Hash + "\t")]
+            public void ParseSha256_ValidFormats_ReturnsHash(string content)
+            {
+                Assert.AreEqual(Hash, Updater.ParseSha256(content));
+            }
+
+            [TestCase(null)]
+            [TestCase("")]
+            [TestCase("not a hash")]
+            [TestCase("0123456789abcdef")]
+            [TestCase(Hash + "0")]
+            [TestCase("g123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")]
+            public void ParseSha256_InvalidContent_ReturnsNull(string content)
+            {
+                Assert.IsNull(Updater.ParseSha256(content));
+            }
+
+            [Test]
+            public void CreateUpdateDirectorySecurity_GrantsOnlyAdministratorsAndSystem_WithoutInheritance()
+            {
+                var security = Updater.CreateUpdateDirectorySecurity();
+                var rules = security.GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier))
+                    .Cast<System.Security.AccessControl.FileSystemAccessRule>()
+                    .ToList();
+
+                var administrators = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, null);
+                var system = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.LocalSystemSid, null);
+
+                Assert.IsTrue(security.AreAccessRulesProtected, "Inheritance from %ProgramData% must be disabled");
+                Assert.AreEqual(2, rules.Count);
+                Assert.IsTrue(rules.All(rule => rule.AccessControlType == System.Security.AccessControl.AccessControlType.Allow));
+                Assert.IsTrue(rules.All(rule => (rule.FileSystemRights & System.Security.AccessControl.FileSystemRights.FullControl) == System.Security.AccessControl.FileSystemRights.FullControl));
+                CollectionAssert.AreEquivalent(new[] { administrators, system }, rules.Select(rule => rule.IdentityReference).ToArray());
+            }
         }
 
         #endregion
@@ -857,6 +1413,46 @@ namespace WinMemoryCleaner.Test
         [TestFixture]
         public class LoggerTests
         {
+            [Test]
+            public void IsEnabled_AtInformationLevel_SkipsDebugOnly()
+            {
+                var level = Logger.Level;
+
+                try
+                {
+                    Logger.Level = Enums.Log.Levels.Information;
+
+                    Assert.IsFalse(Logger.IsEnabled(Enums.Log.Levels.Debug));
+                    Assert.IsTrue(Logger.IsEnabled(Enums.Log.Levels.Information));
+                    Assert.IsTrue(Logger.IsEnabled(Enums.Log.Levels.Warning));
+                    Assert.IsTrue(Logger.IsEnabled(Enums.Log.Levels.Error));
+                }
+                finally
+                {
+                    Logger.Level = (level & Enums.Log.Levels.Debug) != 0 ? Enums.Log.Levels.Debug : Enums.Log.Levels.Information;
+                }
+            }
+
+            [Test]
+            public void IsEnabled_AtErrorLevel_SkipsEverythingButErrors()
+            {
+                var level = Logger.Level;
+
+                try
+                {
+                    Logger.Level = Enums.Log.Levels.Error;
+
+                    Assert.IsFalse(Logger.IsEnabled(Enums.Log.Levels.Debug));
+                    Assert.IsFalse(Logger.IsEnabled(Enums.Log.Levels.Information));
+                    Assert.IsFalse(Logger.IsEnabled(Enums.Log.Levels.Warning));
+                    Assert.IsTrue(Logger.IsEnabled(Enums.Log.Levels.Error));
+                }
+                finally
+                {
+                    Logger.Level = (level & Enums.Log.Levels.Debug) != 0 ? Enums.Log.Levels.Debug : Enums.Log.Levels.Information;
+                }
+            }
+
             [Test]
             public void Debug_MultipleCalls_DoesNotThrow()
             {
@@ -1051,6 +1647,132 @@ namespace WinMemoryCleaner.Test
                 Assert.IsTrue(firstNotified);
 
                 Assert.IsTrue(secondNotified);
+            }
+        }
+
+        #endregion
+
+        #region Settings Store Tests
+
+        [TestFixture]
+        public class SettingsStoreTests
+        {
+            private ISettingsStore _previousStore;
+            private MemorySettingsStore _store;
+
+            [SetUp]
+            public void SetUp()
+            {
+                _previousStore = Settings.Store;
+                _store = new MemorySettingsStore();
+                Settings.Store = _store;
+            }
+
+            [TearDown]
+            public void TearDown()
+            {
+                Settings.Store = _previousStore;
+                Settings.Load();
+            }
+
+            [Test]
+            public void SaveThenLoad_RoundTripsValues()
+            {
+                Settings.Reset(true);
+                Settings.FontSize = 15.5;
+                Settings.MemoryAreas = Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.WorkingSet;
+                Settings.TrayIconDangerLevel = 95;
+                Settings.AddToProcessExclusionList("Chrome.exe");
+                Settings.Save();
+
+                Settings.FontSize = 10;
+                Settings.MemoryAreas = Enums.Memory.Areas.RegistryCache;
+                Settings.TrayIconDangerLevel = 50;
+                Settings.RemoveFromProcessExclusionList("chrome");
+                Settings.Load();
+
+                Assert.AreEqual(15.5, Settings.FontSize);
+                Assert.AreEqual(Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.WorkingSet, Settings.MemoryAreas);
+                Assert.AreEqual(95, Settings.TrayIconDangerLevel);
+                CollectionAssert.AreEqual(new[] { "chrome" }, Settings.ProcessExclusionList);
+            }
+
+            [Test]
+            public void Save_FontSize_UsesInvariantCulture()
+            {
+                var culture = System.Threading.Thread.CurrentThread.CurrentCulture;
+
+                try
+                {
+                    System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("es-ES");
+                    Settings.Reset(true);
+                    Settings.FontSize = 15.5;
+                    Settings.Save();
+                }
+                finally
+                {
+                    System.Threading.Thread.CurrentThread.CurrentCulture = culture;
+                }
+
+                Assert.AreEqual("15.5", _store.GetValue(Constants.App.Registry.Key.Settings, "FontSize"));
+            }
+
+            [Test]
+            public void Load_InvalidValue_ResetsOnlyThatValue()
+            {
+                Settings.Reset(true);
+                Settings.AutoOptimizationInterval = 6;
+                Settings.Save();
+                _store.SetValue(Constants.App.Registry.Key.Settings, "FontSize", "not a number");
+
+                Settings.Load();
+
+                Assert.AreEqual(14, Settings.FontSize);
+                Assert.AreEqual(6, Settings.AutoOptimizationInterval);
+            }
+
+            [Test]
+            public void Load_BothStandbyLists_KeepsOnlyTheFullStandbyList()
+            {
+                Settings.Reset(true);
+                Settings.Save();
+                _store.SetValue(Constants.App.Registry.Key.Settings, "MemoryAreas", (int)(Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.StandbyListLowPriority));
+
+                Settings.Load();
+
+                Assert.AreEqual(Enums.Memory.Areas.StandbyList, Settings.MemoryAreas);
+            }
+
+            [Test]
+            public void Save_ProcessExclusionList_UpdatesTheKeyInPlace()
+            {
+                Settings.Reset(true);
+                _store.SetValue(Constants.App.Registry.Key.ProcessExclusionList, "old", string.Empty);
+                Settings.AddToProcessExclusionList("code");
+
+                Settings.Save();
+
+                Assert.AreEqual(0, _store.DeletedKeys);
+                CollectionAssert.AreEquivalent(new[] { "code" }, _store.GetValueNames(Constants.App.Registry.Key.ProcessExclusionList));
+            }
+
+            [Test]
+            public void Save_EmptyProcessExclusionList_DeletesTheKey()
+            {
+                Settings.Reset(true);
+                _store.SetValue(Constants.App.Registry.Key.ProcessExclusionList, "old", string.Empty);
+                Settings.Load();
+                Settings.RemoveFromProcessExclusionList("old");
+
+                Settings.Save();
+
+                Assert.IsNull(_store.OpenKey(Constants.App.Registry.Key.ProcessExclusionList));
+            }
+
+            [Test]
+            public void Store_Null_Throws()
+            {
+                Assert.Throws<ArgumentNullException>(() => Settings.Store = null);
             }
         }
 
@@ -1379,6 +2101,93 @@ namespace WinMemoryCleaner.Test
         }
 
         #endregion
+    }
+
+    internal sealed class MemorySettingsStore : ISettingsStore
+    {
+        private readonly Dictionary<string, Dictionary<string, object>> _keys = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
+
+        public int DeletedKeys { get; private set; }
+
+        public ISettingsKey CreateKey(string name)
+        {
+            Dictionary<string, object> values;
+
+            if (!_keys.TryGetValue(name, out values))
+            {
+                values = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+                _keys.Add(name, values);
+            }
+
+            return new MemorySettingsKey(values);
+        }
+
+        public void DeleteKey(string name)
+        {
+            if (_keys.Remove(name))
+                DeletedKeys++;
+        }
+
+        public ISettingsKey OpenKey(string name)
+        {
+            Dictionary<string, object> values;
+
+            return _keys.TryGetValue(name, out values) ? new MemorySettingsKey(values) : null;
+        }
+
+        public object GetValue(string keyName, string name)
+        {
+            using (var key = OpenKey(keyName))
+                return key == null ? null : key.GetValue(name);
+        }
+
+        public string[] GetValueNames(string keyName)
+        {
+            using (var key = OpenKey(keyName))
+                return key == null ? new string[0] : key.GetValueNames();
+        }
+
+        public void SetValue(string keyName, string name, object value)
+        {
+            using (var key = CreateKey(keyName))
+                key.SetValue(name, value);
+        }
+    }
+
+    internal sealed class MemorySettingsKey : ISettingsKey
+    {
+        private readonly Dictionary<string, object> _values;
+
+        public MemorySettingsKey(Dictionary<string, object> values)
+        {
+            _values = values;
+        }
+
+        public void DeleteValue(string name)
+        {
+            _values.Remove(name);
+        }
+
+        public void Dispose()
+        {
+        }
+
+        public object GetValue(string name)
+        {
+            object value;
+
+            return _values.TryGetValue(name, out value) ? value : null;
+        }
+
+        public string[] GetValueNames()
+        {
+            return _values.Keys.ToArray();
+        }
+
+        public void SetValue(string name, object value)
+        {
+            _values[name] = value;
+        }
     }
 }
 

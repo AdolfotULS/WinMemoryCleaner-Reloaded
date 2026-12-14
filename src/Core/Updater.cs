@@ -6,7 +6,9 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text.RegularExpressions;
 
 namespace WinMemoryCleaner
@@ -32,6 +34,39 @@ namespace WinMemoryCleaner
             public string TargetPath { get; set; }
             public string TempDirectory { get; set; }
             public string TempFile { get; set; }
+        }
+
+        /// <summary>
+        /// Creates a unique update download folder under %ProgramData% that only Administrators and SYSTEM can change.
+        /// </summary>
+        /// <returns>The folder path.</returns>
+        private static string CreateUpdateDirectory()
+        {
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Constants.App.Name + ".Update." + Path.GetRandomFileName());
+
+            if (Directory.Exists(directory))
+                throw new IOException("The update folder already exists: " + directory);
+
+            Directory.CreateDirectory(directory, CreateUpdateDirectorySecurity());
+
+            return directory;
+        }
+
+        /// <summary>
+        /// Gets the access control of the update download folder: full control for Administrators and SYSTEM only, without inheritance.
+        /// </summary>
+        /// <returns>The directory security.</returns>
+        internal static DirectorySecurity CreateUpdateDirectorySecurity()
+        {
+            const InheritanceFlags inheritance = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+
+            var security = new DirectorySecurity();
+
+            security.SetAccessRuleProtection(true, false);
+            security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), FileSystemRights.FullControl, inheritance, PropagationFlags.None, AccessControlType.Allow));
+            security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl, inheritance, PropagationFlags.None, AccessControlType.Allow));
+
+            return security;
         }
 
         private static void DeleteTempDirectory(UpdateInfo updateInfo)
@@ -103,16 +138,27 @@ namespace WinMemoryCleaner
             }
             else
             {
-                // Accepts "<hash>", "<hash>  <file>" and "<hash> *<file>" (sha256sum format)
-                var checksum = (e.Result ?? string.Empty).Split(new[] { ' ', '\t', '\r', '\n', '*' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+                var checksum = ParseSha256(e.Result);
 
-                if (checksum == null || !Regex.IsMatch(checksum, "^[0-9a-fA-F]{64}$"))
+                if (checksum == null)
                     throw new Exception("Invalid SHA256 checksum file.");
 
                 updateInfo.Sha256 = checksum;
             }
 
             _client.DownloadFileAsync(Constants.App.Repository.LatestExeUri, updateInfo.TempFile, updateInfo);
+        }
+
+        /// <summary>
+        /// Parses a SHA256 checksum file: "&lt;hash&gt;", "&lt;hash&gt;  &lt;file&gt;" or "&lt;hash&gt; *&lt;file&gt;" (sha256sum format).
+        /// </summary>
+        /// <param name="content">The checksum file content.</param>
+        /// <returns>The 64-character hexadecimal hash, or <c>null</c> when the content is not a valid checksum.</returns>
+        internal static string ParseSha256(string content)
+        {
+            var checksum = (content ?? string.Empty).Split(new[] { ' ', '\t', '\r', '\n', '*' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+
+            return checksum != null && Regex.IsMatch(checksum, "^[0-9a-fA-F]{64}$") ? checksum : null;
         }
 
         private static void OnFileDownloadCompleted(object sender, AsyncCompletedEventArgs e)
@@ -163,7 +209,7 @@ namespace WinMemoryCleaner
                         args
                     ),
                     CreateNoWindow = true,
-                    FileName = "cmd",
+                    FileName = Helper.GetSystemExecutablePath("cmd.exe"),
                     RedirectStandardError = false,
                     RedirectStandardInput = false,
                     RedirectStandardOutput = false,
@@ -228,10 +274,7 @@ namespace WinMemoryCleaner
                 return;
             }
 
-            // Unique folder per download, so a stale or planted file is never reused
-            var tempDirectory = Path.Combine(Path.GetTempPath(), Constants.App.Name + "." + Path.GetRandomFileName());
-
-            Directory.CreateDirectory(tempDirectory);
+            var tempDirectory = CreateUpdateDirectory();
 
             updateInfo.NewestVersion = newestVersion;
             updateInfo.TargetPath = App.Path;
@@ -277,7 +320,6 @@ namespace WinMemoryCleaner
                     return false;
                 }
 
-                // The project is signed with the strong-name key, so a forged executable has a different public key token
                 var expectedToken = Assembly.GetExecutingAssembly().GetName().GetPublicKeyToken();
                 var downloadedToken = downloadedAssembly.GetPublicKeyToken();
 
