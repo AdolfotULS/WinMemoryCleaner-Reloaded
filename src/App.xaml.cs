@@ -977,7 +977,7 @@ namespace WinMemoryCleaner
                         // The XML declares UTF-16, so it must be written as UTF-16 (Encoding.Unicode), not UTF-8
                         File.WriteAllText(tempXmlFile, taskXml, System.Text.Encoding.Unicode);
 
-                        var createStartInfo = new ProcessStartInfo("schtasks")
+                        var createStartInfo = new ProcessStartInfo(Helper.GetSystemExecutablePath("schtasks.exe"))
                         {
                             Arguments = string.Format(CultureInfo.InvariantCulture, @"/CREATE /F /TN ""{0}"" /XML ""{1}""", Constants.App.Title, tempXmlFile),
                             CreateNoWindow = true,
@@ -1008,7 +1008,7 @@ namespace WinMemoryCleaner
                     {
                         Logger.Information("Attempting basic fallback method to create startup task.");
 
-                        var createStartInfo = new ProcessStartInfo("schtasks")
+                        var createStartInfo = new ProcessStartInfo(Helper.GetSystemExecutablePath("schtasks.exe"))
                         {
                             Arguments = string.Format(CultureInfo.InvariantCulture, @"/CREATE /F /SC ONLOGON /RL HIGHEST /IT /TN ""{0}"" /TR ""\""{1}\"""" /RU ""{2}""", Constants.App.Title, Path, userName),
                             CreateNoWindow = true,
@@ -1029,7 +1029,7 @@ namespace WinMemoryCleaner
                 }
                 else
                 {
-                    var deleteStartInfo = new ProcessStartInfo("schtasks")
+                    var deleteStartInfo = new ProcessStartInfo(Helper.GetSystemExecutablePath("schtasks.exe"))
                     {
                         Arguments = string.Format(CultureInfo.InvariantCulture, @"/DELETE /F /TN ""{0}""", Constants.App.Title),
                         CreateNoWindow = true,
