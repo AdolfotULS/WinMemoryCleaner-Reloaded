@@ -1299,6 +1299,20 @@ namespace WinMemoryCleaner.Test
                 Assert.IsNull(userStore.OpenKey(Constants.App.Registry.Key.Settings));
                 Assert.IsNull(userStore.OpenKey(Constants.App.Registry.Key.ProcessExclusionList));
             }
+
+            [Test]
+            public void MigrateSettings_MachineKeyCannotBeCreated_KeepsUserSettings()
+            {
+                var userStore = new MemorySettingsStore();
+                var machineStore = new MemorySettingsStore { FailCreateKey = true };
+                userStore.SetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop", 1);
+
+                var exception = Assert.Throws<InvalidOperationException>(() => Migrator.MigrateSettings(userStore, machineStore));
+
+                StringAssert.Contains(Constants.App.Registry.Key.Settings, exception.Message);
+                Assert.AreEqual(1, userStore.GetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop"));
+                Assert.AreEqual(0, userStore.DeletedKeys);
+            }
         }
 
         #endregion
@@ -2225,8 +2239,16 @@ namespace WinMemoryCleaner.Test
 
         public int DeletedKeys { get; private set; }
 
+        /// <summary>
+        /// Makes CreateKey return null, as RegistryKey.CreateSubKey can.
+        /// </summary>
+        public bool FailCreateKey { get; set; }
+
         public ISettingsKey CreateKey(string name)
         {
+            if (FailCreateKey)
+                return null;
+
             Dictionary<string, object> values;
 
             if (!_keys.TryGetValue(name, out values))
