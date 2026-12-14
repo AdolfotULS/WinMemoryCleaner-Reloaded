@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
@@ -18,22 +19,22 @@ namespace WinMemoryCleaner
     /// </summary>
     public static class Updater
     {
-        private static WebClient _client;
+        private static WebClient? _client;
         private static DateTimeOffset _lastCheck = DateTimeOffset.MinValue;
 
-        internal static ProcessStartInfo Process;
+        internal static ProcessStartInfo? Process;
 
         /// <summary>
         /// Update state carried between the asynchronous download stages (version, checksum, file)
         /// </summary>
         private sealed class UpdateInfo
         {
-            public string[] Args { get; set; }
-            public Version NewestVersion { get; set; }
-            public string Sha256 { get; set; }
-            public string TargetPath { get; set; }
-            public string TempDirectory { get; set; }
-            public string TempFile { get; set; }
+            public string[]? Args { get; set; }
+            public Version? NewestVersion { get; set; }
+            public string? Sha256 { get; set; }
+            public string? TargetPath { get; set; }
+            public string? TempDirectory { get; set; }
+            public string? TempFile { get; set; }
         }
 
         /// <summary>
@@ -69,7 +70,7 @@ namespace WinMemoryCleaner
             return security;
         }
 
-        private static void DeleteTempDirectory(UpdateInfo updateInfo)
+        private static void DeleteTempDirectory(UpdateInfo? updateInfo)
         {
             try
             {
@@ -139,7 +140,8 @@ namespace WinMemoryCleaner
                 updateInfo.Sha256 = checksum;
             }
 
-            _client.DownloadFileAsync(Constants.App.Repository.LatestExeUri, updateInfo.TempFile, updateInfo);
+            // _client is assigned in Update() before any download starts; Reset() clears it only when the update flow ends
+            _client!.DownloadFileAsync(Constants.App.Repository.LatestExeUri, updateInfo.TempFile, updateInfo);
         }
 
         /// <summary>
@@ -147,7 +149,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="content">The checksum file content.</param>
         /// <returns>The 64-character hexadecimal hash, or <c>null</c> when the content is not a valid checksum.</returns>
-        internal static string ParseSha256(string content)
+        internal static string? ParseSha256(string? content)
         {
             var checksum = (content ?? string.Empty).Split(new[] { ' ', '\t', '\r', '\n', '*' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
 
@@ -169,7 +171,7 @@ namespace WinMemoryCleaner
                     return;
                 }
 
-                string reason;
+                string? reason;
 
                 if (!Verify(updateInfo, out reason))
                 {
@@ -274,7 +276,8 @@ namespace WinMemoryCleaner
             updateInfo.TempDirectory = tempDirectory;
             updateInfo.TempFile = Path.Combine(tempDirectory, Path.GetFileName(App.Path));
 
-            _client.DownloadStringAsync(Constants.App.Repository.LatestSha256Uri, updateInfo);
+            // _client is assigned in Update() before any download starts; Reset() clears it only when the update flow ends
+            _client!.DownloadStringAsync(Constants.App.Repository.LatestSha256Uri, updateInfo);
         }
 
         private static void Reset()
@@ -295,7 +298,7 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Verifies the downloaded file: version, strong-name public key token and, when published, SHA256 checksum.
         /// </summary>
-        private static bool Verify(UpdateInfo updateInfo, out string reason)
+        private static bool Verify(UpdateInfo updateInfo, out string? reason)
         {
             try
             {
@@ -307,7 +310,8 @@ namespace WinMemoryCleaner
 
                 var downloadedAssembly = AssemblyName.GetAssemblyName(updateInfo.TempFile);
 
-                if (!updateInfo.NewestVersion.Equals(downloadedAssembly.Version))
+                // NewestVersion is set by the version check, which always precedes the file download being verified
+                if (!updateInfo.NewestVersion!.Equals(downloadedAssembly.Version))
                 {
                     reason = string.Format(CultureInfo.InvariantCulture, "version mismatch (expected {0}, got {1}).", updateInfo.NewestVersion, downloadedAssembly.Version);
                     return false;
@@ -355,7 +359,7 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Check for new version and update if available
         /// </summary>
-        public static void Update(params string[] args)
+        public static void Update(params string[]? args)
         {
             try
             {

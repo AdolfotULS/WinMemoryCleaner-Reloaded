@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
@@ -19,7 +20,7 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Occurs when [static property changed].
         /// </summary>
-        public static event PropertyChangedEventHandler StaticPropertyChanged;
+        public static event PropertyChangedEventHandler? StaticPropertyChanged;
 
         #endregion
 
@@ -206,7 +207,7 @@ namespace WinMemoryCleaner
             String = localization;
         }
 
-        private static void RaiseStaticPropertyChanged(string propertyName = null)
+        private static void RaiseStaticPropertyChanged(string? propertyName = null)
         {
             if (StaticPropertyChanged != null)
                 StaticPropertyChanged.Invoke(null, new PropertyChangedEventArgs(propertyName));

@@ -1,4 +1,5 @@
-﻿using Microsoft.Win32;
+﻿#nullable enable
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -173,12 +174,15 @@ namespace WinMemoryCleaner
                             break;
 
                         case V28.Registry.TrayIcon:
-                            machineKey.SetValue(V28.Registry.TrayIconShowMemoryUsage, value);
+                            // value! (here and below): the name was just listed by GetValueNames on this open key, so the value exists.
+                            // If another process deletes it in between, RegistryKey.SetValue throws ArgumentNullException before writing,
+                            // the caller logs it and the user settings are kept, because they are deleted only after every copy succeeds.
+                            machineKey.SetValue(V28.Registry.TrayIconShowMemoryUsage, value!);
                             break;
 
                         default:
                             if (settingNames.Contains(name))
-                                machineKey.SetValue(name, value);
+                                machineKey.SetValue(name, value!);
                             break;
                     }
                 }
@@ -221,7 +225,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="value">The stored 2.8 value.</param>
         /// <returns>The current memory areas.</returns>
-        internal static Enums.Memory.Areas ConvertV28MemoryAreas(object value)
+        internal static Enums.Memory.Areas ConvertV28MemoryAreas(object? value)
         {
             var newMemoryAreas = Enums.Memory.Areas.None;
             V28.Enums.MemoryAreas oldMemoryAreas;

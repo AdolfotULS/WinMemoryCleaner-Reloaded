@@ -1,5 +1,7 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.Globalization;
 using System.Linq;
@@ -168,7 +170,7 @@ namespace WinMemoryCleaner
         {
             var name = NormalizeProcessName(process);
 
-            if (string.IsNullOrEmpty(name))
+            if (name is not { Length: > 0 })
                 return false;
 
             lock (_processExclusionListLock)
@@ -185,7 +187,7 @@ namespace WinMemoryCleaner
         {
             var name = NormalizeProcessName(process);
 
-            if (string.IsNullOrEmpty(name))
+            if (name is not { Length: > 0 })
                 return false;
 
             lock (_processStartListLock)
@@ -207,9 +209,9 @@ namespace WinMemoryCleaner
         /// Inner spaces are kept (e.g. "Code - Insiders").
         /// </summary>
         [System.Diagnostics.CodeAnalysis.SuppressMessage("Globalization", "CA1308:Normalize strings to uppercase", Justification = "Process names are stored lowercase (existing registry format)")]
-        public static string NormalizeProcessName(string process)
+        public static string? NormalizeProcessName(string? process)
         {
-            if (string.IsNullOrWhiteSpace(process))
+            if (process is null || string.IsNullOrWhiteSpace(process))
                 return null;
 
             var name = process.Trim();
@@ -228,7 +230,7 @@ namespace WinMemoryCleaner
         {
             var name = NormalizeProcessName(process);
 
-            if (string.IsNullOrEmpty(name))
+            if (name is not { Length: > 0 })
                 return false;
 
             lock (_processStartListLock)
@@ -245,7 +247,7 @@ namespace WinMemoryCleaner
         {
             var name = NormalizeProcessName(process);
 
-            if (string.IsNullOrEmpty(name))
+            if (name is not { Length: > 0 })
                 return false;
 
             lock (_processExclusionListLock)
@@ -293,7 +295,7 @@ namespace WinMemoryCleaner
             {
                 var name = NormalizeProcessName(process);
 
-                if (!string.IsNullOrEmpty(name))
+                if (name is { Length: > 0 })
                     list.Add(name);
             }
 
@@ -369,7 +371,7 @@ namespace WinMemoryCleaner
                 {
                     var process = NormalizeProcessName(name);
 
-                    if (!string.IsNullOrEmpty(process))
+                    if (process is { Length: > 0 })
                         processes.Add(process);
                 }
             }
@@ -386,7 +388,7 @@ namespace WinMemoryCleaner
         /// <param name="processes">The process names.</param>
         private static void SaveProcessList(string path, IEnumerable<string> processes)
         {
-            var names = processes.Select(NormalizeProcessName).Where(process => !string.IsNullOrEmpty(process)).ToList();
+            var names = processes.Select(NormalizeProcessName).OfType<string>().Where(process => process.Length > 0).ToList();
 
             if (!names.Any())
             {
@@ -419,6 +421,12 @@ namespace WinMemoryCleaner
         /// Loads the default values and, optionally, the user values
         /// </summary>
         /// <returns><c>true</c> if the settings key exists in the registry (not the first run); otherwise, <c>false</c>.</returns>
+        [MemberNotNull(nameof(Language))]
+        [MemberNotNull(nameof(TrayIconBackgroundColor))]
+        [MemberNotNull(nameof(TrayIconDangerColor))]
+        [MemberNotNull(nameof(TrayIconOptimizingColor))]
+        [MemberNotNull(nameof(TrayIconTextColor))]
+        [MemberNotNull(nameof(TrayIconWarningColor))]
         private static bool Load(bool loadUserValues)
         {
             var isFirstRun = false;
