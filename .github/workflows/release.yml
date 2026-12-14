@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - 'src/**'
+      - '!src/Test/**'
   workflow_dispatch:
     inputs:
       force_version_from_file:
