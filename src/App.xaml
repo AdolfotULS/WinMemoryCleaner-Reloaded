@@ -5,6 +5,8 @@
             <!-- Theme colors: ThemeManager swaps this dictionary for Themes/Light.xaml at runtime -->
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Themes/Dark.xaml" />
+                <ResourceDictionary Source="Resources/Icons.xaml" />
+                <ResourceDictionary Source="Resources/Typography.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <!-- Animations -->
             <!-- Shared fade animation storyboard - fades the Accent focus border out over 1 second, revealing the regular border -->
@@ -24,9 +26,9 @@
             <local:SumNumericConverter x:Key="SumNumericConverter" />
             <local:ViewModelLocator x:Key="ViewModelLocator" />
             <!-- Font -->
-            <FontFamily x:Key="FontFamily">Calibri</FontFamily>
+            <StaticResource x:Key="FontFamily" ResourceKey="FontFamilyText" />
             <System:Double x:Key="FontSize">15</System:Double>
-            <FontWeight x:Key="FontWeight">Light</FontWeight>
+            <FontWeight x:Key="FontWeight">Normal</FontWeight>
             <!-- Templates -->
             <!-- Shared button template with border fade animation on focus (when mouse is not over) -->
             <ControlTemplate x:Key="ButtonWithFocusFadeTemplate" TargetType="{x:Type Button}">

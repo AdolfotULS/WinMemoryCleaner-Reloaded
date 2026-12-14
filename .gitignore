@@ -406,3 +406,6 @@ CLAUDE.local.md
 AUDITORIA*.md
 MIGRACION*.md
 PROMPTS*.md
+
+# Design mockups (local reference only)
+design/

@@ -67,6 +67,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Resources\Localization\*.json" />
     <Resource Include="Resources\Images\win-memory-cleaner.ico" />
+    <Resource Include="Resources\Fonts\**\*.ttf" />
   </ItemGroup>
 
 </Project>

@@ -14,7 +14,8 @@ using System.Windows.Threading;
 namespace WinMemoryCleaner.Test
 {
     /// <summary>
-    /// Renders the documentation screenshots (docs/assets/images) with the default settings and the dark theme.
+    /// Renders the documentation screenshots (docs/assets/images) with the default settings and the dark theme, and the light theme ones in the test work directory.
+    /// WMC_SCREENSHOT_DIR, when set, is the output directory for both themes.
     /// The window is rendered in memory and never shown, the app does not start, no tray icon is created and settings live in an in-memory store.
     /// Run on demand: nunit3-console WinMemoryCleaner.Tests.dll --where "cat == Screenshots"
     /// </summary>
@@ -26,10 +27,13 @@ namespace WinMemoryCleaner.Test
             get { return Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "..", "..", "..")); }
         }
 
-        [Test]
-        public void RenderDocumentationScreenshots()
+        private static Application _application;
+
+        [TestCase(Enums.ThemeMode.Dark)]
+        [TestCase(Enums.ThemeMode.Light)]
+        public void RenderDocumentationScreenshots(Enums.ThemeMode theme)
         {
-            Assert.IsNull(Application.Current, "Another WPF application is already running in this test domain.");
+            Assert.IsTrue(Application.Current == null || Application.Current == _application, "Another WPF application is already running in this test domain.");
 
             var previousStore = Settings.Store;
             Settings.Store = new MemorySettingsStore();
@@ -37,20 +41,30 @@ namespace WinMemoryCleaner.Test
             try
             {
                 Settings.Reset();
-                Settings.ThemeMode = Enums.ThemeMode.Dark;
+                Settings.ThemeMode = theme;
                 Settings.Save();
 
                 if (App.Version == null)
                     typeof(App).GetProperty("Version").SetValue(null, typeof(App).Assembly.GetName().Version, null);
 
-                DependencyInjection.Container.Register<IComputerService, ComputerService>();
-                DependencyInjection.Container.Register<IHotkeyService, HotkeyService>();
-                DependencyInjection.Container.Register<INotificationService>(new SilentNotificationService());
+                if (_application == null)
+                {
+                    DependencyInjection.Container.Register<IComputerService, ComputerService>();
+                    DependencyInjection.Container.Register<IHotkeyService, HotkeyService>();
+                    DependencyInjection.Container.Register<INotificationService>(new SilentNotificationService());
 
-                var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
-                application.Resources = LoadAppResources();
+                    _application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                    _application.Resources = LoadAppResources();
+                }
 
-                ThemeManager.Apply(Enums.ThemeMode.Dark);
+                ThemeManager.Apply(theme);
+
+                var directory = Environment.GetEnvironmentVariable("WMC_SCREENSHOT_DIR");
+
+                if (string.IsNullOrEmpty(directory))
+                    directory = theme == Enums.ThemeMode.Dark ? Path.Combine(SourceDirectory, "..", "docs", "assets", "images") : TestContext.CurrentContext.WorkDirectory;
+
+                var suffix = theme == Enums.ThemeMode.Dark ? string.Empty : "-" + theme.ToString().ToLowerInvariant();
 
                 var window = new MainWindow();
                 var viewModel = (MainViewModel)window.DataContext;
@@ -58,11 +72,11 @@ namespace WinMemoryCleaner.Test
                 try
                 {
                     viewModel.SelectedProcess = "explorer";
-                    Render(window, Path.Combine(SourceDirectory, "..", "docs", "assets", "images", "main-window.png"));
+                    Render(window, Path.Combine(directory, "main-window" + suffix + ".png"));
 
                     viewModel.ShowVirtualMemory = true;
                     viewModel.CompactMode = true;
-                    Render(window, Path.Combine(SourceDirectory, "..", "docs", "assets", "images", "main-window-compact.png"));
+                    Render(window, Path.Combine(directory, "main-window-compact" + suffix + ".png"));
                 }
                 finally
                 {
@@ -85,7 +99,8 @@ namespace WinMemoryCleaner.Test
 
             resources = resources
                 .Replace("<ResourceDictionary>", "<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:System=\"clr-namespace:System;assembly=mscorlib\" xmlns:local=\"clr-namespace:WinMemoryCleaner;assembly=" + assembly + "\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">")
-                .Replace("Source=\"Themes/", "Source=\"pack://application:,,,/" + assembly + ";component/Themes/");
+                .Replace("Source=\"Themes/", "Source=\"pack://application:,,,/" + assembly + ";component/Themes/")
+                .Replace("Source=\"Resources/", "Source=\"pack://application:,,,/" + assembly + ";component/Resources/");
 
             var startTag = resources.IndexOf("<ResourceDictionary xmlns=", StringComparison.Ordinal);
             var firstEnd = resources.IndexOf('>', startTag) + 1;

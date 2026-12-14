@@ -2,6 +2,15 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.21
+
+**2026-12-14**
+
+- New "Carbon & Sky" color palette for the dark and light themes, checked against WCAG AA (text 4.5:1, borders 3:1)
+- The interface uses the embedded Instrument Sans font (section headings now show in sentence case); Wix Madefor Display and Red Hat Mono are included for the upcoming redesign
+- Material Symbols icons and a type scale that follows the font size slider are ready for the upcoming redesign
+- The executable grows by about 300 KB because of the embedded fonts
+
 ### 3.0.20
 
 **2026-12-14**
