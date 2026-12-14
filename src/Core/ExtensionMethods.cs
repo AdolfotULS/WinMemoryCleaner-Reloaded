@@ -98,20 +98,13 @@ namespace WinMemoryCleaner
         /// <exception cref="NotImplementedException"></exception>
         public static KeyValuePair<string?, bool?> GetKeyValue(this Enums.Dialog.Button obj)
         {
-            switch (obj)
+            return obj switch
             {
-                case Enums.Dialog.Button.None:
-                    return new KeyValuePair<string?, bool?>(null, null);
-
-                case Enums.Dialog.Button.Yes:
-                    return new KeyValuePair<string?, bool?>(Localizer.String.Yes, true);
-
-                case Enums.Dialog.Button.No:
-                    return new KeyValuePair<string?, bool?>(Localizer.String.No, false);
-
-                default:
-                    throw new NotImplementedException();
-            }
+                Enums.Dialog.Button.None => new KeyValuePair<string?, bool?>(null, null),
+                Enums.Dialog.Button.Yes => new KeyValuePair<string?, bool?>(Localizer.String.Yes, true),
+                Enums.Dialog.Button.No => new KeyValuePair<string?, bool?>(Localizer.String.No, false),
+                _ => throw new NotImplementedException(),
+            };
         }
 
         /// <summary>
@@ -156,23 +149,14 @@ namespace WinMemoryCleaner
         /// <exception cref="NotImplementedException"></exception>
         public static string GetString(this Enums.Memory.Optimization.Reason obj)
         {
-            switch (obj)
+            return obj switch
             {
-                case Enums.Memory.Optimization.Reason.LowMemory:
-                    return Localizer.String.LowMemory;
-
-                case Enums.Memory.Optimization.Reason.Manual:
-                    return Localizer.String.Manual;
-
-                case Enums.Memory.Optimization.Reason.Schedule:
-                    return Localizer.String.Schedule;
-
-                case Enums.Memory.Optimization.Reason.ProcessStart:
-                    return Localizer.String.ProcessStart;
-
-                default:
-                    throw new NotImplementedException();
-            }
+                Enums.Memory.Optimization.Reason.LowMemory => Localizer.String.LowMemory,
+                Enums.Memory.Optimization.Reason.Manual => Localizer.String.Manual,
+                Enums.Memory.Optimization.Reason.Schedule => Localizer.String.Schedule,
+                Enums.Memory.Optimization.Reason.ProcessStart => Localizer.String.ProcessStart,
+                _ => throw new NotImplementedException(),
+            };
         }
 
         /// <summary>
@@ -203,24 +187,17 @@ namespace WinMemoryCleaner
             if (obj == null)
                 return false;
 
-            switch (Type.GetTypeCode(obj.GetType()))
-            {
-                case TypeCode.Byte:
-                case TypeCode.Decimal:
-                case TypeCode.Double:
-                case TypeCode.Int16:
-                case TypeCode.Int32:
-                case TypeCode.Int64:
-                case TypeCode.SByte:
-                case TypeCode.Single:
-                case TypeCode.UInt16:
-                case TypeCode.UInt32:
-                case TypeCode.UInt64:
-                    return true;
-
-                default:
-                    return false;
-            }
+            return Type.GetTypeCode(obj.GetType()) is TypeCode.Byte
+                or TypeCode.Decimal
+                or TypeCode.Double
+                or TypeCode.Int16
+                or TypeCode.Int32
+                or TypeCode.Int64
+                or TypeCode.SByte
+                or TypeCode.Single
+                or TypeCode.UInt16
+                or TypeCode.UInt32
+                or TypeCode.UInt64;
         }
 
         /// <summary>
@@ -257,9 +234,7 @@ namespace WinMemoryCleaner
         /// <returns></returns>
         public static Brush? ToBrush(this System.Windows.Media.Brush? obj)
         {
-            var mediaBrush = obj as System.Windows.Media.SolidColorBrush;
-
-            if (mediaBrush == null)
+            if (obj is not System.Windows.Media.SolidColorBrush mediaBrush)
                 return null;
 
             return new SolidBrush(Color.FromArgb(mediaBrush.Color.A, mediaBrush.Color.R, mediaBrush.Color.G, mediaBrush.Color.B));

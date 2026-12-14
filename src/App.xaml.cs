@@ -304,26 +304,24 @@ namespace WinMemoryCleaner
             Helper.SetEfficiencyMode(false);
 
             // The optimization logs failed memory areas instead of throwing, so errors are detected through the trace
-            using (var listener = new ErrorTraceListener())
+            using var listener = new ErrorTraceListener();
+            Trace.Listeners.Add(listener);
+
+            try
             {
-                Trace.Listeners.Add(listener);
-
-                try
-                {
-                    DependencyInjection.Container.Resolve<IComputerService>().Optimize(Enums.Memory.Optimization.Reason.Manual, memoryAreas);
-                }
-                catch (Exception e)
-                {
-                    Logger.Error(e);
-                    return failure;
-                }
-                finally
-                {
-                    Trace.Listeners.Remove(listener);
-                }
-
-                return listener.HasErrors ? failure : success;
+                DependencyInjection.Container.Resolve<IComputerService>().Optimize(Enums.Memory.Optimization.Reason.Manual, memoryAreas);
             }
+            catch (Exception e)
+            {
+                Logger.Error(e);
+                return failure;
+            }
+            finally
+            {
+                Trace.Listeners.Remove(listener);
+            }
+
+            return listener.HasErrors ? failure : success;
         }
 
         /// <summary>
@@ -384,13 +382,11 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using (var showEvent = EventWaitHandle.OpenExisting(ShowEventName))
-                {
-                    // This process owns the foreground (just launched), so it can hand it to the running instance
-                    NativeMethods.AllowSetForegroundWindow(Constants.Windows.ShowWindow.AllowSetForegroundWindowAny);
+                using var showEvent = EventWaitHandle.OpenExisting(ShowEventName);
+                // This process owns the foreground (just launched), so it can hand it to the running instance
+                NativeMethods.AllowSetForegroundWindow(Constants.Windows.ShowWindow.AllowSetForegroundWindowAny);
 
-                    return showEvent.Set();
-                }
+                return showEvent.Set();
             }
             catch
             {
@@ -580,13 +576,9 @@ namespace WinMemoryCleaner
                             // Focus the Optimize button when restoring from notification area
                             MainWindow.Dispatcher.BeginInvoke((Action)(() =>
                             {
-                                var mainWindow = MainWindow as MainWindow;
-
-                                if (mainWindow != null)
+                                if (MainWindow is MainWindow mainWindow)
                                 {
-                                    var optimizeButton = mainWindow.FindName("Optimize") as UIElement;
-
-                                    if (optimizeButton != null)
+                                    if (mainWindow.FindName("Optimize") is UIElement optimizeButton)
                                     {
                                         Keyboard.Focus(optimizeButton);
                                         FocusManager.SetFocusedElement(mainWindow, optimizeButton);
@@ -813,9 +805,7 @@ namespace WinMemoryCleaner
         /// <param name="e">The <see cref="UnhandledExceptionEventArgs" /> instance containing the event data.</param>
         private void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
         {
-            var exception = e.ExceptionObject as Exception;
-
-            if (exception != null)
+            if (e.ExceptionObject is Exception exception)
                 Logger.Error(exception);
             else
                 Logger.Error(Convert.ToString(e.ExceptionObject, CultureInfo.InvariantCulture));
@@ -907,11 +897,30 @@ namespace WinMemoryCleaner
 
             try
             {
-                using (var process = Process.GetCurrentProcess())
+                using var process = Process.GetCurrentProcess();
+                try
+                {
+                    process.PriorityBoostEnabled = priorityBoostEnabled;
+                }
+                catch
+                {
+                    // ignored
+                }
+
+                try
+                {
+                    process.PriorityClass = processPriorityClass;
+                }
+                catch
+                {
+                    // ignored
+                }
+
+                foreach (ProcessThread thread in process.Threads)
                 {
                     try
                     {
-                        process.PriorityBoostEnabled = priorityBoostEnabled;
+                        thread.PriorityBoostEnabled = priorityBoostEnabled;
                     }
                     catch
                     {
@@ -920,32 +929,11 @@ namespace WinMemoryCleaner
 
                     try
                     {
-                        process.PriorityClass = processPriorityClass;
+                        thread.PriorityLevel = threadPriorityLevel;
                     }
                     catch
                     {
                         // ignored
-                    }
-
-                    foreach (ProcessThread thread in process.Threads)
-                    {
-                        try
-                        {
-                            thread.PriorityBoostEnabled = priorityBoostEnabled;
-                        }
-                        catch
-                        {
-                            // ignored
-                        }
-
-                        try
-                        {
-                            thread.PriorityLevel = threadPriorityLevel;
-                        }
-                        catch
-                        {
-                            // ignored
-                        }
                     }
                 }
             }

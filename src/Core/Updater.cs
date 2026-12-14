@@ -91,7 +91,7 @@ namespace WinMemoryCleaner
             catch (Exception ex)
             {
                 // .NET 4.5-4.7 does not know TLS 1.3
-                if (!(ex is NotSupportedException) && !(ex is ArgumentException))
+                if (ex is not (NotSupportedException or ArgumentException))
                     throw;
 
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
@@ -102,14 +102,7 @@ namespace WinMemoryCleaner
         {
             for (var ex = exception; ex != null; ex = ex.InnerException)
             {
-                var webException = ex as WebException;
-
-                if (webException == null)
-                    continue;
-
-                var response = webException.Response as HttpWebResponse;
-
-                if (response != null && response.StatusCode == HttpStatusCode.NotFound)
+                if (ex is WebException { Response: HttpWebResponse { StatusCode: HttpStatusCode.NotFound } })
                     return true;
             }
 

@@ -374,144 +374,128 @@ namespace WinMemoryCleaner.Test
         [Test]
         public void ViewModel_DefaultSettingsShowTheBalancedPreset()
         {
-            using (var viewModel = CreateViewModel())
-            {
-                Assert.IsNotNull(viewModel.SelectedPreset);
-                Assert.AreEqual(OptimizationPreset.BalancedName, viewModel.SelectedPreset.Name);
-                Assert.IsFalse(viewModel.IsCustomPreset);
-            }
+            using var viewModel = CreateViewModel();
+            Assert.IsNotNull(viewModel.SelectedPreset);
+            Assert.AreEqual(OptimizationPreset.BalancedName, viewModel.SelectedPreset.Name);
+            Assert.IsFalse(viewModel.IsCustomPreset);
         }
 
         [Test]
         public void ViewModel_SelectingAPresetAppliesAndSavesIt_SoTheServiceReadsTheSameValues()
         {
-            using (var viewModel = CreateViewModel())
-            {
-                var aggressive = Find(viewModel, OptimizationPreset.AggressiveName);
+            using var viewModel = CreateViewModel();
+            var aggressive = Find(viewModel, OptimizationPreset.AggressiveName);
 
-                viewModel.SelectedPreset = aggressive;
+            viewModel.SelectedPreset = aggressive;
 
-                Assert.AreEqual(aggressive.AutoOptimizationInterval, viewModel.AutoOptimizationInterval);
+            Assert.AreEqual(aggressive.AutoOptimizationInterval, viewModel.AutoOptimizationInterval);
 
-                Settings.AutoOptimizationInterval = 0;
-                Settings.Load();
+            Settings.AutoOptimizationInterval = 0;
+            Settings.Load();
 
-                Assert.AreEqual(aggressive.AutoOptimizationInterval, Settings.AutoOptimizationInterval);
-                Assert.AreEqual(aggressive.AutoOptimizationMemoryUsage, Settings.AutoOptimizationMemoryUsage);
-                Assert.AreEqual(aggressive.MemoryAreas, Settings.MemoryAreas);
-            }
+            Assert.AreEqual(aggressive.AutoOptimizationInterval, Settings.AutoOptimizationInterval);
+            Assert.AreEqual(aggressive.AutoOptimizationMemoryUsage, Settings.AutoOptimizationMemoryUsage);
+            Assert.AreEqual(aggressive.MemoryAreas, Settings.MemoryAreas);
         }
 
         [Test]
         public void ViewModel_ChangingAValueByHandShowsCustom()
         {
-            using (var viewModel = CreateViewModel())
-            {
-                var changed = new List<string>();
+            using var viewModel = CreateViewModel();
+            var changed = new List<string>();
 
-                viewModel.SelectedPreset = Find(viewModel, OptimizationPreset.LightName);
-                viewModel.PropertyChanged += (sender, e) => changed.Add(e.PropertyName);
+            viewModel.SelectedPreset = Find(viewModel, OptimizationPreset.LightName);
+            viewModel.PropertyChanged += (sender, e) => changed.Add(e.PropertyName);
 
-                viewModel.AutoOptimizationInterval = 12;
+            viewModel.AutoOptimizationInterval = 12;
 
-                Assert.IsNull(viewModel.SelectedPreset);
-                Assert.IsTrue(viewModel.IsCustomPreset);
-                CollectionAssert.Contains(changed, "SelectedPreset");
-                CollectionAssert.Contains(changed, "IsCustomPreset");
-            }
+            Assert.IsNull(viewModel.SelectedPreset);
+            Assert.IsTrue(viewModel.IsCustomPreset);
+            CollectionAssert.Contains(changed, "SelectedPreset");
+            CollectionAssert.Contains(changed, "IsCustomPreset");
         }
 
         [Test]
         public void ViewModel_ShowsTheLastAppliedPresetWhenTwoPresetsHaveTheSameValues()
         {
-            using (var viewModel = CreateViewModel())
-            {
-                viewModel.SelectedPreset = Find(viewModel, OptimizationPreset.BalancedName);
-                viewModel.NewPresetName = "Copy";
-                viewModel.SavePresetCommand.Execute(null);
+            using var viewModel = CreateViewModel();
+            viewModel.SelectedPreset = Find(viewModel, OptimizationPreset.BalancedName);
+            viewModel.NewPresetName = "Copy";
+            viewModel.SavePresetCommand.Execute(null);
 
-                Assert.AreEqual("Copy", viewModel.SelectedPreset.Name);
+            Assert.AreEqual("Copy", viewModel.SelectedPreset.Name);
 
-                viewModel.SelectedPreset = Find(viewModel, OptimizationPreset.BalancedName);
+            viewModel.SelectedPreset = Find(viewModel, OptimizationPreset.BalancedName);
 
-                Assert.AreEqual(OptimizationPreset.BalancedName, viewModel.SelectedPreset.Name);
-            }
+            Assert.AreEqual(OptimizationPreset.BalancedName, viewModel.SelectedPreset.Name);
         }
 
         [Test]
         public void ViewModel_SavePresetAddsAndSelectsIt()
         {
-            using (var viewModel = CreateViewModel())
-            {
-                viewModel.AutoOptimizationInterval = 5;
-                viewModel.NewPresetName = "Five";
-                viewModel.SavePresetCommand.Execute(null);
+            using var viewModel = CreateViewModel();
+            viewModel.AutoOptimizationInterval = 5;
+            viewModel.NewPresetName = "Five";
+            viewModel.SavePresetCommand.Execute(null);
 
-                Assert.IsTrue(viewModel.Presets.Any(preset => preset.Name == "Five"));
-                Assert.AreEqual("Five", viewModel.SelectedPreset.Name);
-                Assert.IsNull(viewModel.PresetNameError);
-                Assert.AreEqual(string.Empty, viewModel.NewPresetName);
-            }
+            Assert.IsTrue(viewModel.Presets.Any(preset => preset.Name == "Five"));
+            Assert.AreEqual("Five", viewModel.SelectedPreset.Name);
+            Assert.IsNull(viewModel.PresetNameError);
+            Assert.AreEqual(string.Empty, viewModel.NewPresetName);
         }
 
         [Test]
         public void ViewModel_SavePresetWithAnInvalidNameShowsAnErrorAndSavesNothing()
         {
-            using (var viewModel = CreateViewModel())
-            {
-                viewModel.NewPresetName = "light";
-                viewModel.SavePresetCommand.Execute(null);
+            using var viewModel = CreateViewModel();
+            viewModel.NewPresetName = "light";
+            viewModel.SavePresetCommand.Execute(null);
 
-                Assert.IsNotNull(viewModel.PresetNameError);
-                Assert.AreEqual(3, viewModel.Presets.Count);
-                CollectionAssert.IsEmpty(PresetStore.LoadUserPresets());
+            Assert.IsNotNull(viewModel.PresetNameError);
+            Assert.AreEqual(3, viewModel.Presets.Count);
+            CollectionAssert.IsEmpty(PresetStore.LoadUserPresets());
 
-                viewModel.NewPresetName = "light 2";
+            viewModel.NewPresetName = "light 2";
 
-                Assert.IsNull(viewModel.PresetNameError, "Typing clears the error");
-            }
+            Assert.IsNull(viewModel.PresetNameError, "Typing clears the error");
         }
 
         [Test]
         public void ViewModel_RenameAndDeleteWorkOnlyOnUserPresets()
         {
-            using (var viewModel = CreateViewModel())
-            {
-                Assert.IsFalse(viewModel.DeletePresetCommand.CanExecute(null), "Balanced is built in");
-                Assert.IsFalse(viewModel.RenamePresetCommand.CanExecute(null), "Balanced is built in");
+            using var viewModel = CreateViewModel();
+            Assert.IsFalse(viewModel.DeletePresetCommand.CanExecute(null), "Balanced is built in");
+            Assert.IsFalse(viewModel.RenamePresetCommand.CanExecute(null), "Balanced is built in");
 
-                viewModel.AutoOptimizationInterval = 2;
-                viewModel.NewPresetName = "Mine";
-                viewModel.SavePresetCommand.Execute(null);
+            viewModel.AutoOptimizationInterval = 2;
+            viewModel.NewPresetName = "Mine";
+            viewModel.SavePresetCommand.Execute(null);
 
-                Assert.IsTrue(viewModel.RenamePresetCommand.CanExecute(null));
+            Assert.IsTrue(viewModel.RenamePresetCommand.CanExecute(null));
 
-                viewModel.NewPresetName = "Ours";
-                viewModel.RenamePresetCommand.Execute(null);
+            viewModel.NewPresetName = "Ours";
+            viewModel.RenamePresetCommand.Execute(null);
 
-                Assert.AreEqual("Ours", viewModel.SelectedPreset.Name);
-                Assert.IsFalse(viewModel.Presets.Any(preset => preset.Name == "Mine"));
+            Assert.AreEqual("Ours", viewModel.SelectedPreset.Name);
+            Assert.IsFalse(viewModel.Presets.Any(preset => preset.Name == "Mine"));
 
-                viewModel.DeletePresetCommand.Execute(null);
+            viewModel.DeletePresetCommand.Execute(null);
 
-                Assert.IsFalse(viewModel.Presets.Any(preset => preset.Name == "Ours"));
-                CollectionAssert.IsEmpty(PresetStore.LoadUserPresets());
-                Assert.IsTrue(viewModel.IsCustomPreset, "The values stay; no preset matches them any more");
-            }
+            Assert.IsFalse(viewModel.Presets.Any(preset => preset.Name == "Ours"));
+            CollectionAssert.IsEmpty(PresetStore.LoadUserPresets());
+            Assert.IsTrue(viewModel.IsCustomPreset, "The values stay; no preset matches them any more");
         }
 
         [Test]
         public void ViewModel_ResetShowsTheBalancedPresetAgain()
         {
-            using (var viewModel = CreateViewModel())
-            {
-                viewModel.AutoOptimizationInterval = 9;
-                Assert.IsTrue(viewModel.IsCustomPreset);
+            using var viewModel = CreateViewModel();
+            viewModel.AutoOptimizationInterval = 9;
+            Assert.IsTrue(viewModel.IsCustomPreset);
 
-                viewModel.ResetSettingsToDefaultConfigurationCommand.Execute(null);
+            viewModel.ResetSettingsToDefaultConfigurationCommand.Execute(null);
 
-                Assert.AreEqual(OptimizationPreset.BalancedName, viewModel.SelectedPreset.Name);
-            }
+            Assert.AreEqual(OptimizationPreset.BalancedName, viewModel.SelectedPreset.Name);
         }
 
         #endregion

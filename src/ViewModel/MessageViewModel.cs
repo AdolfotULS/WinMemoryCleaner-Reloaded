@@ -7,10 +7,6 @@ namespace WinMemoryCleaner
     /// </summary>
     public class MessageViewModel : ViewModel
     {
-        private KeyValuePair<string, bool?> _leftButton;
-        private string _message;
-        private KeyValuePair<string, bool?> _rightButton;
-
         /// <summary>
         /// Initializes a new instance of the <see cref="MessageViewModel" /> class.
         /// </summary>
@@ -31,10 +27,10 @@ namespace WinMemoryCleaner
         /// </value>
         public KeyValuePair<string, bool?> LeftButton
         {
-            get { return _leftButton; }
+            get { return field; }
             set
             {
-                _leftButton = value;
+                field = value;
                 RaisePropertyChanged();
             }
         }
@@ -47,10 +43,10 @@ namespace WinMemoryCleaner
         /// </value>
         public string Message
         {
-            get { return _message; }
+            get { return field; }
             set
             {
-                _message = value;
+                field = value;
                 RaisePropertyChanged();
             }
         }
@@ -63,10 +59,10 @@ namespace WinMemoryCleaner
         /// </value>
         public KeyValuePair<string, bool?> RightButton
         {
-            get { return _rightButton; }
+            get { return field; }
             set
             {
-                _rightButton = value;
+                field = value;
                 RaisePropertyChanged();
             }
         }

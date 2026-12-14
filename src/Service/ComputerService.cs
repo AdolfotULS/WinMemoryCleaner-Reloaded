@@ -135,34 +135,32 @@ namespace WinMemoryCleaner
         /// <returns></returns>
         private bool SetIncreasePrivilege(string privilegeName)
         {
-            using (var current = WindowsIdentity.GetCurrent(TokenAccessLevels.Query | TokenAccessLevels.AdjustPrivileges))
+            using var current = WindowsIdentity.GetCurrent(TokenAccessLevels.Query | TokenAccessLevels.AdjustPrivileges);
+            Structs.Windows.TokenPrivileges newState;
+            newState.Count = 1;
+            newState.Luid = 0L;
+            newState.Attr = Constants.Windows.PrivilegeAttribute.Enabled;
+
+            // Retrieves the uid used on a specified system to locally represent the specified privilege name
+            if (!NativeMethods.LookupPrivilegeValue(null, privilegeName, ref newState.Luid))
             {
-                Structs.Windows.TokenPrivileges newState;
-                newState.Count = 1;
-                newState.Luid = 0L;
-                newState.Attr = Constants.Windows.PrivilegeAttribute.Enabled;
-
-                // Retrieves the uid used on a specified system to locally represent the specified privilege name
-                if (!NativeMethods.LookupPrivilegeValue(null, privilegeName, ref newState.Luid))
-                {
-                    Logger.Error(new Win32Exception(Marshal.GetLastWin32Error()));
-                    return false;
-                }
-
-                // Enables or disables privileges in a specified access token.
-                // It returns TRUE even when the privilege is not held, reporting ERROR_NOT_ALL_ASSIGNED via GetLastError,
-                // so the last error must be read immediately and checked in both cases.
-                var adjusted = NativeMethods.AdjustTokenPrivileges(current.Token, false, ref newState, 0, IntPtr.Zero, IntPtr.Zero);
-                var error = Marshal.GetLastWin32Error();
-
-                if (!adjusted || error == Constants.Windows.SystemErrorCode.ErrorNotAllAssigned)
-                {
-                    Logger.Error(new Win32Exception(error));
-                    return false;
-                }
-
-                return true;
+                Logger.Error(new Win32Exception(Marshal.GetLastWin32Error()));
+                return false;
             }
+
+            // Enables or disables privileges in a specified access token.
+            // It returns TRUE even when the privilege is not held, reporting ERROR_NOT_ALL_ASSIGNED via GetLastError,
+            // so the last error must be read immediately and checked in both cases.
+            var adjusted = NativeMethods.AdjustTokenPrivileges(current.Token, false, ref newState, 0, IntPtr.Zero, IntPtr.Zero);
+            var error = Marshal.GetLastWin32Error();
+
+            if (!adjusted || error == Constants.Windows.SystemErrorCode.ErrorNotAllAssigned)
+            {
+                Logger.Error(new Win32Exception(error));
+                return false;
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -645,27 +643,25 @@ namespace WinMemoryCleaner
                 if (drive == null || drive.DriveType != DriveType.Fixed || string.IsNullOrWhiteSpace(drive.Name))
                     continue;
 
-                using (var handle = OpenVolumeHandle(drive.Name))
+                using var handle = OpenVolumeHandle(drive.Name);
+                if (handle == null || handle.IsInvalid)
+                    continue;
+
+                // Failures are logged per volume (not supported on this volume = debug log only) and do not stop the flush
+                if (OperatingSystem.IsWindows7OrGreater)
                 {
-                    if (handle == null || handle.IsInvalid)
-                        continue;
+                    SendVolumeControlCode(handle, Constants.Windows.Drive.IoControlResetWriteOrder, "FSCTL_RESET_WRITE_ORDER", drive.Name);
 
-                    // Failures are logged per volume (not supported on this volume = debug log only) and do not stop the flush
-                    if (OperatingSystem.IsWindows7OrGreater)
-                    {
-                        SendVolumeControlCode(handle, Constants.Windows.Drive.IoControlResetWriteOrder, "FSCTL_RESET_WRITE_ORDER", drive.Name);
+                    if (OperatingSystem.IsWindows8OrGreater)
+                        SendVolumeControlCode(handle, Constants.Windows.Drive.FsctlDiscardVolumeCache, "FSCTL_DISCARD_VOLUME_CACHE", drive.Name);
+                }
 
-                        if (OperatingSystem.IsWindows8OrGreater)
-                            SendVolumeControlCode(handle, Constants.Windows.Drive.FsctlDiscardVolumeCache, "FSCTL_DISCARD_VOLUME_CACHE", drive.Name);
-                    }
+                if (!NativeMethods.FlushFileBuffers(handle))
+                {
+                    if (errors.Length > 0)
+                        errors.Append(" | ");
 
-                    if (!NativeMethods.FlushFileBuffers(handle))
-                    {
-                        if (errors.Length > 0)
-                            errors.Append(" | ");
-
-                        errors.Append(string.Format(Localizer.Culture, "{0}: {1}", drive.Name, new Win32Exception(Marshal.GetLastWin32Error()).Message));
-                    }
+                    errors.Append(string.Format(Localizer.Culture, "{0}: {1}", drive.Name, new Win32Exception(Marshal.GetLastWin32Error()).Message));
                 }
             }
 

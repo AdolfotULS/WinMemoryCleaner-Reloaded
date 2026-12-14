@@ -161,27 +161,25 @@ namespace WinMemoryCleaner
 
                 var settingNames = GetSettingNames();
 
-                using (var machineKey = machineStore.CreateKey(Constants.App.Registry.Key.Settings))
+                using var machineKey = machineStore.CreateKey(Constants.App.Registry.Key.Settings);
+                foreach (var name in userKey.GetValueNames())
                 {
-                    foreach (var name in userKey.GetValueNames())
+                    var value = userKey.GetValue(name);
+
+                    switch (name)
                     {
-                        var value = userKey.GetValue(name);
+                        case V28.Registry.MemoryAreas:
+                            machineKey.SetValue(name, (int)ConvertV28MemoryAreas(value));
+                            break;
 
-                        switch (name)
-                        {
-                            case V28.Registry.MemoryAreas:
-                                machineKey.SetValue(name, (int)ConvertV28MemoryAreas(value));
-                                break;
+                        case V28.Registry.TrayIcon:
+                            machineKey.SetValue(V28.Registry.TrayIconShowMemoryUsage, value);
+                            break;
 
-                            case V28.Registry.TrayIcon:
-                                machineKey.SetValue(V28.Registry.TrayIconShowMemoryUsage, value);
-                                break;
-
-                            default:
-                                if (settingNames.Contains(name))
-                                    machineKey.SetValue(name, value);
-                                break;
-                        }
+                        default:
+                            if (settingNames.Contains(name))
+                                machineKey.SetValue(name, value);
+                            break;
                     }
                 }
             }
@@ -192,11 +190,9 @@ namespace WinMemoryCleaner
                 {
                     machineStore.DeleteKey(Constants.App.Registry.Key.ProcessExclusionList);
 
-                    using (var machineKey = machineStore.CreateKey(Constants.App.Registry.Key.ProcessExclusionList))
-                    {
-                        foreach (var name in userKey.GetValueNames())
-                            machineKey.SetValue(name, userKey.GetValue(name) ?? string.Empty);
-                    }
+                    using var machineKey = machineStore.CreateKey(Constants.App.Registry.Key.ProcessExclusionList);
+                    foreach (var name in userKey.GetValueNames())
+                        machineKey.SetValue(name, userKey.GetValue(name) ?? string.Empty);
                 }
             }
 
@@ -259,14 +255,12 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using (var key = Registry.LocalMachine.OpenSubKey(Constants.App.Registry.Key.Settings, true))
+                using var key = Registry.LocalMachine.OpenSubKey(Constants.App.Registry.Key.Settings, true);
+                if (key != null && key.GetValue(V30.Registry.Path, null) != null)
                 {
-                    if (key != null && key.GetValue(V30.Registry.Path, null) != null)
-                    {
-                        key.DeleteValue(V30.Registry.Path, false);
+                    key.DeleteValue(V30.Registry.Path, false);
 
-                        Logger.Information("Migration version update: Removed path registry entry.");
-                    }
+                    Logger.Information("Migration version update: Removed path registry entry.");
                 }
             }
             catch (Exception e)
@@ -282,14 +276,12 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using (var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run", true))
+                using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run", true);
+                if (key != null && key.GetValue(Constants.App.Title, null) != null)
                 {
-                    if (key != null && key.GetValue(Constants.App.Title, null) != null)
-                    {
-                        key.DeleteValue(Constants.App.Title);
+                    key.DeleteValue(Constants.App.Title);
 
-                        Logger.Information("Migration version update: Removed startup registry entry to avoid UAC warnings.");
-                    }
+                    Logger.Information("Migration version update: Removed startup registry entry to avoid UAC warnings.");
                 }
             }
             catch (Exception e)

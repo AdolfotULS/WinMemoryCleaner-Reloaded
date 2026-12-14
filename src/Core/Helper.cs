@@ -280,9 +280,7 @@ namespace WinMemoryCleaner
             if (expression == null)
                 throw new ArgumentNullException("expression");
 
-            var memberExpression = expression.Body as MemberExpression;
-
-            if (memberExpression == null)
+            if (expression.Body is not MemberExpression memberExpression)
                 throw new ArgumentException("Expression must be a simple member access (e.g., () => myObject.MyProperty).");
 
             return memberExpression.Member.Name;
@@ -295,11 +293,9 @@ namespace WinMemoryCleaner
         /// <returns></returns>
         public static T ReadEmbeddedResource<T>(string name)
         {
-            using (var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name))
-            using (var reader = new StreamReader(stream))
-            {
-                return Deserialize<T>(reader.ReadToEnd());
-            }
+            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(name);
+            using var reader = new StreamReader(stream);
+            return Deserialize<T>(reader.ReadToEnd());
         }
 
         /// <summary>

@@ -336,15 +336,13 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using (var key = Registry.CurrentUser.OpenSubKey(PersonalizeRegistryKey))
-                {
-                    var value = key != null ? key.GetValue(valueName, null) : null;
+                using var key = Registry.CurrentUser.OpenSubKey(PersonalizeRegistryKey);
+                var value = key != null ? key.GetValue(valueName, null) : null;
 
-                    if (value == null)
-                        return Enums.Theme.Dark;
+                if (value == null)
+                    return Enums.Theme.Dark;
 
-                    return Convert.ToInt32(value, CultureInfo.InvariantCulture) == 0 ? Enums.Theme.Dark : Enums.Theme.Light;
-                }
+                return Convert.ToInt32(value, CultureInfo.InvariantCulture) == 0 ? Enums.Theme.Dark : Enums.Theme.Light;
             }
             catch (Exception e)
             {
@@ -355,17 +353,12 @@ namespace WinMemoryCleaner
 
         private static Enums.Theme Resolve(Enums.ThemeMode mode)
         {
-            switch (mode)
+            return mode switch
             {
-                case Enums.ThemeMode.Dark:
-                    return Enums.Theme.Dark;
-
-                case Enums.ThemeMode.Light:
-                    return Enums.Theme.Light;
-
-                default:
-                    return GetSystemTheme();
-            }
+                Enums.ThemeMode.Dark => Enums.Theme.Dark,
+                Enums.ThemeMode.Light => Enums.Theme.Light,
+                _ => GetSystemTheme(),
+            };
         }
 
         private static void StopFollowingSystem()

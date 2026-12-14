@@ -227,23 +227,21 @@ namespace WinMemoryCleaner
         {
             var defaults = OptimizationPreset.BuiltIn.First(preset => preset.Name == OptimizationPreset.BalancedName);
 
-            using (var key = Settings.Store.OpenKey(GetKeyName(name)))
-            {
-                if (key == null)
-                    return null;
+            using var key = Settings.Store.OpenKey(GetKeyName(name));
+            if (key == null)
+                return null;
 
-                return new OptimizationPreset(
-                    name,
-                    false,
-                    ReadMemoryAreas(key, defaults.MemoryAreas),
-                    ReadInt(key, Helper.NameOf(() => defaults.AutoOptimizationInterval), defaults.AutoOptimizationInterval, 0, MaxAutoOptimizationInterval),
-                    ReadInt(key, Helper.NameOf(() => defaults.AutoOptimizationMemoryUsage), defaults.AutoOptimizationMemoryUsage, 0, 100),
-                    ReadInt(key, Helper.NameOf(() => defaults.StandbyListThreshold), defaults.StandbyListThreshold, 0, MaxStandbyListThreshold),
-                    ReadBool(key, Helper.NameOf(() => defaults.ExcludeForegroundApp), defaults.ExcludeForegroundApp),
-                    ReadBool(key, Helper.NameOf(() => defaults.SkipAutoOptimizationOnFullScreen), defaults.SkipAutoOptimizationOnFullScreen),
-                    ReadList(key, Helper.NameOf(() => defaults.ProcessExclusionList)),
-                    ReadList(key, Helper.NameOf(() => defaults.ProcessStartList)));
-            }
+            return new OptimizationPreset(
+                name,
+                false,
+                ReadMemoryAreas(key, defaults.MemoryAreas),
+                ReadInt(key, Helper.NameOf(() => defaults.AutoOptimizationInterval), defaults.AutoOptimizationInterval, 0, MaxAutoOptimizationInterval),
+                ReadInt(key, Helper.NameOf(() => defaults.AutoOptimizationMemoryUsage), defaults.AutoOptimizationMemoryUsage, 0, 100),
+                ReadInt(key, Helper.NameOf(() => defaults.StandbyListThreshold), defaults.StandbyListThreshold, 0, MaxStandbyListThreshold),
+                ReadBool(key, Helper.NameOf(() => defaults.ExcludeForegroundApp), defaults.ExcludeForegroundApp),
+                ReadBool(key, Helper.NameOf(() => defaults.SkipAutoOptimizationOnFullScreen), defaults.SkipAutoOptimizationOnFullScreen),
+                ReadList(key, Helper.NameOf(() => defaults.ProcessExclusionList)),
+                ReadList(key, Helper.NameOf(() => defaults.ProcessStartList)));
         }
 
         private static bool ReadBool(ISettingsKey key, string name, bool defaultValue)
@@ -333,20 +331,18 @@ namespace WinMemoryCleaner
 
         private static void Write(OptimizationPreset preset)
         {
-            using (var key = Settings.Store.CreateKey(GetKeyName(preset.Name)))
-            {
-                if (key == null)
-                    throw new InvalidOperationException("The preset key cannot be created");
+            using var key = Settings.Store.CreateKey(GetKeyName(preset.Name));
+            if (key == null)
+                throw new InvalidOperationException("The preset key cannot be created");
 
-                key.SetValue(Helper.NameOf(() => preset.MemoryAreas), (int)preset.MemoryAreas);
-                key.SetValue(Helper.NameOf(() => preset.AutoOptimizationInterval), preset.AutoOptimizationInterval);
-                key.SetValue(Helper.NameOf(() => preset.AutoOptimizationMemoryUsage), preset.AutoOptimizationMemoryUsage);
-                key.SetValue(Helper.NameOf(() => preset.StandbyListThreshold), preset.StandbyListThreshold);
-                key.SetValue(Helper.NameOf(() => preset.ExcludeForegroundApp), preset.ExcludeForegroundApp ? 1 : 0);
-                key.SetValue(Helper.NameOf(() => preset.SkipAutoOptimizationOnFullScreen), preset.SkipAutoOptimizationOnFullScreen ? 1 : 0);
-                key.SetValue(Helper.NameOf(() => preset.ProcessExclusionList), ToArray(preset.ProcessExclusionList));
-                key.SetValue(Helper.NameOf(() => preset.ProcessStartList), ToArray(preset.ProcessStartList));
-            }
+            key.SetValue(Helper.NameOf(() => preset.MemoryAreas), (int)preset.MemoryAreas);
+            key.SetValue(Helper.NameOf(() => preset.AutoOptimizationInterval), preset.AutoOptimizationInterval);
+            key.SetValue(Helper.NameOf(() => preset.AutoOptimizationMemoryUsage), preset.AutoOptimizationMemoryUsage);
+            key.SetValue(Helper.NameOf(() => preset.StandbyListThreshold), preset.StandbyListThreshold);
+            key.SetValue(Helper.NameOf(() => preset.ExcludeForegroundApp), preset.ExcludeForegroundApp ? 1 : 0);
+            key.SetValue(Helper.NameOf(() => preset.SkipAutoOptimizationOnFullScreen), preset.SkipAutoOptimizationOnFullScreen ? 1 : 0);
+            key.SetValue(Helper.NameOf(() => preset.ProcessExclusionList), ToArray(preset.ProcessExclusionList));
+            key.SetValue(Helper.NameOf(() => preset.ProcessStartList), ToArray(preset.ProcessStartList));
         }
     }
 }

@@ -89,18 +89,16 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using (var key = Registry.LocalMachine.OpenSubKey(ReleaseKey))
-                {
-                    if (key == null)
-                        return null;
-
-                    var value = key.GetValue(ReleaseValue);
-
-                    if (value is int)
-                        return (int)value;
-
+                using var key = Registry.LocalMachine.OpenSubKey(ReleaseKey);
+                if (key == null)
                     return null;
-                }
+
+                var value = key.GetValue(ReleaseValue);
+
+                if (value is int)
+                    return (int)value;
+
+                return null;
             }
             catch (Exception)
             {

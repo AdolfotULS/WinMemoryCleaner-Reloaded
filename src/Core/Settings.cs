@@ -361,18 +361,16 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using (var key = Store.OpenKey(path))
+                using var key = Store.OpenKey(path);
+                if (key == null)
+                    return;
+
+                foreach (var name in key.GetValueNames())
                 {
-                    if (key == null)
-                        return;
+                    var process = NormalizeProcessName(name);
 
-                    foreach (var name in key.GetValueNames())
-                    {
-                        var process = NormalizeProcessName(name);
-
-                        if (!string.IsNullOrEmpty(process))
-                            processes.Add(process);
-                    }
+                    if (!string.IsNullOrEmpty(process))
+                        processes.Add(process);
                 }
             }
             catch (Exception e)
@@ -396,17 +394,15 @@ namespace WinMemoryCleaner
                 return;
             }
 
-            using (var key = Store.CreateKey(path))
-            {
-                if (key == null)
-                    return;
+            using var key = Store.CreateKey(path);
+            if (key == null)
+                return;
 
-                foreach (var name in key.GetValueNames().Where(name => !names.Contains(NormalizeProcessName(name), StringComparer.OrdinalIgnoreCase)))
-                    key.DeleteValue(name);
+            foreach (var name in key.GetValueNames().Where(name => !names.Contains(NormalizeProcessName(name), StringComparer.OrdinalIgnoreCase)))
+                key.DeleteValue(name);
 
-                foreach (var process in names)
-                    key.SetValue(process, string.Empty);
-            }
+            foreach (var process in names)
+                key.SetValue(process, string.Empty);
         }
 
         private static int ReadInt(ISettingsKey key, string name, int defaultValue)
@@ -478,74 +474,72 @@ namespace WinMemoryCleaner
                 ReadProcessList(Constants.App.Registry.Key.ProcessStartList, processStartList);
 
                 // Settings
-                using (var key = Store.OpenKey(Constants.App.Registry.Key.Settings))
+                using var key = Store.OpenKey(Constants.App.Registry.Key.Settings);
+                if (key != null)
                 {
-                    if (key != null)
+                    // Each value is read on its own: an invalid value keeps its default and logs a warning
+                    AlwaysOnTop = ReadBool(key, Helper.NameOf(() => AlwaysOnTop), AlwaysOnTop);
+                    AutoOptimizationInterval = ReadInt(key, Helper.NameOf(() => AutoOptimizationInterval), AutoOptimizationInterval);
+                    AutoOptimizationMemoryUsage = ReadInt(key, Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage);
+                    AutoUpdate = ReadBool(key, Helper.NameOf(() => AutoUpdate), AutoUpdate);
+                    CloseAfterOptimization = ReadBool(key, Helper.NameOf(() => CloseAfterOptimization), CloseAfterOptimization);
+                    CloseToTheNotificationArea = ReadBool(key, Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea);
+                    CompactMode = ReadBool(key, Helper.NameOf(() => CompactMode), CompactMode);
+                    CreateStartMenuShortcut = ReadBool(key, Helper.NameOf(() => CreateStartMenuShortcut), CreateStartMenuShortcut);
+                    ExcludeForegroundApp = ReadBool(key, Helper.NameOf(() => ExcludeForegroundApp), ExcludeForegroundApp);
+                    FontSize = ReadDouble(key, Helper.NameOf(() => FontSize), FontSize);
+                    Language = ReadString(key, Helper.NameOf(() => Language), Language);
+
+                    var memoryAreas = ReadEnum(key, Helper.NameOf(() => MemoryAreas), MemoryAreas);
+
+                    if ((memoryAreas & Enums.Memory.Areas.StandbyList) != 0 && (memoryAreas & Enums.Memory.Areas.StandbyListLowPriority) != 0)
+                        memoryAreas &= ~Enums.Memory.Areas.StandbyListLowPriority;
+
+                    MemoryAreas = memoryAreas;
+                    OptimizationKey = ReadEnum(key, Helper.NameOf(() => OptimizationKey), OptimizationKey);
+                    OptimizationModifiers = ReadEnum(key, Helper.NameOf(() => OptimizationModifiers), OptimizationModifiers);
+                    RunOnPriority = ReadEnum(key, Helper.NameOf(() => RunOnPriority), RunOnPriority);
+                    RunOnStartup = ReadBool(key, Helper.NameOf(() => RunOnStartup), RunOnStartup);
+                    ShowOptimizationNotifications = ReadBool(key, Helper.NameOf(() => ShowOptimizationNotifications), ShowOptimizationNotifications);
+                    ShowVirtualMemory = ReadBool(key, Helper.NameOf(() => ShowVirtualMemory), ShowVirtualMemory);
+                    SkipAutoOptimizationOnFullScreen = ReadBool(key, Helper.NameOf(() => SkipAutoOptimizationOnFullScreen), SkipAutoOptimizationOnFullScreen);
+                    StandbyListThreshold = Math.Max(0, ReadInt(key, Helper.NameOf(() => StandbyListThreshold), StandbyListThreshold));
+                    StartMinimized = ReadBool(key, Helper.NameOf(() => StartMinimized), StartMinimized);
+                    ThemeMode = ReadEnum(key, Helper.NameOf(() => ThemeMode), ThemeMode);
+                    TrayIconBackgroundColor = ReadBrush(key, Helper.NameOf(() => TrayIconBackgroundColor), TrayIconBackgroundColor);
+                    TrayIconDangerColor = ReadBrush(key, Helper.NameOf(() => TrayIconDangerColor), TrayIconDangerColor);
+                    TrayIconDangerLevel = ReadByte(key, Helper.NameOf(() => TrayIconDangerLevel), TrayIconDangerLevel);
+                    TrayIconOptimizeOnMiddleMouseClick = ReadBool(key, Helper.NameOf(() => TrayIconOptimizeOnMiddleMouseClick), TrayIconOptimizeOnMiddleMouseClick);
+                    TrayIconOptimizingColor = ReadBrush(key, Helper.NameOf(() => TrayIconOptimizingColor), TrayIconOptimizingColor);
+                    TrayIconShowMemoryUsage = ReadBool(key, Helper.NameOf(() => TrayIconShowMemoryUsage), TrayIconShowMemoryUsage);
+                    TrayIconTextColor = ReadBrush(key, Helper.NameOf(() => TrayIconTextColor), TrayIconTextColor);
+                    TrayIconUseTransparentBackground = ReadBool(key, Helper.NameOf(() => TrayIconUseTransparentBackground), TrayIconUseTransparentBackground);
+                    TrayIconWarningColor = ReadBrush(key, Helper.NameOf(() => TrayIconWarningColor), TrayIconWarningColor);
+                    TrayIconWarningLevel = ReadByte(key, Helper.NameOf(() => TrayIconWarningLevel), TrayIconWarningLevel);
+                    UseHotkey = ReadBool(key, Helper.NameOf(() => UseHotkey), UseHotkey);
+                    WindowLeft = ReadDouble(key, Helper.NameOf(() => WindowLeft), WindowLeft);
+                    WindowTop = ReadDouble(key, Helper.NameOf(() => WindowTop), WindowTop);
+                }
+                else
+                {
+                    isFirstRun = true;
+
+                    // Smart language setter for the first run
+                    var culture = CultureInfo.CurrentCulture;
+                    var languages = Localizer.Languages.Select(language => language.Name).ToList();
+
+                    do
                     {
-                        // Each value is read on its own: an invalid value keeps its default and logs a warning
-                        AlwaysOnTop = ReadBool(key, Helper.NameOf(() => AlwaysOnTop), AlwaysOnTop);
-                        AutoOptimizationInterval = ReadInt(key, Helper.NameOf(() => AutoOptimizationInterval), AutoOptimizationInterval);
-                        AutoOptimizationMemoryUsage = ReadInt(key, Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage);
-                        AutoUpdate = ReadBool(key, Helper.NameOf(() => AutoUpdate), AutoUpdate);
-                        CloseAfterOptimization = ReadBool(key, Helper.NameOf(() => CloseAfterOptimization), CloseAfterOptimization);
-                        CloseToTheNotificationArea = ReadBool(key, Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea);
-                        CompactMode = ReadBool(key, Helper.NameOf(() => CompactMode), CompactMode);
-                        CreateStartMenuShortcut = ReadBool(key, Helper.NameOf(() => CreateStartMenuShortcut), CreateStartMenuShortcut);
-                        ExcludeForegroundApp = ReadBool(key, Helper.NameOf(() => ExcludeForegroundApp), ExcludeForegroundApp);
-                        FontSize = ReadDouble(key, Helper.NameOf(() => FontSize), FontSize);
-                        Language = ReadString(key, Helper.NameOf(() => Language), Language);
-
-                        var memoryAreas = ReadEnum(key, Helper.NameOf(() => MemoryAreas), MemoryAreas);
-
-                        if ((memoryAreas & Enums.Memory.Areas.StandbyList) != 0 && (memoryAreas & Enums.Memory.Areas.StandbyListLowPriority) != 0)
-                            memoryAreas &= ~Enums.Memory.Areas.StandbyListLowPriority;
-
-                        MemoryAreas = memoryAreas;
-                        OptimizationKey = ReadEnum(key, Helper.NameOf(() => OptimizationKey), OptimizationKey);
-                        OptimizationModifiers = ReadEnum(key, Helper.NameOf(() => OptimizationModifiers), OptimizationModifiers);
-                        RunOnPriority = ReadEnum(key, Helper.NameOf(() => RunOnPriority), RunOnPriority);
-                        RunOnStartup = ReadBool(key, Helper.NameOf(() => RunOnStartup), RunOnStartup);
-                        ShowOptimizationNotifications = ReadBool(key, Helper.NameOf(() => ShowOptimizationNotifications), ShowOptimizationNotifications);
-                        ShowVirtualMemory = ReadBool(key, Helper.NameOf(() => ShowVirtualMemory), ShowVirtualMemory);
-                        SkipAutoOptimizationOnFullScreen = ReadBool(key, Helper.NameOf(() => SkipAutoOptimizationOnFullScreen), SkipAutoOptimizationOnFullScreen);
-                        StandbyListThreshold = Math.Max(0, ReadInt(key, Helper.NameOf(() => StandbyListThreshold), StandbyListThreshold));
-                        StartMinimized = ReadBool(key, Helper.NameOf(() => StartMinimized), StartMinimized);
-                        ThemeMode = ReadEnum(key, Helper.NameOf(() => ThemeMode), ThemeMode);
-                        TrayIconBackgroundColor = ReadBrush(key, Helper.NameOf(() => TrayIconBackgroundColor), TrayIconBackgroundColor);
-                        TrayIconDangerColor = ReadBrush(key, Helper.NameOf(() => TrayIconDangerColor), TrayIconDangerColor);
-                        TrayIconDangerLevel = ReadByte(key, Helper.NameOf(() => TrayIconDangerLevel), TrayIconDangerLevel);
-                        TrayIconOptimizeOnMiddleMouseClick = ReadBool(key, Helper.NameOf(() => TrayIconOptimizeOnMiddleMouseClick), TrayIconOptimizeOnMiddleMouseClick);
-                        TrayIconOptimizingColor = ReadBrush(key, Helper.NameOf(() => TrayIconOptimizingColor), TrayIconOptimizingColor);
-                        TrayIconShowMemoryUsage = ReadBool(key, Helper.NameOf(() => TrayIconShowMemoryUsage), TrayIconShowMemoryUsage);
-                        TrayIconTextColor = ReadBrush(key, Helper.NameOf(() => TrayIconTextColor), TrayIconTextColor);
-                        TrayIconUseTransparentBackground = ReadBool(key, Helper.NameOf(() => TrayIconUseTransparentBackground), TrayIconUseTransparentBackground);
-                        TrayIconWarningColor = ReadBrush(key, Helper.NameOf(() => TrayIconWarningColor), TrayIconWarningColor);
-                        TrayIconWarningLevel = ReadByte(key, Helper.NameOf(() => TrayIconWarningLevel), TrayIconWarningLevel);
-                        UseHotkey = ReadBool(key, Helper.NameOf(() => UseHotkey), UseHotkey);
-                        WindowLeft = ReadDouble(key, Helper.NameOf(() => WindowLeft), WindowLeft);
-                        WindowTop = ReadDouble(key, Helper.NameOf(() => WindowTop), WindowTop);
-                    }
-                    else
-                    {
-                        isFirstRun = true;
-
-                        // Smart language setter for the first run
-                        var culture = CultureInfo.CurrentCulture;
-                        var languages = Localizer.Languages.Select(language => language.Name).ToList();
-
-                        do
+                        if (languages.Contains(culture.Name, StringComparer.OrdinalIgnoreCase))
                         {
-                            if (languages.Contains(culture.Name, StringComparer.OrdinalIgnoreCase))
-                            {
-                                Localizer.Language = new Language(culture);
-                                Language = culture.Name;
-                                break;
-                            }
-
-                            culture = culture.Parent;
+                            Localizer.Language = new Language(culture);
+                            Language = culture.Name;
+                            break;
                         }
-                        while (culture.LCID != CultureInfo.InvariantCulture.LCID);
+
+                        culture = culture.Parent;
                     }
+                    while (culture.LCID != CultureInfo.InvariantCulture.LCID);
                 }
             }
             catch (Exception e)
@@ -588,46 +582,44 @@ namespace WinMemoryCleaner
                 SaveProcessList(Constants.App.Registry.Key.ProcessStartList, ProcessStartList);
 
                 // Settings
-                using (var key = Store.CreateKey(Constants.App.Registry.Key.Settings))
+                using var key = Store.CreateKey(Constants.App.Registry.Key.Settings);
+                if (key != null)
                 {
-                    if (key != null)
-                    {
-                        key.SetValue(Helper.NameOf(() => AlwaysOnTop), AlwaysOnTop ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => AutoOptimizationInterval), AutoOptimizationInterval);
-                        key.SetValue(Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage);
-                        key.SetValue(Helper.NameOf(() => AutoUpdate), AutoUpdate ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => CloseAfterOptimization), CloseAfterOptimization ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => CompactMode), CompactMode ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => CreateStartMenuShortcut), CreateStartMenuShortcut ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => ExcludeForegroundApp), ExcludeForegroundApp ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => FontSize), FontSize.ToString(CultureInfo.InvariantCulture));
-                        key.SetValue(Helper.NameOf(() => Language), Language);
-                        key.SetValue(Helper.NameOf(() => MemoryAreas), (int)MemoryAreas);
-                        key.SetValue(Helper.NameOf(() => OptimizationKey), (int)OptimizationKey);
-                        key.SetValue(Helper.NameOf(() => OptimizationModifiers), (int)OptimizationModifiers);
-                        key.SetValue(Helper.NameOf(() => RunOnPriority), (int)RunOnPriority);
-                        key.SetValue(Helper.NameOf(() => RunOnStartup), RunOnStartup ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => ShowOptimizationNotifications), ShowOptimizationNotifications ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => ShowVirtualMemory), ShowVirtualMemory ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => SkipAutoOptimizationOnFullScreen), SkipAutoOptimizationOnFullScreen ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => StandbyListThreshold), StandbyListThreshold);
-                        key.SetValue(Helper.NameOf(() => StartMinimized), StartMinimized ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => ThemeMode), (int)ThemeMode);
-                        key.SetValue(Helper.NameOf(() => TrayIconBackgroundColor), TrayIconBackgroundColor.GetHex(true));
-                        key.SetValue(Helper.NameOf(() => TrayIconDangerColor), TrayIconDangerColor.GetHex(true));
-                        key.SetValue(Helper.NameOf(() => TrayIconDangerLevel), TrayIconDangerLevel);
-                        key.SetValue(Helper.NameOf(() => TrayIconOptimizeOnMiddleMouseClick), TrayIconOptimizeOnMiddleMouseClick ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => TrayIconOptimizingColor), TrayIconOptimizingColor.GetHex(true));
-                        key.SetValue(Helper.NameOf(() => TrayIconShowMemoryUsage), TrayIconShowMemoryUsage ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => TrayIconTextColor), TrayIconTextColor.GetHex(true));
-                        key.SetValue(Helper.NameOf(() => TrayIconUseTransparentBackground), TrayIconUseTransparentBackground ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => TrayIconWarningColor), TrayIconWarningColor.GetHex(true));
-                        key.SetValue(Helper.NameOf(() => TrayIconWarningLevel), TrayIconWarningLevel);
-                        key.SetValue(Helper.NameOf(() => UseHotkey), UseHotkey ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => WindowLeft), WindowLeft.ToString(CultureInfo.InvariantCulture));
-                        key.SetValue(Helper.NameOf(() => WindowTop), WindowTop.ToString(CultureInfo.InvariantCulture));
-                    }
+                    key.SetValue(Helper.NameOf(() => AlwaysOnTop), AlwaysOnTop ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => AutoOptimizationInterval), AutoOptimizationInterval);
+                    key.SetValue(Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage);
+                    key.SetValue(Helper.NameOf(() => AutoUpdate), AutoUpdate ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => CloseAfterOptimization), CloseAfterOptimization ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => CompactMode), CompactMode ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => CreateStartMenuShortcut), CreateStartMenuShortcut ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => ExcludeForegroundApp), ExcludeForegroundApp ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => FontSize), FontSize.ToString(CultureInfo.InvariantCulture));
+                    key.SetValue(Helper.NameOf(() => Language), Language);
+                    key.SetValue(Helper.NameOf(() => MemoryAreas), (int)MemoryAreas);
+                    key.SetValue(Helper.NameOf(() => OptimizationKey), (int)OptimizationKey);
+                    key.SetValue(Helper.NameOf(() => OptimizationModifiers), (int)OptimizationModifiers);
+                    key.SetValue(Helper.NameOf(() => RunOnPriority), (int)RunOnPriority);
+                    key.SetValue(Helper.NameOf(() => RunOnStartup), RunOnStartup ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => ShowOptimizationNotifications), ShowOptimizationNotifications ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => ShowVirtualMemory), ShowVirtualMemory ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => SkipAutoOptimizationOnFullScreen), SkipAutoOptimizationOnFullScreen ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => StandbyListThreshold), StandbyListThreshold);
+                    key.SetValue(Helper.NameOf(() => StartMinimized), StartMinimized ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => ThemeMode), (int)ThemeMode);
+                    key.SetValue(Helper.NameOf(() => TrayIconBackgroundColor), TrayIconBackgroundColor.GetHex(true));
+                    key.SetValue(Helper.NameOf(() => TrayIconDangerColor), TrayIconDangerColor.GetHex(true));
+                    key.SetValue(Helper.NameOf(() => TrayIconDangerLevel), TrayIconDangerLevel);
+                    key.SetValue(Helper.NameOf(() => TrayIconOptimizeOnMiddleMouseClick), TrayIconOptimizeOnMiddleMouseClick ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => TrayIconOptimizingColor), TrayIconOptimizingColor.GetHex(true));
+                    key.SetValue(Helper.NameOf(() => TrayIconShowMemoryUsage), TrayIconShowMemoryUsage ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => TrayIconTextColor), TrayIconTextColor.GetHex(true));
+                    key.SetValue(Helper.NameOf(() => TrayIconUseTransparentBackground), TrayIconUseTransparentBackground ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => TrayIconWarningColor), TrayIconWarningColor.GetHex(true));
+                    key.SetValue(Helper.NameOf(() => TrayIconWarningLevel), TrayIconWarningLevel);
+                    key.SetValue(Helper.NameOf(() => UseHotkey), UseHotkey ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => WindowLeft), WindowLeft.ToString(CultureInfo.InvariantCulture));
+                    key.SetValue(Helper.NameOf(() => WindowTop), WindowTop.ToString(CultureInfo.InvariantCulture));
                 }
             }
             catch (Exception e)
@@ -643,14 +635,12 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using (var key = Store.CreateKey(Constants.App.Registry.Key.Settings))
+                using var key = Store.CreateKey(Constants.App.Registry.Key.Settings);
+                if (key != null)
                 {
-                    if (key != null)
-                    {
-                        key.SetValue(Helper.NameOf(() => AutoOptimizationInterval), AutoOptimizationInterval);
-                        key.SetValue(Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage);
-                        key.SetValue(Helper.NameOf(() => RunOnStartup), RunOnStartup ? 1 : 0);
-                    }
+                    key.SetValue(Helper.NameOf(() => AutoOptimizationInterval), AutoOptimizationInterval);
+                    key.SetValue(Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage);
+                    key.SetValue(Helper.NameOf(() => RunOnStartup), RunOnStartup ? 1 : 0);
                 }
             }
             catch (Exception e)

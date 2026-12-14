@@ -23,9 +23,7 @@ namespace WinMemoryCleaner
         /// </returns>
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            var brush = value as SolidColorBrush;
-
-            if (brush == null)
+            if (value is not SolidColorBrush brush)
                 return null;
 
             bool includeAlpha = false;

@@ -498,96 +498,94 @@ namespace WinMemoryCleaner.Test
                 // Reproduces the tray deadlock deterministically: a worker holds a lock the UI thread is waiting for,
                 // then updates the tray. The old code blocked on Dispatcher.Invoke here (AB-BA deadlock);
                 // the service must only queue work for the UI thread and return.
-                using (var dispatcherReady = new System.Threading.ManualResetEvent(false))
-                using (var uiBlocked = new System.Threading.ManualResetEvent(false))
-                using (var workerDone = new System.Threading.ManualResetEvent(false))
-                {
-                    System.Windows.Threading.Dispatcher uiDispatcher = null;
-                    NotificationService service = null;
+                using var dispatcherReady = new System.Threading.ManualResetEvent(false);
+                using var uiBlocked = new System.Threading.ManualResetEvent(false);
+                using var workerDone = new System.Threading.ManualResetEvent(false);
+                System.Windows.Threading.Dispatcher uiDispatcher = null;
+                NotificationService service = null;
 
-                    var uiThread = new System.Threading.Thread(() =>
+                var uiThread = new System.Threading.Thread(() =>
+                {
+                    uiDispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+                    dispatcherReady.Set();
+                    System.Windows.Threading.Dispatcher.Run();
+                });
+
+                uiThread.SetApartmentState(System.Threading.ApartmentState.STA);
+                uiThread.IsBackground = true;
+                uiThread.Start();
+
+                try
+                {
+                    Assert.IsTrue(dispatcherReady.WaitOne(TimeSpan.FromSeconds(5)), "UI dispatcher did not start");
+
+                    // Like in the app, the tray icon is created and owned by the UI thread
+                    // (NotifyIcon sends messages to its owner thread, which must keep pumping)
+                    uiDispatcher.Invoke((Action)(() =>
                     {
-                        uiDispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
-                        dispatcherReady.Set();
-                        System.Windows.Threading.Dispatcher.Run();
+                        service = new NotificationService(new NotifyIcon());
+                        service.UiDispatcher = uiDispatcher;
+                    }));
+
+                    var memory = new Memory(Mocker.CreateMemoryStatusEx());
+                    var gate = new object();
+                    Exception workerError = null;
+
+                    var worker = new System.Threading.Thread(() =>
+                    {
+                        try
+                        {
+                            lock (gate)
+                            {
+                                // Make the UI thread wait for the lock this worker holds
+                                uiDispatcher.BeginInvoke((Action)(() =>
+                                {
+                                    SetIgnoringDisposed(uiBlocked);
+
+                                    lock (gate)
+                                    {
+                                    }
+                                }));
+
+                                uiBlocked.WaitOne(TimeSpan.FromSeconds(5));
+
+                                service.Update(memory, true);
+                                service.Loading(true);
+                                service.Notify("test");
+                            }
+                        }
+                        catch (Exception e)
+                        {
+                            workerError = e;
+                        }
+                        finally
+                        {
+                            // On a failing (deadlocked) run this may complete after the test disposed the event
+                            SetIgnoringDisposed(workerDone);
+                        }
                     });
 
-                    uiThread.SetApartmentState(System.Threading.ApartmentState.STA);
-                    uiThread.IsBackground = true;
-                    uiThread.Start();
+                    worker.IsBackground = true;
+                    worker.Start();
 
-                    try
+                    Assert.IsTrue(workerDone.WaitOne(TimeSpan.FromSeconds(5)), "Tray update blocked the caller: deadlock");
+                    Assert.IsNull(workerError, workerError != null ? workerError.ToString() : string.Empty);
+
+                    // The queued UI work must then run once the UI thread is free
+                    uiDispatcher.Invoke((Action)(() => { }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                }
+                finally
+                {
+                    // Non-blocking cleanup, so a failing (deadlocked) run cannot hang the test runner
+                    if (uiDispatcher != null)
                     {
-                        Assert.IsTrue(dispatcherReady.WaitOne(TimeSpan.FromSeconds(5)), "UI dispatcher did not start");
+                        if (service != null)
+                            uiDispatcher.BeginInvoke((Action)(() => service.Dispose()));
 
-                        // Like in the app, the tray icon is created and owned by the UI thread
-                        // (NotifyIcon sends messages to its owner thread, which must keep pumping)
-                        uiDispatcher.Invoke((Action)(() =>
-                        {
-                            service = new NotificationService(new NotifyIcon());
-                            service.UiDispatcher = uiDispatcher;
-                        }));
-
-                        var memory = new Memory(Mocker.CreateMemoryStatusEx());
-                        var gate = new object();
-                        Exception workerError = null;
-
-                        var worker = new System.Threading.Thread(() =>
-                        {
-                            try
-                            {
-                                lock (gate)
-                                {
-                                    // Make the UI thread wait for the lock this worker holds
-                                    uiDispatcher.BeginInvoke((Action)(() =>
-                                    {
-                                        SetIgnoringDisposed(uiBlocked);
-
-                                        lock (gate)
-                                        {
-                                        }
-                                    }));
-
-                                    uiBlocked.WaitOne(TimeSpan.FromSeconds(5));
-
-                                    service.Update(memory, true);
-                                    service.Loading(true);
-                                    service.Notify("test");
-                                }
-                            }
-                            catch (Exception e)
-                            {
-                                workerError = e;
-                            }
-                            finally
-                            {
-                                // On a failing (deadlocked) run this may complete after the test disposed the event
-                                SetIgnoringDisposed(workerDone);
-                            }
-                        });
-
-                        worker.IsBackground = true;
-                        worker.Start();
-
-                        Assert.IsTrue(workerDone.WaitOne(TimeSpan.FromSeconds(5)), "Tray update blocked the caller: deadlock");
-                        Assert.IsNull(workerError, workerError != null ? workerError.ToString() : string.Empty);
-
-                        // The queued UI work must then run once the UI thread is free
-                        uiDispatcher.Invoke((Action)(() => { }), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                        uiDispatcher.BeginInvokeShutdown(System.Windows.Threading.DispatcherPriority.Normal);
                     }
-                    finally
-                    {
-                        // Non-blocking cleanup, so a failing (deadlocked) run cannot hang the test runner
-                        if (uiDispatcher != null)
-                        {
-                            if (service != null)
-                                uiDispatcher.BeginInvoke((Action)(() => service.Dispose()));
 
-                            uiDispatcher.BeginInvokeShutdown(System.Windows.Threading.DispatcherPriority.Normal);
-                        }
-
-                        uiThread.Join(TimeSpan.FromSeconds(5));
-                    }
+                    uiThread.Join(TimeSpan.FromSeconds(5));
                 }
             }
 

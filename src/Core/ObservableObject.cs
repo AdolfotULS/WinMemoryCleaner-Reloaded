@@ -45,22 +45,12 @@ namespace WinMemoryCleaner
         {
             var handler = PropertyChanged;
 
-            if (handler != null && expression != null)
+            if (handler != null && expression is { Body: MemberExpression { Member: PropertyInfo property } })
             {
-                var body = expression.Body as MemberExpression;
+                var propertyName = property.Name;
 
-                if (body != null)
-                {
-                    var property = body.Member as PropertyInfo;
-
-                    if (property != null)
-                    {
-                        var propertyName = property.Name;
-
-                        if (!string.IsNullOrEmpty(propertyName))
-                            RaisePropertyChanged(propertyName);
-                    }
-                }
+                if (!string.IsNullOrEmpty(propertyName))
+                    RaisePropertyChanged(propertyName);
             }
         }
 

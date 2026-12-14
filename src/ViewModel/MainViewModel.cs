@@ -20,28 +20,18 @@ namespace WinMemoryCleaner
         #region Fields
 
         private readonly CancellationTokenSource _cancellationTokenSource = new CancellationTokenSource();
-        private Computer _computer;
         private readonly IComputerService _computerService;
         private readonly IHotkeyService _hotKeyService;
-        private bool _isOptimizationKeyValid;
         private volatile bool _isOptimizationRunning; // Read by the monitor threads without a lock
         private int _optimizationClaimed; // 1 while an optimization is queued or running (see OptimizeAsync)
         private bool _isReiniziliating;
         private DateTimeOffset _lastAutoOptimizationByInterval = DateTimeOffset.Now;
         private DateTimeOffset _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
         private string _lastAppliedPresetName;
-        private string _lastOptimization;
-        private string _newPresetName = string.Empty;
         private readonly HashSet<string> _policyPropertyNames;
-        private string _presetNameError;
         private readonly ObservableCollection<OptimizationPreset> _presets = new ObservableCollection<OptimizationPreset>();
         private readonly ProcessStartMonitor _processStartMonitor = new ProcessStartMonitor();
         private readonly object _lockObject = new object();
-        private byte _optimizationProgressPercentage;
-        private string _optimizationProgressStep = Localizer.String.Optimize;
-        private byte _optimizationProgressTotal = byte.MaxValue;
-        private byte _optimizationProgressValue = byte.MinValue;
-        private string _selectedProcess;
         private readonly ObservableCollection<LocalizedOption<Enums.ThemeMode>> _themeModes = new ObservableCollection<LocalizedOption<Enums.ThemeMode>>
         {
             new LocalizedOption<Enums.ThemeMode>(Enums.ThemeMode.System),
@@ -461,10 +451,10 @@ namespace WinMemoryCleaner
         /// </value>
         public Computer Computer
         {
-            get { return _computer; }
+            get { return field; }
             private set
             {
-                _computer = value;
+                field = value;
                 RaisePropertyChanged();
             }
         }
@@ -506,13 +496,13 @@ namespace WinMemoryCleaner
         /// </value>
         public bool IsOptimizationKeyValid
         {
-            get { return _isOptimizationKeyValid; }
+            get { return field; }
             set
             {
                 if (_isReiniziliating)
                     return;
 
-                _isOptimizationKeyValid = value;
+                field = value;
                 RaisePropertyChanged();
             }
         }
@@ -525,13 +515,13 @@ namespace WinMemoryCleaner
         /// </value>
         public string LastOptimization
         {
-            get { return _lastOptimization; }
+            get { return field; }
             private set
             {
-                if (_lastOptimization == value)
+                if (field == value)
                     return;
 
-                _lastOptimization = value;
+                field = value;
                 RaisePropertyChanged(() => LastOptimization);
             }
         }
@@ -809,10 +799,10 @@ namespace WinMemoryCleaner
         /// </value>
         public byte OptimizationProgressPercentage
         {
-            get { return _optimizationProgressPercentage; }
+            get { return field; }
             set
             {
-                _optimizationProgressPercentage = value;
+                field = value;
                 RaisePropertyChanged();
             }
         }
@@ -825,13 +815,13 @@ namespace WinMemoryCleaner
         /// </value>
         public string OptimizationProgressStep
         {
-            get { return _optimizationProgressStep; }
+            get { return field; }
             set
             {
-                _optimizationProgressStep = value;
+                field = value;
                 RaisePropertyChanged();
             }
-        }
+        } = Localizer.String.Optimize;
 
         /// <summary>
         /// Gets or sets the optimization progress total.
@@ -841,13 +831,13 @@ namespace WinMemoryCleaner
         /// </value>
         public byte OptimizationProgressTotal
         {
-            get { return _optimizationProgressTotal; }
+            get { return field; }
             set
             {
-                _optimizationProgressTotal = value;
+                field = value;
                 RaisePropertyChanged();
             }
-        }
+        } = byte.MaxValue;
 
         /// <summary>
         /// Gets or sets the optimization progress value.
@@ -857,13 +847,13 @@ namespace WinMemoryCleaner
         /// </value>
         public byte OptimizationProgressValue
         {
-            get { return _optimizationProgressValue; }
+            get { return field; }
             set
             {
-                _optimizationProgressValue = value;
+                field = value;
                 RaisePropertyChanged();
             }
-        }
+        } = byte.MinValue;
 
         /// <summary>
         /// Physical Memory Header
@@ -902,28 +892,28 @@ namespace WinMemoryCleaner
         /// </summary>
         public string NewPresetName
         {
-            get { return _newPresetName; }
+            get { return field; }
             set
             {
-                _newPresetName = value ?? string.Empty;
+                field = value ?? string.Empty;
 
                 RaisePropertyChanged();
                 PresetNameError = null;
             }
-        }
+        } = string.Empty;
 
         /// <summary>
         /// Gets the message that explains why the typed preset name was refused; <c>null</c> when there is none.
         /// </summary>
         public string PresetNameError
         {
-            get { return _presetNameError; }
+            get { return field; }
             private set
             {
-                if (_presetNameError == value)
+                if (field == value)
                     return;
 
-                _presetNameError = value;
+                field = value;
 
                 RaisePropertyChanged();
             }
@@ -1277,20 +1267,12 @@ namespace WinMemoryCleaner
             {
                 foreach (var option in _themeModes)
                 {
-                    switch (option.Value)
+                    option.Name = option.Value switch
                     {
-                        case Enums.ThemeMode.Dark:
-                            option.Name = Localizer.String.ThemeDark;
-                            break;
-
-                        case Enums.ThemeMode.Light:
-                            option.Name = Localizer.String.ThemeLight;
-                            break;
-
-                        default:
-                            option.Name = Localizer.String.ThemeSystem;
-                            break;
-                    }
+                        Enums.ThemeMode.Dark => Localizer.String.ThemeDark,
+                        Enums.ThemeMode.Light => Localizer.String.ThemeLight,
+                        _ => Localizer.String.ThemeSystem,
+                    };
                 }
 
                 return _themeModes;
@@ -1365,10 +1347,10 @@ namespace WinMemoryCleaner
         /// </value>
         public string SelectedProcess
         {
-            get { return _selectedProcess; }
+            get { return field; }
             set
             {
-                _selectedProcess = value;
+                field = value;
                 RaisePropertyChanged();
             }
         }
@@ -1547,9 +1529,7 @@ namespace WinMemoryCleaner
                 if (App.IsInDesignMode)
                     return System.Windows.Media.Brushes.White;
 
-                var brush = Settings.TrayIconBackgroundColor as System.Drawing.SolidBrush;
-
-                if (brush == null)
+                if (Settings.TrayIconBackgroundColor is not System.Drawing.SolidBrush brush)
                     return Brushes.FirstOrDefault(b => b.Color == Colors.White) ?? Brushes.First();
 
                 return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
@@ -1583,9 +1563,7 @@ namespace WinMemoryCleaner
                 if (App.IsInDesignMode)
                     return System.Windows.Media.Brushes.White;
 
-                var brush = Settings.TrayIconDangerColor as System.Drawing.SolidBrush;
-
-                if (brush == null)
+                if (Settings.TrayIconDangerColor is not System.Drawing.SolidBrush brush)
                     return Brushes.FirstOrDefault(b => b.Color == Colors.DarkRed) ?? Brushes.First();
 
                 return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
@@ -1675,9 +1653,7 @@ namespace WinMemoryCleaner
                 if (App.IsInDesignMode)
                     return System.Windows.Media.Brushes.White;
 
-                var brush = Settings.TrayIconOptimizingColor as System.Drawing.SolidBrush;
-
-                if (brush == null)
+                if (Settings.TrayIconOptimizingColor is not System.Drawing.SolidBrush brush)
                     return Brushes.FirstOrDefault(b => b.Color == Colors.DimGray) ?? Brushes.First();
 
                 return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
@@ -1771,9 +1747,7 @@ namespace WinMemoryCleaner
                 if (App.IsInDesignMode)
                     return System.Windows.Media.Brushes.White;
 
-                var brush = Settings.TrayIconTextColor as System.Drawing.SolidBrush;
-
-                if (brush == null)
+                if (Settings.TrayIconTextColor is not System.Drawing.SolidBrush brush)
                     return Brushes.FirstOrDefault(b => b.Color == Colors.White) ?? Brushes.First();
 
                 return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
@@ -1836,9 +1810,7 @@ namespace WinMemoryCleaner
                 if (App.IsInDesignMode)
                     return System.Windows.Media.Brushes.White;
 
-                var brush = Settings.TrayIconWarningColor as System.Drawing.SolidBrush;
-
-                if (brush == null)
+                if (Settings.TrayIconWarningColor is not System.Drawing.SolidBrush brush)
                     return Brushes.FirstOrDefault(b => b.Color == Colors.DarkRed) ?? Brushes.First();
 
                 return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
@@ -2632,20 +2604,13 @@ namespace WinMemoryCleaner
         /// <returns>The message; <c>null</c> when the name is valid.</returns>
         private static string GetPresetNameError(Enums.PresetNameValidation validation)
         {
-            switch (validation)
+            return validation switch
             {
-                case Enums.PresetNameValidation.Valid:
-                    return null;
-
-                case Enums.PresetNameValidation.Duplicate:
-                    return Localizer.String.PresetNameDuplicate;
-
-                case Enums.PresetNameValidation.Reserved:
-                    return Localizer.String.PresetNameReserved;
-
-                default:
-                    return string.Format(Localizer.Culture, Localizer.String.PresetNameInvalid, OptimizationPreset.MaxNameLength);
-            }
+                Enums.PresetNameValidation.Valid => null,
+                Enums.PresetNameValidation.Duplicate => Localizer.String.PresetNameDuplicate,
+                Enums.PresetNameValidation.Reserved => Localizer.String.PresetNameReserved,
+                _ => string.Format(Localizer.Culture, Localizer.String.PresetNameInvalid, OptimizationPreset.MaxNameLength),
+            };
         }
 
         /// <summary>
