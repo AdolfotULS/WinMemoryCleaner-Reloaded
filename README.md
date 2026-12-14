@@ -97,10 +97,10 @@ Each option calls a native Windows function. Availability depends on the Windows
 - **Global hotkey**: optimize from anywhere (default `CTRL+ALT+M`), can be turned off.
 - **Tray icon**: shows memory usage, custom colors and warning/danger levels, middle-click to optimize, notification with how much memory was freed.
 - **Compact mode**: shrink the window to a small memory monitor.
-- **Process exclusion list**: processes the app will never touch.
+- **Process exclusion list**: processes the app will never touch. Pick them from the running processes or browse for their .exe file.
 - **Startup options**: run on Windows startup (scheduled task), start minimized, Start Menu shortcut.
 - **Theme**: dark, light, or follow Windows.
-- **Other**: always on top, close to tray, close after optimizing, low priority mode, font size, virtual memory display.
+- **Other**: always on top, close to tray, close after optimizing, low priority mode, font size, virtual memory display, the window opens where you left it, and tooltips explain each memory area and show the last optimization result.
 - **32 languages**, including right-to-left.
 
 [![](./docs/assets/images/main-window-compact.png)](#features)

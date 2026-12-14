@@ -2,6 +2,20 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.13
+
+**2026-12-14**
+
+- Added Tamil, and Serbian is now Serbian (Cyrillic) and Serbian (Latin); an existing Serbian setting opens Serbian (Cyrillic)
+- Updated Korean
+- Each memory area shows a tooltip with what it does and the Windows versions that support it
+- The Optimize button tooltip shows the time, reason and memory released by the last optimization
+- A **...** button next to the process exclusion list adds a program by picking its .exe file
+- The window opens where it was last hidden or closed, or centered if that place is no longer on a monitor
+- Event Log entries have stable Event IDs (1101 optimization completed, 1102 failed), are one line of JSON, and log memory areas, reasons and durations the same way in every language
+- The startup task is never pointed to a leftover update file or a file in the temporary folder
+- Sharper tray icon text on high-DPI screens
+
 ### 3.0.12
 
 **2026-12-13**
