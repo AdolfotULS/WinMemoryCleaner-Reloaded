@@ -8,8 +8,6 @@ namespace WinMemoryCleaner
     /// <seealso cref="ObservableObject" />
     public class LocalizedOption<T> : ObservableObject
     {
-        private string _name;
-
         /// <summary>
         /// Initializes a new instance of the <see cref="LocalizedOption{T}" /> class.
         /// </summary>
@@ -27,12 +25,12 @@ namespace WinMemoryCleaner
         /// </value>
         public string Name
         {
-            get { return _name; }
+            get { return field; }
             set
             {
-                if (_name != value)
+                if (field != value)
                 {
-                    _name = value;
+                    field = value;
                     RaisePropertyChanged();
                 }
             }
