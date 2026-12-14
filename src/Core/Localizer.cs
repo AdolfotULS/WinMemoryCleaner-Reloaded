@@ -25,8 +25,6 @@ namespace WinMemoryCleaner
 
         #region Fields
 
-        private static CultureInfo _culture;
-        private static Language _language;
 
         #endregion
 
@@ -60,10 +58,10 @@ namespace WinMemoryCleaner
         /// </value>
         public static CultureInfo Culture
         {
-            get { return _culture; }
+            get { return field; }
             private set
             {
-                _culture = value;
+                field = value;
                 RaiseStaticPropertyChanged();
             }
         }
@@ -76,10 +74,10 @@ namespace WinMemoryCleaner
         /// </value>
         public static Language Language
         {
-            get { return _language; }
+            get { return field; }
             set
             {
-                if (_language != null && _language.Equals(value))
+                if (field != null && field.Equals(value))
                     return;
 
                 try
@@ -100,7 +98,7 @@ namespace WinMemoryCleaner
                     throw;
                 }
 
-                _language = value;
+                field = value;
 
                 RaiseStaticPropertyChanged(string.Empty);
 

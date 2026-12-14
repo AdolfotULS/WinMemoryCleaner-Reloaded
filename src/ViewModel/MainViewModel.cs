@@ -20,28 +20,18 @@ namespace WinMemoryCleaner
         #region Fields
 
         private readonly CancellationTokenSource _cancellationTokenSource = new CancellationTokenSource();
-        private Computer _computer;
         private readonly IComputerService _computerService;
         private readonly IHotkeyService _hotKeyService;
-        private bool _isOptimizationKeyValid;
         private volatile bool _isOptimizationRunning; // Read by the monitor threads without a lock
         private int _optimizationClaimed; // 1 while an optimization is queued or running (see OptimizeAsync)
         private bool _isReiniziliating;
         private DateTimeOffset _lastAutoOptimizationByInterval = DateTimeOffset.Now;
         private DateTimeOffset _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
         private string _lastAppliedPresetName;
-        private string _lastOptimization;
-        private string _newPresetName = string.Empty;
         private readonly HashSet<string> _policyPropertyNames;
-        private string _presetNameError;
         private readonly ObservableCollection<OptimizationPreset> _presets = new ObservableCollection<OptimizationPreset>();
         private readonly ProcessStartMonitor _processStartMonitor = new ProcessStartMonitor();
         private readonly object _lockObject = new object();
-        private byte _optimizationProgressPercentage;
-        private string _optimizationProgressStep = Localizer.String.Optimize;
-        private byte _optimizationProgressTotal = byte.MaxValue;
-        private byte _optimizationProgressValue = byte.MinValue;
-        private string _selectedProcess;
         private readonly ObservableCollection<LocalizedOption<Enums.ThemeMode>> _themeModes = new ObservableCollection<LocalizedOption<Enums.ThemeMode>>
         {
             new LocalizedOption<Enums.ThemeMode>(Enums.ThemeMode.System),
@@ -461,10 +451,10 @@ namespace WinMemoryCleaner
         /// </value>
         public Computer Computer
         {
-            get { return _computer; }
+            get { return field; }
             private set
             {
-                _computer = value;
+                field = value;
                 RaisePropertyChanged();
             }
         }
@@ -506,13 +496,13 @@ namespace WinMemoryCleaner
         /// </value>
         public bool IsOptimizationKeyValid
         {
-            get { return _isOptimizationKeyValid; }
+            get { return field; }
             set
             {
                 if (_isReiniziliating)
                     return;
 
-                _isOptimizationKeyValid = value;
+                field = value;
                 RaisePropertyChanged();
             }
         }
@@ -525,13 +515,13 @@ namespace WinMemoryCleaner
         /// </value>
         public string LastOptimization
         {
-            get { return _lastOptimization; }
+            get { return field; }
             private set
             {
-                if (_lastOptimization == value)
+                if (field == value)
                     return;
 
-                _lastOptimization = value;
+                field = value;
                 RaisePropertyChanged(() => LastOptimization);
             }
         }
@@ -809,10 +799,10 @@ namespace WinMemoryCleaner
         /// </value>
         public byte OptimizationProgressPercentage
         {
-            get { return _optimizationProgressPercentage; }
+            get { return field; }
             set
             {
-                _optimizationProgressPercentage = value;
+                field = value;
                 RaisePropertyChanged();
             }
         }
@@ -825,13 +815,13 @@ namespace WinMemoryCleaner
         /// </value>
         public string OptimizationProgressStep
         {
-            get { return _optimizationProgressStep; }
+            get { return field; }
             set
             {
-                _optimizationProgressStep = value;
+                field = value;
                 RaisePropertyChanged();
             }
-        }
+        } = Localizer.String.Optimize;
 
         /// <summary>
         /// Gets or sets the optimization progress total.
@@ -841,13 +831,13 @@ namespace WinMemoryCleaner
         /// </value>
         public byte OptimizationProgressTotal
         {
-            get { return _optimizationProgressTotal; }
+            get { return field; }
             set
             {
-                _optimizationProgressTotal = value;
+                field = value;
                 RaisePropertyChanged();
             }
-        }
+        } = byte.MaxValue;
 
         /// <summary>
         /// Gets or sets the optimization progress value.
@@ -857,13 +847,13 @@ namespace WinMemoryCleaner
         /// </value>
         public byte OptimizationProgressValue
         {
-            get { return _optimizationProgressValue; }
+            get { return field; }
             set
             {
-                _optimizationProgressValue = value;
+                field = value;
                 RaisePropertyChanged();
             }
-        }
+        } = byte.MinValue;
 
         /// <summary>
         /// Physical Memory Header
@@ -902,28 +892,28 @@ namespace WinMemoryCleaner
         /// </summary>
         public string NewPresetName
         {
-            get { return _newPresetName; }
+            get { return field; }
             set
             {
-                _newPresetName = value ?? string.Empty;
+                field = value ?? string.Empty;
 
                 RaisePropertyChanged();
                 PresetNameError = null;
             }
-        }
+        } = string.Empty;
 
         /// <summary>
         /// Gets the message that explains why the typed preset name was refused; <c>null</c> when there is none.
         /// </summary>
         public string PresetNameError
         {
-            get { return _presetNameError; }
+            get { return field; }
             private set
             {
-                if (_presetNameError == value)
+                if (field == value)
                     return;
 
-                _presetNameError = value;
+                field = value;
 
                 RaisePropertyChanged();
             }
@@ -1365,10 +1355,10 @@ namespace WinMemoryCleaner
         /// </value>
         public string SelectedProcess
         {
-            get { return _selectedProcess; }
+            get { return field; }
             set
             {
-                _selectedProcess = value;
+                field = value;
                 RaisePropertyChanged();
             }
         }
