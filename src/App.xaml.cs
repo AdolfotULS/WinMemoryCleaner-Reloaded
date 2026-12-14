@@ -24,6 +24,11 @@ namespace WinMemoryCleaner
     {
         #region Fields
 
+        /// <summary>
+        /// 1 once the user has been notified of an unhandled UI exception; later ones are only logged.
+        /// </summary>
+        private int _isUnhandledExceptionNotified;
+
         private static bool _isRunning;
         private static Mutex _mutex;
         private static NotifyIcon _notifyIcon;
@@ -428,6 +433,18 @@ namespace WinMemoryCleaner
             e.Handled = true;
 
             Logger.Error(e.Exception);
+
+            if (Interlocked.Exchange(ref _isUnhandledExceptionNotified, 1) != 0)
+                return;
+
+            try
+            {
+                DependencyInjection.Container.Resolve<INotificationService>().Notify(e.Exception.GetMessage(), Constants.App.Title, 5, Enums.Icon.Notification.Error);
+            }
+            catch (Exception exception)
+            {
+                Logger.Error(exception);
+            }
         }
 
         /// <summary>
