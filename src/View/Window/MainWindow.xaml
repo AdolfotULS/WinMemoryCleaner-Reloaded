@@ -180,6 +180,122 @@
                     </Button>
                 </StackPanel>
             </Grid>
+            <GroupBox Header="{Binding Path=(local:Localizer.String).Presets}"
+                      Margin="10, 5, 10, 0"
+                      Visibility="{Binding CompactMode, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Visible}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Column="0"
+                          Grid.Row="0"
+                          MinWidth="140"
+                          ToolTip="{Binding PresetToolTip}">
+                        <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Presets}"
+                                  ItemsSource="{Binding Presets}"
+                                  MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
+                                  Name="PresetSelector"
+                                  SelectedItem="{Binding SelectedPreset}"
+                                  VerticalAlignment="Center"
+                                  VerticalContentAlignment="Center">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding DisplayName}"
+                                               ToolTip="{Binding Description}"
+                                               VerticalAlignment="Center" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <TextBlock Foreground="{DynamicResource SecondaryForeground}"
+                                   IsHitTestVisible="False"
+                                   Margin="6, 0, 20, 0"
+                                   Text="{Binding Path=(local:Localizer.String).PresetCustom}"
+                                   VerticalAlignment="Center"
+                                   Visibility="{Binding IsCustomPreset, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}" />
+                    </Grid>
+                    <Grid Grid.Column="1"
+                          Grid.Row="0"
+                          Margin="10, 0, 0, 0"
+                          MinWidth="120">
+                        <TextBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).PresetName}"
+                                 MaxLength="50"
+                                 Name="PresetNameBox"
+                                 Style="{StaticResource TextBoxStyle}"
+                                 Text="{Binding NewPresetName, UpdateSourceTrigger=PropertyChanged}"
+                                 VerticalAlignment="Stretch"
+                                 VerticalContentAlignment="Center">
+                            <TextBox.InputBindings>
+                                <KeyBinding Command="{Binding SavePresetCommand}"
+                                            Key="Enter" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                        <TextBlock Foreground="{DynamicResource SecondaryDisabled}"
+                                   IsHitTestVisible="False"
+                                   Margin="6, 0, 4, 0"
+                                   Text="{Binding Path=(local:Localizer.String).PresetName}"
+                                   VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="{x:Type TextBlock}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=PresetNameBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <Button Command="{Binding SavePresetCommand}"
+                            Content="{Binding Path=(local:Localizer.String).SavePreset}"
+                            Grid.Column="2"
+                            Grid.Row="0"
+                            Margin="5, 0, 0, 0"
+                            Padding="10, 2, 10, 3"
+                            VerticalAlignment="Stretch" />
+                    <Button Command="{Binding RenamePresetCommand}"
+                            Content="{Binding Path=(local:Localizer.String).RenamePreset}"
+                            Grid.Column="3"
+                            Grid.Row="0"
+                            Margin="5, 0, 0, 0"
+                            Padding="10, 2, 10, 3"
+                            VerticalAlignment="Stretch" />
+                    <Button Command="{Binding DeletePresetCommand}"
+                            Content="{Binding Path=(local:Localizer.String).DeletePreset}"
+                            Grid.Column="4"
+                            Grid.Row="0"
+                            Margin="5, 0, 0, 0"
+                            Padding="10, 2, 10, 3"
+                            VerticalAlignment="Stretch" />
+                    <DockPanel Grid.Column="1"
+                               Grid.ColumnSpan="4"
+                               Grid.Row="1"
+                               LastChildFill="True"
+                               Margin="10, 5, 0, 0"
+                               Visibility="{Binding PresetNameError, Converter={StaticResource NullToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}">
+                        <Path DockPanel.Dock="Left"
+                              Data="M7,0 A7,7 0 1 1 6.99,0 Z M6,3 L8,3 L7.6,8.5 L6.4,8.5 Z M6,10 L8,10 L8,12 L6,12 Z"
+                              Fill="{DynamicResource MemoryBarIndicatorBackground}"
+                              Height="14"
+                              Margin="0, 0, 6, 0"
+                              Stretch="Uniform"
+                              VerticalAlignment="Center"
+                              Width="14" />
+                        <TextBlock Foreground="{DynamicResource SecondaryForeground}"
+                                   Text="{Binding PresetNameError}"
+                                   TextWrapping="Wrap"
+                                   VerticalAlignment="Center" />
+                    </DockPanel>
+                </Grid>
+            </GroupBox>
             <!-- Content -->
             <Grid Margin="10, 0, 10, 0"
                   Visibility="{Binding CompactMode, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Visible}}"

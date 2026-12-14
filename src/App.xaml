@@ -258,6 +258,38 @@
                 </Setter>
             </Style>
             <!-- ComboBox (END) -->
+            <Style x:Key="TextBoxStyle" TargetType="{x:Type TextBox}" BasedOn="{StaticResource FrameworkElementBase}">
+                <Setter Property="Background" Value="{DynamicResource SecondaryBackground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource SecondaryBorder}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CaretBrush" Value="{DynamicResource SecondaryForeground}" />
+                <Setter Property="FontFamily" Value="{DynamicResource FontFamily}" />
+                <Setter Property="FontSize" Value="{DynamicResource FontSize}" />
+                <Setter Property="FontWeight" Value="{DynamicResource FontWeight}" />
+                <Setter Property="Foreground" Value="{DynamicResource SecondaryForeground}" />
+                <Setter Property="Padding" Value="3, 2, 3, 2" />
+                <Setter Property="SelectionBrush" Value="{DynamicResource Accent}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type TextBox}">
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3" Margin="0, 0, 1, 1" Name="TextBoxBorder" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}">
+                                <ScrollViewer x:Name="PART_ContentHost" Focusable="False" HorizontalScrollBarVisibility="Hidden" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" VerticalScrollBarVisibility="Hidden" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Foreground" Value="{DynamicResource SecondaryDisabled}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="TextBoxBorder" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                </Trigger>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="TextBoxBorder" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
             <Style TargetType="{x:Type GroupBox}" BasedOn="{StaticResource FrameworkElementBase}">
                 <Setter Property="Background" Value="{DynamicResource SecondaryBackground}" />
                 <Setter Property="BorderThickness" Value="0" />

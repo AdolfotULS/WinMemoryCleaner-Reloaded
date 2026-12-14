@@ -140,6 +140,7 @@ namespace WinMemoryCleaner
             {
                 public static class Key
                 {
+                    public const string Presets = @"SOFTWARE\WinMemoryCleaner\Presets";
                     public const string ProcessExclusionList = @"SOFTWARE\WinMemoryCleaner\ProcessExclusionList";
                     public const string ProcessStartList = @"SOFTWARE\WinMemoryCleaner\ProcessStartList";
                     public const string Settings = @"SOFTWARE\WinMemoryCleaner";

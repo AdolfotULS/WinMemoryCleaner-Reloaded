@@ -184,7 +184,7 @@ namespace WinMemoryCleaner.Test
             }
         }
 
-        private sealed class RecordingHotkeyService : IHotkeyService
+        internal sealed class RecordingHotkeyService : IHotkeyService
         {
             public RecordingHotkeyService()
             {
@@ -219,7 +219,7 @@ namespace WinMemoryCleaner.Test
             }
         }
 
-        private sealed class SilentNotificationService : INotificationService
+        internal sealed class SilentNotificationService : INotificationService
         {
             public event EventHandler OptimizeRequested
             {

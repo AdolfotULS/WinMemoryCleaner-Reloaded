@@ -34,6 +34,7 @@ namespace WinMemoryCleaner
         private string _warningLevel, _whenFreePhysicalMemoryIsBelow, _workingSet;
         private string _yes;
         private string _combinedPageListDescription, _modifiedFileCacheDescription, _modifiedPageListDescription, _registryCacheDescription, _standbyListDescription, _standbyListLowPriorityDescription, _systemFileCacheDescription, _workingSetDescription;
+        private string _deletePreset, _presetAggressive, _presetAggressiveDescription, _presetBalanced, _presetBalancedDescription, _presetCustom, _presetCustomDescription, _presetLight, _presetLightDescription, _presetName, _presetNameDuplicate, _presetNameInvalid, _presetNameReserved, _presets, _renamePreset, _savePreset;
 
         #endregion
 
@@ -639,6 +640,118 @@ namespace WinMemoryCleaner
         {
             get { return _workingSetDescription; }
             private set { _workingSetDescription = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string DeletePreset
+        {
+            get { return _deletePreset; }
+            private set { _deletePreset = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PresetAggressive
+        {
+            get { return _presetAggressive; }
+            private set { _presetAggressive = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PresetAggressiveDescription
+        {
+            get { return _presetAggressiveDescription; }
+            private set { _presetAggressiveDescription = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PresetBalanced
+        {
+            get { return _presetBalanced; }
+            private set { _presetBalanced = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PresetBalancedDescription
+        {
+            get { return _presetBalancedDescription; }
+            private set { _presetBalancedDescription = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PresetCustom
+        {
+            get { return _presetCustom; }
+            private set { _presetCustom = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PresetCustomDescription
+        {
+            get { return _presetCustomDescription; }
+            private set { _presetCustomDescription = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PresetLight
+        {
+            get { return _presetLight; }
+            private set { _presetLight = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PresetLightDescription
+        {
+            get { return _presetLightDescription; }
+            private set { _presetLightDescription = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PresetName
+        {
+            get { return _presetName; }
+            private set { _presetName = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PresetNameDuplicate
+        {
+            get { return _presetNameDuplicate; }
+            private set { _presetNameDuplicate = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PresetNameInvalid
+        {
+            get { return _presetNameInvalid; }
+            private set { _presetNameInvalid = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PresetNameReserved
+        {
+            get { return _presetNameReserved; }
+            private set { _presetNameReserved = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string Presets
+        {
+            get { return _presets; }
+            private set { _presets = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string RenamePreset
+        {
+            get { return _renamePreset; }
+            private set { _renamePreset = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string SavePreset
+        {
+            get { return _savePreset; }
+            private set { _savePreset = value.Capitalize(); }
         }
 
         [DataMember]

@@ -72,6 +72,19 @@ namespace WinMemoryCleaner
             public enum Unit { B, KB, MB, GB, TB, PB, EB, ZB, YB }
         }
 
+        /// <summary>
+        /// Result of checking a user preset name (<see cref="PresetStore.ValidateName" />)
+        /// </summary>
+        public enum PresetNameValidation
+        {
+            Valid,
+            Empty,
+            TooLong,
+            InvalidCharacters,
+            Reserved,
+            Duplicate
+        }
+
         public enum Priority
         {
             Low,
