@@ -121,7 +121,7 @@ Companion tools: [RAMMap](https://learn.microsoft.com/en-us/sysinternals/downloa
 <details>
 <summary><b>Build from source</b></summary>
 
-WPF on .NET Framework 4.8 (SDK-style projects, C# 7.3), MVVM, no third-party runtime dependencies. Needs the .NET SDK (`dotnet build`), or Visual Studio / Build Tools with the .NET desktop build tools workload, which includes the .NET SDK that `msbuild` needs to resolve `Microsoft.NET.Sdk`. The .NET Framework 4.8 targeting pack is optional: the reference assemblies come from NuGet.
+WPF on .NET Framework 4.8 (SDK-style projects, C# 14 via a pinned Roslyn compiler package and PolySharp polyfills), MVVM, no third-party runtime dependencies. Needs the .NET SDK (`dotnet build`), or Visual Studio / Build Tools with the .NET desktop build tools workload, which includes the .NET SDK that `msbuild` needs to resolve `Microsoft.NET.Sdk`. The .NET Framework 4.8 targeting pack is optional: the reference assemblies come from NuGet.
 
 ```cmd
 dotnet build src\WinMemoryCleaner.sln -c Release

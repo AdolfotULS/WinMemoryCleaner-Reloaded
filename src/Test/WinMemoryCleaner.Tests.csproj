@@ -7,7 +7,6 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>WinMemoryCleaner.Test</RootNamespace>
     <AssemblyName>WinMemoryCleaner.Tests</AssemblyName>
-    <LangVersion>7.3</LangVersion>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
     <SignAssembly>true</SignAssembly>
