@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.Serialization.Json;
 using System.Windows.Input;
 using System.Xml.Linq;
 
@@ -117,6 +118,69 @@ namespace WinMemoryCleaner.Test
                 viewModel.AddProcessToExclusionListCommand.Execute(viewModel.SelectedProcess);
 
                 CollectionAssert.Contains(Settings.ProcessExclusionList, "not running app");
+            }
+        }
+
+        private static readonly string[] MemoryAreaNames =
+        {
+            "CombinedPageList", "ModifiedFileCache", "ModifiedPageList", "RegistryCache",
+            "StandbyList", "StandbyListLowPriority", "SystemFileCache", "WorkingSet"
+        };
+
+        private static string GetText(Localization localization, string name)
+        {
+            var property = typeof(Localization).GetProperty(name);
+
+            Assert.IsNotNull(property, "Localization has no {0} text", name);
+
+            return (string)property.GetValue(localization, null);
+        }
+
+        [Test]
+        public void MemoryAreaToolTips_AreTranslatedInEveryLanguage()
+        {
+            var directory = Path.Combine(SourceDirectory, "Resources", "Localization");
+            var serializer = new DataContractJsonSerializer(typeof(Localization));
+            Localization english;
+
+            using (var stream = File.OpenRead(Path.Combine(directory, "English.json")))
+                english = (Localization)serializer.ReadObject(stream);
+
+            foreach (var file in Directory.GetFiles(directory, "*.json"))
+            {
+                Localization localization;
+
+                using (var stream = File.OpenRead(file))
+                    localization = (Localization)serializer.ReadObject(stream);
+
+                foreach (var name in MemoryAreaNames)
+                {
+                    var text = GetText(localization, name + "Description");
+
+                    Assert.IsFalse(string.IsNullOrWhiteSpace(text), "{0}: {1}Description is empty", Path.GetFileName(file), name);
+
+                    if (!file.EndsWith("English.json", StringComparison.OrdinalIgnoreCase))
+                        Assert.AreNotEqual(GetText(english, name + "Description"), text, "{0}: {1}Description is not translated", Path.GetFileName(file), name);
+                }
+            }
+        }
+
+        [Test]
+        public void MemoryAreaToolTips_UseTheSelectedLanguage()
+        {
+            MainViewModel.ApplySystemSettings = () => { };
+
+            using (var viewModel = new MainViewModel(new ComputerService(), new RecordingHotkeyService(), new SilentNotificationService()))
+            {
+                var items = viewModel.MemoryAreaItems;
+
+                foreach (var name in MemoryAreaNames)
+                {
+                    var item = items.Single(i => i.Name == GetText(Localizer.String, name));
+
+                    StringAssert.StartsWith(GetText(Localizer.String, name + "Description"), item.ToolTip);
+                    StringAssert.Contains("Windows:", item.ToolTip);
+                }
             }
         }
 

@@ -2,6 +2,12 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.17
+
+**2026-12-14**
+
+- The memory area tooltips are translated into every language; they were in English only
+
 ### 3.0.16
 
 **2026-12-14**
