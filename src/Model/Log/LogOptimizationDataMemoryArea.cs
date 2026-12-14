@@ -6,27 +6,27 @@
     public class LogOptimizationDataMemoryArea
     {
         /// <summary>
-        /// Gets or sets the duration.
+        /// Gets the duration.
         /// </summary>
         /// <value>
         /// The duration.
         /// </value>
-        public string Duration { get; set; }
+        public required string Duration { get; init; }
 
         /// <summary>
-        /// Gets or sets the error.
+        /// Gets the error.
         /// </summary>
         /// <value>
-        /// The error.
+        /// The error; <c>null</c> when the area was optimized.
         /// </value>
-        public string Error { get; set; }
+        public string Error { get; init; }
 
         /// <summary>
-        /// Gets or sets the area.
+        /// Gets the area.
         /// </summary>
         /// <value>
         /// The area.
         /// </value>
-        public string Name { get; set; }
+        public required string Name { get; init; }
     }
 }
