@@ -161,7 +161,7 @@ namespace WinMemoryCleaner
 
                 var settingNames = GetSettingNames();
 
-                using var machineKey = machineStore.CreateKey(Constants.App.Registry.Key.Settings);
+                using var machineKey = CreateMachineKey(machineStore, Constants.App.Registry.Key.Settings);
                 foreach (var name in userKey.GetValueNames())
                 {
                     var value = userKey.GetValue(name);
@@ -190,7 +190,7 @@ namespace WinMemoryCleaner
                 {
                     machineStore.DeleteKey(Constants.App.Registry.Key.ProcessExclusionList);
 
-                    using var machineKey = machineStore.CreateKey(Constants.App.Registry.Key.ProcessExclusionList);
+                    using var machineKey = CreateMachineKey(machineStore, Constants.App.Registry.Key.ProcessExclusionList);
                     foreach (var name in userKey.GetValueNames())
                         machineKey.SetValue(name, userKey.GetValue(name) ?? string.Empty);
                 }
@@ -200,6 +200,20 @@ namespace WinMemoryCleaner
             userStore.DeleteKey(Constants.App.Registry.Key.Settings);
 
             return true;
+        }
+
+        /// <summary>
+        /// Creates (or opens) a machine key, failing with a clear error instead of a null reference when the registry refuses it.
+        /// The user settings are deleted only after both copies succeed, so a failure here keeps them for the next start.
+        /// </summary>
+        private static ISettingsKey CreateMachineKey(ISettingsStore machineStore, string name)
+        {
+            var key = machineStore.CreateKey(name);
+
+            if (key == null)
+                throw new InvalidOperationException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "The registry key {0} could not be created; the user settings were kept.", name));
+
+            return key;
         }
 
         /// <summary>
