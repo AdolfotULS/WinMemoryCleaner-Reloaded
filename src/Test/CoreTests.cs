@@ -1301,6 +1301,24 @@ namespace WinMemoryCleaner.Test
             }
 
             [Test]
+            public void MigrateSettings_VanishedValue_IsSkipped()
+            {
+                var userStore = new MemorySettingsStore();
+                var machineStore = new MemorySettingsStore();
+                // Listed by GetValueNames but already gone when read (null), as when another process deletes it in between
+                userStore.SetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop", null);
+                userStore.SetValue(Constants.App.Registry.Key.Settings, "MemoryAreas", null);
+                userStore.SetValue(Constants.App.Registry.Key.Settings, "TrayIcon", null);
+                userStore.SetValue(Constants.App.Registry.Key.Settings, "CompactMode", 1);
+
+                Assert.IsTrue(Migrator.MigrateSettings(userStore, machineStore));
+
+                CollectionAssert.AreEquivalent(new[] { "CompactMode" }, machineStore.GetValueNames(Constants.App.Registry.Key.Settings));
+                Assert.AreEqual(1, machineStore.GetValue(Constants.App.Registry.Key.Settings, "CompactMode"));
+                Assert.IsNull(userStore.OpenKey(Constants.App.Registry.Key.Settings));
+            }
+
+            [Test]
             public void MigrateSettings_MachineKeyCannotBeCreated_KeepsUserSettings()
             {
                 var userStore = new MemorySettingsStore();

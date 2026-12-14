@@ -2,6 +2,15 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.20
+
+**2026-12-14**
+
+- Overlapping optimizations (for example a scheduled one and the hotkey) no longer overwrite each other's foreground app exclusion
+- The optimization progress no longer fails if its listener is removed while an optimization runs
+- Moving old settings from the current user to the whole machine no longer stops when a value disappears during the copy; that value is skipped
+- Nullable reference types are enabled across the core and the services (no behavior change)
+
 ### 3.0.19
 
 **2026-12-14**

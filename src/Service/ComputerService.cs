@@ -23,7 +23,6 @@ namespace WinMemoryCleaner
         // "Memory Compression" is the name reported by Process.ProcessName (Windows 10+), "MemCompression" is kept as a fallback
         private static readonly string[] _memoryCompressionProcessNames = { "Memory Compression", "MemCompression" };
 
-        private volatile string? _excludedForegroundProcess;
         private Memory _memory = new Memory(new Structs.Windows.MemoryStatusEx());
         private volatile int _memoryListInformationState; // 0 = unknown, 1 = available, -1 = unavailable (privilege not held or not supported)
         private OperatingSystem? _operatingSystem;
@@ -455,19 +454,23 @@ namespace WinMemoryCleaner
             var stopwatch = new Stopwatch();
             var value = (byte)0;
 
-            _excludedForegroundProcess = OptimizationPolicy.GetExcludedForegroundProcess(reason);
+            // Computed per call, so overlapping optimizations (schedule and hotkey) never share or overwrite each other's exclusion
+            var excludedForegroundProcess = OptimizationPolicy.GetExcludedForegroundProcess(reason);
 
             var error = new LogOptimizationData { Reason = optimizationReason };
             var info = new LogOptimizationData { Reason = optimizationReason };
 
-            foreach (var step in GetOptimizationSteps(areas))
+            foreach (var step in GetOptimizationSteps(areas, excludedForegroundProcess))
             {
                 try
                 {
-                    if (OnOptimizeProgressUpdate != null)
+                    // Read the event once: an unsubscribe between the check and the call would otherwise throw
+                    var progress = OnOptimizeProgressUpdate;
+
+                    if (progress != null)
                     {
                         value++;
-                        OnOptimizeProgressUpdate(value, step.Name);
+                        progress(value, step.Name);
                     }
 
                     stopwatch.Restart();
@@ -498,10 +501,12 @@ namespace WinMemoryCleaner
             // Garbage Collector
             try
             {
-                if (OnOptimizeProgressUpdate != null)
+                var progress = OnOptimizeProgressUpdate;
+
+                if (progress != null)
                 {
                     value++;
-                    OnOptimizeProgressUpdate(value, Localizer.String.GarbageCollector);
+                    progress(value, Localizer.String.GarbageCollector);
                 }
 
                 App.ReleaseMemory();
@@ -552,10 +557,21 @@ namespace WinMemoryCleaner
         /// <returns>The steps to run.</returns>
         internal IList<OptimizationStep> GetOptimizationSteps(Enums.Memory.Areas areas)
         {
+            return GetOptimizationSteps(areas, null);
+        }
+
+        /// <summary>
+        /// Gets the optimization steps for the selected memory areas, in the order they run.
+        /// </summary>
+        /// <param name="areas">The memory areas.</param>
+        /// <param name="excludedForegroundProcess">The foreground process the working set step leaves untouched; <c>null</c> for none.</param>
+        /// <returns>The steps to run.</returns>
+        internal IList<OptimizationStep> GetOptimizationSteps(Enums.Memory.Areas areas, string? excludedForegroundProcess)
+        {
             var steps = new List<OptimizationStep>();
 
             if ((areas & Enums.Memory.Areas.WorkingSet) != 0)
-                steps.Add(new OptimizationStep(Enums.Memory.Areas.WorkingSet, Localizer.String.WorkingSet, OptimizeWorkingSet));
+                steps.Add(new OptimizationStep(Enums.Memory.Areas.WorkingSet, Localizer.String.WorkingSet, () => OptimizeWorkingSet(excludedForegroundProcess)));
 
             if ((areas & Enums.Memory.Areas.SystemFileCache) != 0)
                 steps.Add(new OptimizationStep(Enums.Memory.Areas.SystemFileCache, Localizer.String.SystemFileCache, OptimizeSystemFileCache));
@@ -806,9 +822,24 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
+        /// Adds the foreground process to a process exclusion list (with and without ".exe"). A null or blank name adds nothing.
+        /// </summary>
+        /// <param name="processExclusionList">The process exclusion list.</param>
+        /// <param name="excludedForegroundProcess">The foreground process name; <c>null</c> for none.</param>
+        internal static void AddForegroundExclusion(ICollection<string> processExclusionList, string? excludedForegroundProcess)
+        {
+            if (excludedForegroundProcess is null || string.IsNullOrWhiteSpace(excludedForegroundProcess))
+                return;
+
+            processExclusionList.Add(excludedForegroundProcess);
+            processExclusionList.Add(excludedForegroundProcess + ".exe");
+        }
+
+        /// <summary>
         /// Optimize the working set.
         /// </summary>
-        private void OptimizeWorkingSet()
+        /// <param name="excludedForegroundProcess">The foreground process to leave untouched; <c>null</c> for none.</param>
+        private void OptimizeWorkingSet(string? excludedForegroundProcess)
         {
             // Windows minimum version
             if (!OperatingSystem.HasWorkingSet)
@@ -817,14 +848,7 @@ namespace WinMemoryCleaner
             var errors = new StringBuilder();
             var processExclusionList = GetProcessExclusionListSnapshot();
 
-            // The volatile field is read once, so the check and both names use the same value even if another optimization overwrites it
-            var excludedForegroundProcess = _excludedForegroundProcess;
-
-            if (excludedForegroundProcess is not null && !string.IsNullOrWhiteSpace(excludedForegroundProcess))
-            {
-                processExclusionList.Add(excludedForegroundProcess);
-                processExclusionList.Add(excludedForegroundProcess + ".exe");
-            }
+            AddForegroundExclusion(processExclusionList, excludedForegroundProcess);
 
             if (processExclusionList.Count > 0)
             {

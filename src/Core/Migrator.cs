@@ -167,6 +167,10 @@ namespace WinMemoryCleaner
                 {
                     var value = userKey.GetValue(name);
 
+                    // A value deleted since GetValueNames listed it has nothing to migrate; skipping it keeps the rest of the migration going
+                    if (value == null)
+                        continue;
+
                     switch (name)
                     {
                         case V28.Registry.MemoryAreas:
@@ -174,15 +178,12 @@ namespace WinMemoryCleaner
                             break;
 
                         case V28.Registry.TrayIcon:
-                            // value! (here and below): the name was just listed by GetValueNames on this open key, so the value exists.
-                            // If another process deletes it in between, RegistryKey.SetValue throws ArgumentNullException before writing,
-                            // the caller logs it and the user settings are kept, because they are deleted only after every copy succeeds.
-                            machineKey.SetValue(V28.Registry.TrayIconShowMemoryUsage, value!);
+                            machineKey.SetValue(V28.Registry.TrayIconShowMemoryUsage, value);
                             break;
 
                         default:
                             if (settingNames.Contains(name))
-                                machineKey.SetValue(name, value!);
+                                machineKey.SetValue(name, value);
                             break;
                     }
                 }

@@ -25,6 +25,39 @@ namespace WinMemoryCleaner.Test
             }
 
             [Test]
+            public void AddForegroundExclusion_AddsTheNameWithAndWithoutExe()
+            {
+                var list = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase) { "chrome" };
+
+                ComputerService.AddForegroundExclusion(list, "code");
+
+                CollectionAssert.AreEquivalent(new[] { "chrome", "code", "code.exe" }, list);
+            }
+
+            [TestCase(null)]
+            [TestCase("")]
+            [TestCase("   ")]
+            public void AddForegroundExclusion_NullOrBlank_AddsNothing(string process)
+            {
+                var list = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase) { "chrome" };
+
+                ComputerService.AddForegroundExclusion(list, process);
+
+                CollectionAssert.AreEquivalent(new[] { "chrome" }, list);
+            }
+
+            [Test]
+            public void GetOptimizationSteps_WithExcludedProcess_KeepsTheSameSteps()
+            {
+                var areas = Enums.Memory.Areas.WorkingSet | Enums.Memory.Areas.StandbyList;
+
+                var withExclusion = _computerService.GetOptimizationSteps(areas, "code").Select(step => step.Area).ToArray();
+                var withoutExclusion = _computerService.GetOptimizationSteps(areas).Select(step => step.Area).ToArray();
+
+                CollectionAssert.AreEqual(withoutExclusion, withExclusion);
+            }
+
+            [Test]
             public void GetOptimizationSteps_None_ReturnsNoSteps()
             {
                 Assert.AreEqual(0, _computerService.GetOptimizationSteps(Enums.Memory.Areas.None).Count);
