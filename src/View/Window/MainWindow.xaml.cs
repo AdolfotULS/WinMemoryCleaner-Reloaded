@@ -118,8 +118,33 @@ namespace WinMemoryCleaner
         /// <param name="e">The <see cref="RoutedEventArgs"/> instance containing the event data.</param>
         private void OnBrowseProcessClick(object sender, RoutedEventArgs e)
         {
+            var file = BrowseExecutable();
+
+            if (file != null)
+                _viewModel.AddProcessToExclusionListCommand.Execute(file);
+        }
+
+        /// <summary>
+        /// Called when the browse button of the list of processes that start an optimization is clicked: adds the .exe file the user selects.
+        /// </summary>
+        /// <param name="sender">The sender.</param>
+        /// <param name="e">The <see cref="RoutedEventArgs"/> instance containing the event data.</param>
+        private void OnBrowseProcessStartClick(object sender, RoutedEventArgs e)
+        {
+            var file = BrowseExecutable();
+
+            if (file != null)
+                _viewModel.AddProcessToStartListCommand.Execute(file);
+        }
+
+        /// <summary>
+        /// Asks the user for an .exe file.
+        /// </summary>
+        /// <returns>The file name with its extension; <c>null</c> if the user cancelled or there is no view model.</returns>
+        private string BrowseExecutable()
+        {
             if (_viewModel == null)
-                return;
+                return null;
 
             var dialog = new Microsoft.Win32.OpenFileDialog
             {
@@ -128,10 +153,7 @@ namespace WinMemoryCleaner
                 Multiselect = false
             };
 
-            if (dialog.ShowDialog(this) != true)
-                return;
-
-            _viewModel.AddProcessToExclusionListCommand.Execute(System.IO.Path.GetFileName(dialog.FileName));
+            return dialog.ShowDialog(this) == true ? System.IO.Path.GetFileName(dialog.FileName) : null;
         }
 
         /// <summary>

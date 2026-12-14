@@ -64,7 +64,8 @@ namespace WinMemoryCleaner
                 {
                     LowMemory,
                     Manual,
-                    Schedule
+                    Schedule,
+                    ProcessStart
                 }
             }
 

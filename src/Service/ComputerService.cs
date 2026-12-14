@@ -22,6 +22,7 @@ namespace WinMemoryCleaner
         // "Memory Compression" is the name reported by Process.ProcessName (Windows 10+), "MemCompression" is kept as a fallback
         private static readonly string[] _memoryCompressionProcessNames = { "Memory Compression", "MemCompression" };
 
+        private volatile string _excludedForegroundProcess;
         private Memory _memory = new Memory(new Structs.Windows.MemoryStatusEx());
         private volatile int _memoryListInformationState; // 0 = unknown, 1 = available, -1 = unavailable (privilege not held or not supported)
         private OperatingSystem _operatingSystem;
@@ -455,6 +456,8 @@ namespace WinMemoryCleaner
             var stopwatch = new Stopwatch();
             var value = (byte)0;
 
+            _excludedForegroundProcess = OptimizationPolicy.GetExcludedForegroundProcess(reason);
+
             var error = new LogOptimizationData { Reason = optimizationReason };
             var info = new LogOptimizationData { Reason = optimizationReason };
 
@@ -816,6 +819,12 @@ namespace WinMemoryCleaner
 
             var errors = new StringBuilder();
             var processExclusionList = GetProcessExclusionListSnapshot();
+
+            if (!string.IsNullOrWhiteSpace(_excludedForegroundProcess))
+            {
+                processExclusionList.Add(_excludedForegroundProcess);
+                processExclusionList.Add(_excludedForegroundProcess + ".exe");
+            }
 
             if (processExclusionList.Count > 0)
             {

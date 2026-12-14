@@ -15,6 +15,7 @@ namespace WinMemoryCleaner
         private readonly IComputerService _computerService;
         private DateTimeOffset _lastAutoOptimizationByInterval = DateTimeOffset.Now;
         private DateTimeOffset _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+        private readonly ProcessStartMonitor _processStartMonitor = new ProcessStartMonitor();
         private readonly Timer _timer = new Timer(60000);
         private int _isRunning;
 
@@ -148,6 +149,13 @@ namespace WinMemoryCleaner
 
             // Interval | Memory usage (same policy as the app)
             var reason = OptimizationPolicy.GetDueReason(_computer.Memory, _lastAutoOptimizationByInterval, _lastAutoOptimizationByMemoryUsage);
+            var startedProcess = _processStartMonitor.Check();
+
+            if (!reason.HasValue && startedProcess != null)
+            {
+                Logger.Debug("Automatic optimization: " + startedProcess + " started");
+                reason = Enums.Memory.Optimization.Reason.ProcessStart;
+            }
 
             if (!reason.HasValue)
                 return;
@@ -160,7 +168,7 @@ namespace WinMemoryCleaner
 
             if (reason.Value == Enums.Memory.Optimization.Reason.Schedule)
                 _lastAutoOptimizationByInterval = DateTimeOffset.Now;
-            else
+            else if (reason.Value == Enums.Memory.Optimization.Reason.LowMemory)
                 _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
         }
     }

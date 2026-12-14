@@ -25,7 +25,7 @@ namespace WinMemoryCleaner
         private string _manual, _memoryAreas, _memoryOptimized, _memoryUsage, _minimize, _modifiedFileCache, _modifiedPageList;
         private string _no;
         private string _optimizationHotkey, _optimize, _optimizeOnMiddleMouseClick, _optimizing;
-        private string _physicalMemory, _processExclusionList;
+        private string _excludeForegroundApp, _optimizeOnProcessStart, _physicalMemory, _processExclusionList, _processStart;
         private string _reason, _registryCache, _remove, _reset, _resetCommand, _resetConfirmation, _runOnLowPriority, _runOnStartup;
         private string _schedule, _seconds, _settings, _showMemoryUsage, _showOptimizationNotifications, _showVirtualMemory, _skipAutoOptimizationOnFullScreen, _standbyList, _standbyListLowPriority, _standbyListThreshold, _startMinimized, _systemFileCache;
         private string _text, _theme, _themeDark, _themeLight, _themeSystem, _trayIcon;
@@ -326,10 +326,31 @@ namespace WinMemoryCleaner
         }
 
         [DataMember]
+        public string ExcludeForegroundApp
+        {
+            get { return _excludeForegroundApp; }
+            private set { _excludeForegroundApp = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string OptimizeOnProcessStart
+        {
+            get { return _optimizeOnProcessStart; }
+            private set { _optimizeOnProcessStart = value.Capitalize(); }
+        }
+
+        [DataMember]
         public string ProcessExclusionList
         {
             get { return _processExclusionList; }
             private set { _processExclusionList = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string ProcessStart
+        {
+            get { return _processStart; }
+            private set { _processStart = value.Capitalize(); }
         }
 
         [DataMember]

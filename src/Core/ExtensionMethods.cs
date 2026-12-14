@@ -166,6 +166,9 @@ namespace WinMemoryCleaner
                 case Enums.Memory.Optimization.Reason.Schedule:
                     return Localizer.String.Schedule;
 
+                case Enums.Memory.Optimization.Reason.ProcessStart:
+                    return Localizer.String.ProcessStart;
+
                 default:
                     throw new NotImplementedException();
             }

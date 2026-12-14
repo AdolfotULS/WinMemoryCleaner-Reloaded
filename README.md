@@ -93,7 +93,7 @@ Each option calls a native Windows function. Availability depends on the Windows
 
 ## Features
 
-- **Auto optimization**: every X hours, or when free RAM drops below X %. Optionally skipped while a full-screen app or game is running, and the standby list is only cleared above a size you choose.
+- **Auto optimization**: every X hours, when free RAM drops below X %, or when one of the apps you list starts. Optionally skipped while a full-screen app or game is running, optionally leaves the app you are using untouched, and the standby list is only cleared above a size you choose.
 - **Global hotkey**: optimize from anywhere (default `CTRL+ALT+M`), can be turned off.
 - **Tray icon**: shows memory usage, custom colors and warning/danger levels, middle-click to optimize, notification with how much memory was freed.
 - **Compact mode**: shrink the window to a small memory monitor.

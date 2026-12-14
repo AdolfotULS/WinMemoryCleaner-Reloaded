@@ -14,6 +14,8 @@ namespace WinMemoryCleaner
         private static readonly CultureInfo _culture = new CultureInfo(Constants.Windows.Locale.Name.English);
         private static readonly object _processExclusionListLock = new object();
         private static SortedSet<string> _processExclusionList = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+        private static readonly object _processStartListLock = new object();
+        private static SortedSet<string> _processStartList = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
         private static ISettingsStore _store = new RegistrySettingsStore();
 
         #region Constructors
@@ -71,7 +73,27 @@ namespace WinMemoryCleaner
             }
         }
 
+        /// <summary>
+        /// Gets a snapshot copy of the processes that start an automatic optimization when they start (safe to enumerate from any thread).
+        /// Use <see cref="AddToProcessStartList" /> and <see cref="RemoveFromProcessStartList" /> to change it.
+        /// </summary>
+        public static SortedSet<string> ProcessStartList
+        {
+            get
+            {
+                lock (_processStartListLock)
+                {
+                    return new SortedSet<string>(_processStartList, StringComparer.OrdinalIgnoreCase);
+                }
+            }
+        }
+
         public static Enums.Priority RunOnPriority { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether automatic optimizations leave the working set of the app in use (foreground window) untouched.
+        /// </summary>
+        public static bool ExcludeForegroundApp { get; set; }
 
         public static bool RunOnStartup { get; set; }
 
@@ -156,6 +178,23 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
+        /// Adds a process to the list of processes that start an automatic optimization (normalized). Thread-safe.
+        /// </summary>
+        /// <returns><c>true</c> if the process was added; otherwise, <c>false</c>.</returns>
+        public static bool AddToProcessStartList(string process)
+        {
+            var name = NormalizeProcessName(process);
+
+            if (string.IsNullOrEmpty(name))
+                return false;
+
+            lock (_processStartListLock)
+            {
+                return _processStartList.Add(name);
+            }
+        }
+
+        /// <summary>
         /// Loads the settings from the registry (cheap; the service calls it on every check to pick up changes made by the app)
         /// </summary>
         public static void Load()
@@ -179,6 +218,23 @@ namespace WinMemoryCleaner
                 name = name.Substring(0, name.Length - 4).TrimEnd();
 
             return name.ToLowerInvariant();
+        }
+
+        /// <summary>
+        /// Removes a process from the list of processes that start an automatic optimization. Thread-safe.
+        /// </summary>
+        /// <returns><c>true</c> if the process was removed; otherwise, <c>false</c>.</returns>
+        public static bool RemoveFromProcessStartList(string process)
+        {
+            var name = NormalizeProcessName(process);
+
+            if (string.IsNullOrEmpty(name))
+                return false;
+
+            lock (_processStartListLock)
+            {
+                return _processStartList.Remove(name);
+            }
         }
 
         /// <summary>
@@ -250,6 +306,63 @@ namespace WinMemoryCleaner
             });
         }
 
+        /// <summary>
+        /// Reads a process list key (one value per process name). A list that cannot be read stays empty and logs a warning.
+        /// </summary>
+        /// <param name="path">The registry key path.</param>
+        /// <param name="processes">The list to fill.</param>
+        private static void ReadProcessList(string path, SortedSet<string> processes)
+        {
+            try
+            {
+                using (var key = Store.OpenKey(path))
+                {
+                    if (key == null)
+                        return;
+
+                    foreach (var name in key.GetValueNames())
+                    {
+                        var process = NormalizeProcessName(name);
+
+                        if (!string.IsNullOrEmpty(process))
+                            processes.Add(process);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.Warning("Failed to load the process list " + path + ": " + e.Message);
+            }
+        }
+
+        /// <summary>
+        /// Saves a process list key (one value per process name); an empty list deletes the key.
+        /// </summary>
+        /// <param name="path">The registry key path.</param>
+        /// <param name="processes">The process names.</param>
+        private static void SaveProcessList(string path, IEnumerable<string> processes)
+        {
+            var names = processes.Select(NormalizeProcessName).Where(process => !string.IsNullOrEmpty(process)).ToList();
+
+            if (!names.Any())
+            {
+                Store.DeleteKey(path);
+                return;
+            }
+
+            using (var key = Store.CreateKey(path))
+            {
+                if (key == null)
+                    return;
+
+                foreach (var name in key.GetValueNames().Where(name => !names.Contains(NormalizeProcessName(name), StringComparer.OrdinalIgnoreCase)))
+                    key.DeleteValue(name);
+
+                foreach (var process in names)
+                    key.SetValue(process, string.Empty);
+            }
+        }
+
         private static int ReadInt(ISettingsKey key, string name, int defaultValue)
         {
             return Read(key, name, defaultValue, value => Convert.ToInt32(value, _culture));
@@ -277,6 +390,7 @@ namespace WinMemoryCleaner
             CloseToTheNotificationArea = false;
             CompactMode = false;
             CreateStartMenuShortcut = true;
+            ExcludeForegroundApp = false;
             FontSize = 14;
             Language = Constants.Windows.Locale.Name.English;
             MemoryAreas = Enums.Memory.Areas.CombinedPageList | Enums.Memory.Areas.ModifiedFileCache | Enums.Memory.Areas.ModifiedPageList | Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.SystemFileCache | Enums.Memory.Areas.WorkingSet;
@@ -284,6 +398,7 @@ namespace WinMemoryCleaner
             OptimizationModifiers = ModifierKeys.Control | ModifierKeys.Alt; // Ctrl+Shift+M clashes with Teams and VS Code
 
             var processExclusionList = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            var processStartList = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
 
             RunOnPriority = Enums.Priority.Low;
             RunOnStartup = false;
@@ -313,27 +428,8 @@ namespace WinMemoryCleaner
                 if (!loadUserValues)
                     return true;
 
-                // Process Exclusion List
-                try
-                {
-                    using (var key = Store.OpenKey(Constants.App.Registry.Key.ProcessExclusionList))
-                    {
-                        if (key != null)
-                        {
-                            foreach (var name in key.GetValueNames())
-                            {
-                                var process = NormalizeProcessName(name);
-
-                                if (!string.IsNullOrEmpty(process))
-                                    processExclusionList.Add(process);
-                            }
-                        }
-                    }
-                }
-                catch (Exception e)
-                {
-                    Logger.Warning("Failed to load the process exclusion list: " + e.Message);
-                }
+                ReadProcessList(Constants.App.Registry.Key.ProcessExclusionList, processExclusionList);
+                ReadProcessList(Constants.App.Registry.Key.ProcessStartList, processStartList);
 
                 // Settings
                 using (var key = Store.OpenKey(Constants.App.Registry.Key.Settings))
@@ -349,6 +445,7 @@ namespace WinMemoryCleaner
                         CloseToTheNotificationArea = ReadBool(key, Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea);
                         CompactMode = ReadBool(key, Helper.NameOf(() => CompactMode), CompactMode);
                         CreateStartMenuShortcut = ReadBool(key, Helper.NameOf(() => CreateStartMenuShortcut), CreateStartMenuShortcut);
+                        ExcludeForegroundApp = ReadBool(key, Helper.NameOf(() => ExcludeForegroundApp), ExcludeForegroundApp);
                         FontSize = ReadDouble(key, Helper.NameOf(() => FontSize), FontSize);
                         Language = ReadString(key, Helper.NameOf(() => Language), Language);
 
@@ -415,6 +512,11 @@ namespace WinMemoryCleaner
                 {
                     _processExclusionList = processExclusionList;
                 }
+
+                lock (_processStartListLock)
+                {
+                    _processStartList = processStartList;
+                }
             }
 
             return !isFirstRun;
@@ -436,24 +538,8 @@ namespace WinMemoryCleaner
         {
             try
             {
-                var processExclusionList = ProcessExclusionList.Select(NormalizeProcessName).Where(process => !string.IsNullOrEmpty(process)).ToList();
-
-                if (processExclusionList.Any())
-                {
-                    using (var key = Store.CreateKey(Constants.App.Registry.Key.ProcessExclusionList))
-                    {
-                        if (key != null)
-                        {
-                            foreach (var name in key.GetValueNames().Where(name => !processExclusionList.Contains(NormalizeProcessName(name), StringComparer.OrdinalIgnoreCase)))
-                                key.DeleteValue(name);
-
-                            foreach (var process in processExclusionList)
-                                key.SetValue(process, string.Empty);
-                        }
-                    }
-                }
-                else
-                    Store.DeleteKey(Constants.App.Registry.Key.ProcessExclusionList);
+                SaveProcessList(Constants.App.Registry.Key.ProcessExclusionList, ProcessExclusionList);
+                SaveProcessList(Constants.App.Registry.Key.ProcessStartList, ProcessStartList);
 
                 // Settings
                 using (var key = Store.CreateKey(Constants.App.Registry.Key.Settings))
@@ -468,6 +554,7 @@ namespace WinMemoryCleaner
                         key.SetValue(Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => CompactMode), CompactMode ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => CreateStartMenuShortcut), CreateStartMenuShortcut ? 1 : 0);
+                        key.SetValue(Helper.NameOf(() => ExcludeForegroundApp), ExcludeForegroundApp ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => FontSize), FontSize.ToString(CultureInfo.InvariantCulture));
                         key.SetValue(Helper.NameOf(() => Language), Language);
                         key.SetValue(Helper.NameOf(() => MemoryAreas), (int)MemoryAreas);

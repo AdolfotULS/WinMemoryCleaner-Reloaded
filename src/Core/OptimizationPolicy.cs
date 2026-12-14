@@ -8,6 +8,8 @@ namespace WinMemoryCleaner
     public static class OptimizationPolicy
     {
         private const long BytesPerGigabyte = 1024L * 1024L * 1024L;
+        private const string ForegroundProcessUntilValueName = "ForegroundProcessUntil";
+        private const string ForegroundProcessValueName = "ForegroundProcess";
         private const string UserBusyUntilValueName = "UserBusyUntil";
         private static readonly TimeSpan UserBusyExpiration = TimeSpan.FromMinutes(3);
 
@@ -99,11 +101,100 @@ namespace WinMemoryCleaner
                         key.SetValue(UserBusyUntilValueName, DateTime.UtcNow.Add(UserBusyExpiration).Ticks, Microsoft.Win32.RegistryValueKind.QWord);
                     else
                         key.DeleteValue(UserBusyUntilValueName, false);
+
+                    var foregroundProcess = Settings.ExcludeForegroundApp ? GetForegroundProcessName() : null;
+
+                    if (foregroundProcess != null)
+                    {
+                        key.SetValue(ForegroundProcessValueName, foregroundProcess, Microsoft.Win32.RegistryValueKind.String);
+                        key.SetValue(ForegroundProcessUntilValueName, DateTime.UtcNow.Add(UserBusyExpiration).Ticks, Microsoft.Win32.RegistryValueKind.QWord);
+                    }
+                    else
+                    {
+                        key.DeleteValue(ForegroundProcessValueName, false);
+                        key.DeleteValue(ForegroundProcessUntilValueName, false);
+                    }
                 }
             }
             catch (Exception e)
             {
                 Logger.Debug(e);
+            }
+        }
+
+        /// <summary>
+        /// Gets the process whose working set an optimization must leave untouched: the app in use (foreground window),
+        /// for automatic optimizations when <see cref="Settings.ExcludeForegroundApp" /> is on. The Windows service, which cannot see
+        /// the user's windows, uses the name the app published (<see cref="PublishUserBusy" />).
+        /// </summary>
+        /// <param name="reason">The optimization reason.</param>
+        /// <returns>The process name; <c>null</c> when nothing is excluded.</returns>
+        public static string GetExcludedForegroundProcess(Enums.Memory.Optimization.Reason reason)
+        {
+            if (!Settings.ExcludeForegroundApp || reason == Enums.Memory.Optimization.Reason.Manual)
+                return null;
+
+            return GetForegroundProcessName() ?? GetPublishedForegroundProcessName();
+        }
+
+        /// <summary>
+        /// Gets the name of the process that owns the foreground window, other than this app.
+        /// In the service (session 0) there is no foreground window, so this returns <c>null</c>.
+        /// </summary>
+        /// <returns>The process name; otherwise, <c>null</c>.</returns>
+        public static string GetForegroundProcessName()
+        {
+            try
+            {
+                var window = NativeMethods.GetForegroundWindow();
+
+                if (window == IntPtr.Zero)
+                    return null;
+
+                int processId;
+
+                NativeMethods.GetWindowThreadProcessId(window, out processId);
+
+                if (processId <= 0)
+                    return null;
+
+                using (var current = System.Diagnostics.Process.GetCurrentProcess())
+                {
+                    if (processId == current.Id)
+                        return null;
+                }
+
+                using (var process = System.Diagnostics.Process.GetProcessById(processId))
+                    return process.ProcessName;
+            }
+            catch (Exception e)
+            {
+                Logger.Debug(e);
+                return null;
+            }
+        }
+
+        private static string GetPublishedForegroundProcessName()
+        {
+            try
+            {
+                using (var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Constants.App.Registry.Key.Settings))
+                {
+                    if (key == null)
+                        return null;
+
+                    var until = key.GetValue(ForegroundProcessUntilValueName);
+
+                    if (!(until is long) || DateTime.UtcNow.Ticks >= (long)until)
+                        return null;
+
+                    return key.GetValue(ForegroundProcessValueName) as string;
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.Debug(e);
+                return null;
             }
         }
 

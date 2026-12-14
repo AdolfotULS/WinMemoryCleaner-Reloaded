@@ -1729,6 +1729,46 @@ namespace WinMemoryCleaner.Test
             }
 
             [Test]
+            public void ProcessStartListAndForegroundSetting_RoundTrip()
+            {
+                Settings.Reset(true);
+
+                Assert.IsFalse(Settings.ExcludeForegroundApp);
+                Assert.AreEqual(0, Settings.ProcessStartList.Count);
+
+                Settings.ExcludeForegroundApp = true;
+                Assert.IsTrue(Settings.AddToProcessStartList("PBIDesktop.exe"));
+                Assert.IsFalse(Settings.AddToProcessStartList("pbidesktop"));
+                Settings.Save();
+
+                Settings.ExcludeForegroundApp = false;
+                Settings.RemoveFromProcessStartList("pbidesktop");
+                Settings.Load();
+
+                Assert.IsTrue(Settings.ExcludeForegroundApp);
+                CollectionAssert.AreEqual(new[] { "pbidesktop" }, Settings.ProcessStartList);
+                CollectionAssert.IsEmpty(Settings.ProcessExclusionList);
+
+                Settings.RemoveFromProcessStartList("PBIDesktop.exe");
+                Settings.Save();
+                Settings.Load();
+
+                CollectionAssert.IsEmpty(Settings.ProcessStartList);
+            }
+
+            [Test]
+            public void GetExcludedForegroundProcess_IsNullWhenOffOrManual()
+            {
+                Settings.Reset(true);
+
+                Assert.IsNull(OptimizationPolicy.GetExcludedForegroundProcess(Enums.Memory.Optimization.Reason.Schedule));
+
+                Settings.ExcludeForegroundApp = true;
+
+                Assert.IsNull(OptimizationPolicy.GetExcludedForegroundProcess(Enums.Memory.Optimization.Reason.Manual));
+            }
+
+            [Test]
             public void WindowPosition_DefaultsToCenteredAndRoundTrips()
             {
                 Settings.Reset(true);
