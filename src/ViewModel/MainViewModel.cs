@@ -66,7 +66,7 @@ namespace WinMemoryCleaner
             ResetSettingsToDefaultConfigurationCommand = new RelayCommand(ResetSettingsToDefaultConfiguration);
 
             // Properties
-            FontSize = Settings.FontSize;
+            ApplyFontSize(Settings.FontSize);
             MemoryUsageThresholds = Enumerable.Range(1, 99).Select(number => (byte)number).ToList();
 
             // Models
@@ -445,13 +445,7 @@ namespace WinMemoryCleaner
                     Settings.FontSize = value;
                     Settings.Save();
 
-                if (WpfApplication.Current != null)
-                {
-                    WpfApplication.Current.Dispatcher.Invoke((Action)(() =>
-                    {
-                        WpfApplication.Current.Resources["FontSize"] = value;
-                        }));
-                    }
+                    ApplyFontSize(value);
 
                     RaisePropertyChanged();
                 }
@@ -1750,6 +1744,23 @@ namespace WinMemoryCleaner
         #region Methods
 
         /// <summary>
+        /// Applies the font size to the application resources.
+        /// </summary>
+        /// <param name="fontSize">The font size.</param>
+        private static void ApplyFontSize(double fontSize)
+        {
+            var application = WpfApplication.Current;
+
+            if (application == null)
+                return;
+
+            application.Dispatcher.Invoke((Action)(() =>
+            {
+                application.Resources["FontSize"] = fontSize;
+            }));
+        }
+
+        /// <summary>
         /// Adds the process to exclusion list.
         /// </summary>
         /// <param name="process">The process.</param>
@@ -2229,7 +2240,7 @@ namespace WinMemoryCleaner
                 Settings.Reset(true);
                 ThemeManager.Apply(Settings.ThemeMode);
 
-                FontSize = Settings.FontSize;
+                ApplyFontSize(Settings.FontSize);
                 OptimizationKey = Settings.OptimizationKey;
                 OptimizationModifiers = Settings.OptimizationModifiers;
 
