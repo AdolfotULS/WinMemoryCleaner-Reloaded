@@ -1,0 +1,165 @@
+# WinMemoryCleaner-Reloaded
+
+[English](README.md) · **Español**
+
+[![Release](https://img.shields.io/github/v/release/AdolfotULS/WinMemoryCleaner-Reloaded?style=for-the-badge&color=2ea44f)](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/AdolfotULS/WinMemoryCleaner-Reloaded/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/actions/workflows/ci.yml) [![Windows](https://img.shields.io/badge/WINDOWS-XP%20%E2%80%93%2011-blue?style=for-the-badge)](#qué-limpia) [![License](https://img.shields.io/github/license/AdolfotULS/WinMemoryCleaner-Reloaded?style=for-the-badge)](/LICENSE)
+
+**Una continuación mantenida y reforzada de Windows Memory Cleaner.** Libera RAM con llamadas documentadas a la API de Windows. Un solo `.exe` portable, sin instalador y sin dependencias.
+
+Basado en [IgorMundstein/WinMemoryCleaner](https://github.com/IgorMundstein/WinMemoryCleaner) de **Igor Mundstein** (3.0.8). Reloaded continúa desde ahí con correcciones de errores y de seguridad, funciones nuevas, tests y un proceso de publicación verificado.
+
+[![](./docs/assets/images/main-window.png)](#winmemorycleaner-reloaded)
+
+**[Descargar la última versión](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/latest/download/WinMemoryCleaner-Reloaded.exe)** · [Changelog](/CHANGELOG.md) · [Línea de comandos](#línea-de-comandos) · [Compilar](#compilar-desde-el-código)
+
+## Qué agrega Reloaded
+
+Todo lo siguiente es nuevo desde la versión original 3.0.8. El detalle completo está en el [changelog](/CHANGELOG.md) (en inglés).
+
+### Correcciones
+
+- **Vaciado de caché que funciona.** System File Cache y Modified File Cache usaban códigos `FSCTL` incorrectos. El vaciado de la caché de archivos modificados ya no se detiene en el primer volumen que falla.
+- **Sin bloqueos ni fugas.** Se corrigieron el bloqueo del icono de la bandeja, las carreras al cerrar, un bucle de espera activa del monitor y fugas de handles de procesos y nativos.
+- **Resiste el uso real.** El icono de la bandeja vuelve tras reiniciar el Explorador y el atajo de teclado tras la hibernación. El recorte del Working Set ya no se detiene si un proceso termina a mitad del recorrido.
+- **La configuración se conserva.** Guardar ya no puede perder la lista de exclusión. La app ya no reescribe toda la configuración al iniciar. Reset y Siempre visible funcionan como se espera.
+
+### Seguridad
+
+- **Actualizaciones verificadas.** El actualizador comprueba la versión, la firma de nombre seguro (strong-name) y un SHA256 obligatorio. Descarga en una carpeta que solo los administradores pueden modificar.
+- **Sin secuestro de rutas.** `schtasks` y `cmd` se inician desde la carpeta de Windows, nunca desde la carpeta de la app.
+- **Instalación segura del servicio.** `/Install` se niega a instalar si el `.exe` está en una carpeta que pueden modificar usuarios sin privilegios de administrador, porque el servicio se ejecuta como SYSTEM.
+- **Migración segura.** Solo se copian ajustes conocidos desde el registro del usuario.
+
+### Funciones
+
+- **Optimizar al iniciar una app.** Libera memoria para un juego o una herramienta pesada en cuanto se abre ([upstream #109](https://github.com/IgorMundstein/WinMemoryCleaner/issues/109)).
+- **Omitir la app en uso.** Las optimizaciones automáticas no tocan la app en primer plano, así no se traba ([upstream #131](https://github.com/IgorMundstein/WinMemoryCleaner/issues/131)).
+- **Optimización automática más inteligente.** Se omite mientras hay una app a pantalla completa. La lista standby solo se vacía por encima del tamaño que elijas.
+- **Windows 11.** Detección de la compilación, modo de eficiencia EcoQoS en prioridad baja, estadísticas de memoria comprimida y de las listas standby y modificada.
+- **Tema claro.** Contraste WCAG AA. Sistema, oscuro o claro, sin reiniciar.
+- **Ejecución sin ventana.** `/Optimize[:áreas]` y `/Silent`.
+- **Registros legibles por máquina.** Las entradas del Visor de eventos son una línea de JSON con Event IDs estables, iguales en todos los idiomas.
+- **Mejor interfaz.** Descripción emergente por área de memoria (traducida), último resultado en el botón Optimizar, excluir apps eligiendo su `.exe`, la ventana se abre donde la dejaste y texto más nítido en la bandeja con alta densidad de píxeles.
+- **Idiomas.** Se agregaron tamil y serbio en cirílico y latino por separado, y se actualizó el coreano. 32 en total.
+
+### Ingeniería
+
+- Proyecto de tests unitarios con NUnit 3; los tests de integración solo se ejecutan a pedido. Las capturas de pantalla se generan con un test.
+- Refactorizaciones: configuración detrás de `ISettingsStore`, optimizaciones como lista ordenada de pasos, análisis de la línea de comandos y tarea de inicio fuera de `App`.
+- CI reforzada: acciones fijadas por versión y permisos mínimos. Analizadores .NET con soporte. Compilación por línea de comandos sin derechos de administrador.
+- Cada versión publica `.sha256` y `checksums.txt`. Este repositorio también es un bucket de Scoop.
+- Se quitaron los avisos de donación.
+
+## Instalación
+
+| Método | Cómo |
+| :--- | :--- |
+| Directo | [WinMemoryCleaner-Reloaded.exe](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/latest/download/WinMemoryCleaner-Reloaded.exe). Portable. Ejecútalo como administrador. |
+| Scoop | `scoop bucket add reloaded https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded` y luego `scoop install reloaded/winmemorycleaner-reloaded` |
+| WinGet | Aún no publicado. ID previsto: `AdolfotULS.WinMemoryCleaner-Reloaded`. |
+
+Las compilaciones **no tienen firma de código**, así que SmartScreen puede advertir la primera vez. Compara el hash con el archivo `.sha256` de la versión:
+
+```powershell
+(Get-FileHash .\WinMemoryCleaner-Reloaded.exe -Algorithm SHA256).Hash
+```
+
+Si instalas con Scoop, desactiva **Actualización automática** en la app para que Scoop gestione las actualizaciones. Los paquetes `winmemorycleaner` de Chocolatey, Scoop y WinGet instalan la app original, no Reloaded.
+
+## Qué limpia
+
+| Área de memoria | Qué hace | Windows | Server |
+| :--- | :--- | :---: | :---: |
+| **Combined Page List** | Vacía las páginas combinadas por la función de combinación de páginas. | 8+ | 2012+ |
+| **Modified File Cache** | Escribe en disco los datos pendientes de la caché de archivos en todas las unidades fijas. | XP+ | 2003+ |
+| **Modified Page List** | Escribe en disco las páginas sin guardar y las pasa a standby. | Vista+ | 2008+ |
+| **Registry Cache** | Vacía las secciones del registro guardadas en memoria. | 8.1+ | 2012+ |
+| **Standby List** | Borra los datos en caché de programas cerrados. Es lo que más RAM libera. | Vista+ | 2008+ |
+| **Standby List (low priority)** | Borra solo las páginas en caché menos importantes. | Vista+ | 2008+ |
+| **System File Cache** | Recorta la caché que Windows usa para los archivos del sistema. | XP+ | 2003+ |
+| **Working Set** | Hace que los procesos en ejecución liberen la memoria que no usan. | XP+ | 2003+ |
+
+Para comprobarlo: abre `resmon.exe` > **Memoria**, marca solo **Standby List** y pulsa **Optimizar**. Standby baja y Libre sube en la misma cantidad.
+
+También incluye: atajo global (`CTRL+ALT+M`), icono de bandeja con colores según el uso, modo compacto, lista de procesos excluidos, inicio con Windows, siempre visible y modo de prioridad baja. La configuración se guarda en `HKEY_LOCAL_MACHINE\Software\WinMemoryCleaner`.
+
+## Línea de comandos
+
+Ejecuta como administrador.
+
+| Comando | Efecto |
+| :--- | :--- |
+| `/Optimize:StandbyList,WorkingSet /Silent` | Optimiza las áreas indicadas sin abrir la ventana. |
+| `/StandbyList /WorkingSet ...` | Igual, un modificador por área: `/CombinedPageList`, `/ModifiedFileCache`, `/ModifiedPageList`, `/RegistryCache`, `/StandbyList` o `/StandbyListLowPriority`, `/SystemFileCache`, `/WorkingSet`. |
+| `/Install`, `/Uninstall` | Instala o quita el servicio de Windows. El `.exe` debe estar en una carpeta solo para administradores, como `C:\Program Files\WinMemoryCleaner-Reloaded`. |
+| `/Reset` | Cierra ventanas bloqueadas, restablece la configuración salvo el idioma y desactiva la actualización automática. |
+
+<details>
+<summary><b>Solución de problemas y registros</b></summary>
+
+**El antivirus o SmartScreen bloquea la app.** Necesita derechos de administrador, crea una tarea de inicio y las compilaciones no están firmadas. Compílala tú mismo, agrega una exclusión en [Seguridad de Windows](https://support.microsoft.com/windows/add-an-exclusion-to-windows-security-811816c0-4dfd-af4a-47e4-c301afe13b26) o informa un falso positivo a [Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission).
+
+**La app se cierra o no abre.** Ejecuta `WinMemoryCleaner-Reloaded.exe /Reset` como administrador.
+
+**Registros.** Visor de eventos (`eventvwr`) > **Registros de Windows > Aplicación**, origen **Windows Memory Cleaner**. Una línea de JSON por evento.
+
+| Event ID | Significado |
+| :--- | :--- |
+| 1000 | Información |
+| 1101 | Optimización de memoria completada |
+| 1102 | Falló una o más áreas de memoria |
+| 2000 | Advertencia |
+| 3000 | Error |
+
+Herramientas complementarias: [RAMMap](https://learn.microsoft.com/es-es/sysinternals/downloads/rammap), [Process Explorer](https://learn.microsoft.com/es-es/sysinternals/downloads/process-explorer).
+
+</details>
+
+<a name="compilar-desde-el-código"></a>
+<details>
+<summary><b>Compilar desde el código</b></summary>
+
+WPF sobre .NET Framework 4.0, MVVM, sin dependencias de terceros en tiempo de ejecución. Requiere Visual Studio o Build Tools con los paquetes de destino de .NET Framework 4.x.
+
+```cmd
+nuget restore src\WinMemoryCleaner.sln
+msbuild src\WinMemoryCleaner.sln /p:Configuration=Release
+```
+
+Desde la línea de comandos no hacen falta derechos de administrador. La primera compilación dentro de Visual Studio sí los necesita, por los ensamblados de referencia del diseñador XAML.
+
+Tests unitarios (la categoría `Integration` modifica el equipo, así que solo se ejecuta si se pide por nombre):
+
+```cmd
+src\packages\NUnit.ConsoleRunner.3.22.0\tools\nunit3-console.exe src\Test\bin\Release\WinMemoryCleaner.Tests.dll --where "cat != Integration"
+```
+
+Regenera las capturas de `docs/assets/images` con `--where "cat == Screenshots"`.
+
+</details>
+
+<details>
+<summary><b>Traducciones</b></summary>
+
+Los archivos están en [`src/Resources/Localization`](/src/Resources/Localization). Parte de [English.json](/src/Resources/Localization/English.json) y escribe los textos en minúsculas; la app pone las mayúsculas.
+
+Para probar sin recompilar: guarda el archivo como `{nombre-de-locale}.json` (UTF-8, nombre según [ss64.com/locale.html](https://ss64.com/locale.html)) junto al `.exe` y abre la app. Para incluirlo, agrégalo a `Resources\Localization` como `Embedded Resource`.
+
+</details>
+
+## Preguntas frecuentes
+
+**¿Es un "acelerador de RAM" engañoso?** No. Cada acción es una llamada documentada a la API de Windows, el código es abierto y el Monitor de recursos muestra el resultado. Ayuda sobre todo en equipos de 8–16 GB o antes de abrir algo que consume mucha memoria.
+
+**¿Por qué necesita derechos de administrador?** Windows solo permite estas operaciones de memoria desde un proceso elevado.
+
+**¿Es la app oficial?** No. La original es [IgorMundstein/WinMemoryCleaner](https://github.com/IgorMundstein/WinMemoryCleaner). Reloaded es una continuación independiente con sus propias versiones.
+
+## Créditos
+
+- **Igor Mundstein**: autor original de [WinMemoryCleaner](https://github.com/IgorMundstein/WinMemoryCleaner). El diseño y las funciones principales vienen del proyecto original.
+- **Traductores** del proyecto original: ver la lista en el [README en inglés](README.md#credits).
+
+## Licencia
+
+[GPL-3.0](/LICENSE), igual que el proyecto original. El copyright del código original pertenece a su autor.

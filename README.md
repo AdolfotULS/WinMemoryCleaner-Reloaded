@@ -1,5 +1,7 @@
 # WinMemoryCleaner-Reloaded
 
+**English** · [Español](README.es.md)
+
 [![Release](https://img.shields.io/github/v/release/AdolfotULS/WinMemoryCleaner-Reloaded?style=for-the-badge&color=2ea44f)](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/AdolfotULS/WinMemoryCleaner-Reloaded/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/actions/workflows/ci.yml) [![Windows](https://img.shields.io/badge/WINDOWS-XP%20%E2%80%93%2011-blue?style=for-the-badge)](#what-it-cleans) [![License](https://img.shields.io/github/license/AdolfotULS/WinMemoryCleaner-Reloaded?style=for-the-badge)](/LICENSE)
 
 **A maintained, hardened continuation of Windows Memory Cleaner.** Frees RAM with documented Windows API calls. Single portable `.exe`, no installer, no dependencies.
