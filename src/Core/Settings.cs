@@ -407,10 +407,7 @@ namespace WinMemoryCleaner
         {
             try
             {
-                // Process Exclusion List
-                var processExclusionList = ProcessExclusionList; // Snapshot
-
-                Registry.LocalMachine.DeleteSubKey(Constants.App.Registry.Key.ProcessExclusionList, false);
+                var processExclusionList = ProcessExclusionList.Select(NormalizeProcessName).Where(process => !string.IsNullOrEmpty(process)).ToList();
 
                 if (processExclusionList.Any())
                 {
@@ -418,11 +415,16 @@ namespace WinMemoryCleaner
                     {
                         if (key != null)
                         {
+                            foreach (var name in key.GetValueNames().Where(name => !processExclusionList.Contains(NormalizeProcessName(name), StringComparer.OrdinalIgnoreCase)))
+                                key.DeleteValue(name, false);
+
                             foreach (var process in processExclusionList)
-                                key.SetValue(NormalizeProcessName(process), string.Empty, RegistryValueKind.String);
+                                key.SetValue(process, string.Empty, RegistryValueKind.String);
                         }
                     }
                 }
+                else
+                    Registry.LocalMachine.DeleteSubKey(Constants.App.Registry.Key.ProcessExclusionList, false);
 
                 // Settings
                 using (var key = Registry.LocalMachine.CreateSubKey(Constants.App.Registry.Key.Settings))
@@ -437,7 +439,7 @@ namespace WinMemoryCleaner
                         key.SetValue(Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => CompactMode), CompactMode ? 1 : 0);
                         key.SetValue(Helper.NameOf(() => CreateStartMenuShortcut), CreateStartMenuShortcut ? 1 : 0);
-                        key.SetValue(Helper.NameOf(() => FontSize), FontSize);
+                        key.SetValue(Helper.NameOf(() => FontSize), FontSize.ToString(CultureInfo.InvariantCulture));
                         key.SetValue(Helper.NameOf(() => Language), Language);
                         key.SetValue(Helper.NameOf(() => MemoryAreas), (int)MemoryAreas);
                         key.SetValue(Helper.NameOf(() => OptimizationKey), (int)OptimizationKey);
