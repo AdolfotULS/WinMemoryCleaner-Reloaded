@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -29,8 +30,8 @@ namespace WinMemoryCleaner
         // Hotkeys are bound to a message-only window owned by the UI thread. RegisterHotKey must be called on the
         // thread that owns the window, so every (un)registration is marshalled to that thread through its dispatcher.
         // This keeps WM_HOTKEY delivery working when Register is called from a background thread (e.g. after hibernation).
-        private readonly Dispatcher _dispatcher;
-        private HotkeyWindow _window;
+        private readonly Dispatcher? _dispatcher;
+        private HotkeyWindow? _window;
         private bool _disposed;
 
         #endregion
@@ -174,7 +175,7 @@ namespace WinMemoryCleaner
         /// <value>
         /// The keys.
         /// </value>
-        public List<Key> Keys { get; private set; }
+        public List<Key>? Keys { get; private set; }
 
         /// <summary>
         /// Gets the modifiers.
@@ -182,7 +183,7 @@ namespace WinMemoryCleaner
         /// <value>
         /// The modifiers.
         /// </value>
-        public Dictionary<ModifierKeys, string> Modifiers { get; private set; }
+        public Dictionary<ModifierKeys, string>? Modifiers { get; private set; }
 
         #endregion
 
@@ -208,7 +209,7 @@ namespace WinMemoryCleaner
         private void OnHotkeyMessage(IntPtr lParam)
         {
             Action action;
-            Hotkey hotKey = null;
+            Hotkey? hotKey = null;
 
             try
             {

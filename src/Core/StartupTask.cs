@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -161,7 +162,7 @@ namespace WinMemoryCleaner
         /// <returns><c>true</c> if the task was created; otherwise, <c>false</c>.</returns>
         private static bool CreateFromXml(string userId, string userName)
         {
-            string tempXmlFile = null;
+            string? tempXmlFile = null;
 
             try
             {

@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.Linq;
 
 namespace WinMemoryCleaner
@@ -16,7 +17,7 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Gets the arguments with "-" replaced by "/" and trimmed, or <c>null</c> when there are none.
         /// </summary>
-        public string[] Arguments { get; private set; }
+        public string[]? Arguments { get; private set; }
 
         /// <summary>
         /// Gets a value indicating whether an /Optimize value has an invalid memory area.
@@ -54,7 +55,7 @@ namespace WinMemoryCleaner
         /// <param name="args">The arguments.</param>
         /// <param name="version">The app version, passed as an argument by the updater.</param>
         /// <returns>The parsed command line.</returns>
-        public static CommandLine Parse(string[] args, Version version)
+        public static CommandLine Parse(string[]? args, Version? version)
         {
             var commandLine = new CommandLine();
 
