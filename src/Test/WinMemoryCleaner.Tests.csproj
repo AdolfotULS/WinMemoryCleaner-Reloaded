@@ -38,6 +38,7 @@
     <Compile Include="IntegrationTests.cs" />
     <Compile Include="Mocker.cs" />
     <Compile Include="ModelTests.cs" />
+    <Compile Include="PresetTests.cs" />
     <Compile Include="ProcessStartMonitorTests.cs" />
     <Compile Include="ScreenshotTests.cs" />
     <Compile Include="ServiceTests.cs" />
