@@ -110,6 +110,16 @@ namespace WinMemoryCleaner
         public static bool UseHotkey { get; set; }
 
         /// <summary>
+        /// Gets or sets the left position of the main window when it was last hidden or closed. <see cref="double.NaN"/> opens it centered.
+        /// </summary>
+        public static double WindowLeft { get; set; }
+
+        /// <summary>
+        /// Gets or sets the top position of the main window when it was last hidden or closed. <see cref="double.NaN"/> opens it centered.
+        /// </summary>
+        public static double WindowTop { get; set; }
+
+        /// <summary>
         /// Gets or sets where the settings are stored. Defaults to the HKEY_LOCAL_MACHINE registry.
         /// </summary>
         internal static ISettingsStore Store
@@ -294,6 +304,8 @@ namespace WinMemoryCleaner
             TrayIconWarningColor = Brushes.DarkGoldenrod;
             TrayIconWarningLevel = 80;
             UseHotkey = false;
+            WindowLeft = double.NaN;
+            WindowTop = double.NaN;
 
             // User values
             try
@@ -367,6 +379,8 @@ namespace WinMemoryCleaner
                         TrayIconWarningColor = ReadBrush(key, Helper.NameOf(() => TrayIconWarningColor), TrayIconWarningColor);
                         TrayIconWarningLevel = ReadByte(key, Helper.NameOf(() => TrayIconWarningLevel), TrayIconWarningLevel);
                         UseHotkey = ReadBool(key, Helper.NameOf(() => UseHotkey), UseHotkey);
+                        WindowLeft = ReadDouble(key, Helper.NameOf(() => WindowLeft), WindowLeft);
+                        WindowTop = ReadDouble(key, Helper.NameOf(() => WindowTop), WindowTop);
                     }
                     else
                     {
@@ -478,6 +492,8 @@ namespace WinMemoryCleaner
                         key.SetValue(Helper.NameOf(() => TrayIconWarningColor), TrayIconWarningColor.GetHex(true));
                         key.SetValue(Helper.NameOf(() => TrayIconWarningLevel), TrayIconWarningLevel);
                         key.SetValue(Helper.NameOf(() => UseHotkey), UseHotkey ? 1 : 0);
+                        key.SetValue(Helper.NameOf(() => WindowLeft), WindowLeft.ToString(CultureInfo.InvariantCulture));
+                        key.SetValue(Helper.NameOf(() => WindowTop), WindowTop.ToString(CultureInfo.InvariantCulture));
                     }
                 }
             }

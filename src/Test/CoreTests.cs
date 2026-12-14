@@ -1214,6 +1214,19 @@ namespace WinMemoryCleaner.Test
         [TestFixture]
         public class StartupTaskTests
         {
+            [TestCase(@"C:\Program Files\WinMemoryCleaner-Reloaded\WinMemoryCleaner-Reloaded.exe", true)]
+            [TestCase(@"D:\Tools\app.EXE", true)]
+            [TestCase(@"C:\Users\me\AppData\Local\Temp\WinMemoryCleaner.exe.3.0.8.0.new", false)]
+            [TestCase(@"C:\Users\me\AppData\Local\Temp\sub\WinMemoryCleaner-Reloaded.exe", false)]
+            [TestCase(@"C:\Users\me\AppData\Local\TempTools\WinMemoryCleaner-Reloaded.exe", true)]
+            [TestCase(@"C:\Tools\app.exe.download", false)]
+            [TestCase("", false)]
+            [TestCase(null, false)]
+            public void IsValidTaskPath_OnlyAcceptsExeOutsideTemp(string path, bool expected)
+            {
+                Assert.AreEqual(expected, StartupTask.IsValidTaskPath(path, @"C:\Users\me\AppData\Local\Temp\"));
+            }
+
             [Test]
             public void CreateTaskXml_EscapesValuesAndIsValidXml()
             {
@@ -1713,6 +1726,39 @@ namespace WinMemoryCleaner.Test
             {
                 Settings.Store = _previousStore;
                 Settings.Load();
+            }
+
+            [Test]
+            public void WindowPosition_DefaultsToCenteredAndRoundTrips()
+            {
+                Settings.Reset(true);
+
+                Assert.IsTrue(double.IsNaN(Settings.WindowLeft));
+                Assert.IsTrue(double.IsNaN(Settings.WindowTop));
+
+                Settings.WindowLeft = -1250.5;
+                Settings.WindowTop = 300;
+                Settings.Save();
+
+                Settings.WindowLeft = 0;
+                Settings.WindowTop = 0;
+                Settings.Load();
+
+                Assert.AreEqual(-1250.5, Settings.WindowLeft);
+                Assert.AreEqual(300, Settings.WindowTop);
+            }
+
+            [TestCase(100, 100, true)]
+            [TestCase(-1800, 200, true)]
+            [TestCase(5000, 100, false)]
+            [TestCase(100, -500, false)]
+            [TestCase(double.NaN, 100, false)]
+            [TestCase(100, double.PositiveInfinity, false)]
+            public void IsPositionOnScreen_OnlyAcceptsVisiblePositions(double left, double top, bool expected)
+            {
+                var screen = new System.Windows.Rect(-1920, 0, 3840, 1080);
+
+                Assert.AreEqual(expected, MainWindow.IsPositionOnScreen(left, top, screen));
             }
 
             [Test]

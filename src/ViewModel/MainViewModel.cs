@@ -29,6 +29,7 @@ namespace WinMemoryCleaner
         private bool _isReiniziliating;
         private DateTimeOffset _lastAutoOptimizationByInterval = DateTimeOffset.Now;
         private DateTimeOffset _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+        private string _lastOptimization;
         private readonly object _lockObject = new object();
         private byte _optimizationProgressPercentage;
         private string _optimizationProgressStep = Localizer.String.Optimize;
@@ -475,6 +476,25 @@ namespace WinMemoryCleaner
 
                 _isOptimizationKeyValid = value;
                 RaisePropertyChanged();
+            }
+        }
+
+        /// <summary>
+        /// Gets the result of the last optimization (time, reason and memory released), shown as the Optimize button tooltip.
+        /// </summary>
+        /// <value>
+        /// The last optimization result; <c>null</c> before the first optimization.
+        /// </value>
+        public string LastOptimization
+        {
+            get { return _lastOptimization; }
+            private set
+            {
+                if (_lastOptimization == value)
+                    return;
+
+                _lastOptimization = value;
+                RaisePropertyChanged(() => LastOptimization);
             }
         }
 
@@ -2067,18 +2087,18 @@ namespace WinMemoryCleaner
                     Computer.Memory = _computerService.Memory;
                     RaisePropertyChanged(() => Computer);
 
+                    var physicalReleased = (Computer.Memory.Physical.Free.Bytes > tempPhysicalAvailable ? Computer.Memory.Physical.Free.Bytes - tempPhysicalAvailable : tempPhysicalAvailable - Computer.Memory.Physical.Free.Bytes).ToMemoryUnit();
+                    var virtualReleased = (Computer.Memory.Virtual.Free.Bytes > tempVirtualAvailable ? Computer.Memory.Virtual.Free.Bytes - tempVirtualAvailable : tempVirtualAvailable - Computer.Memory.Virtual.Free.Bytes).ToMemoryUnit();
+
+                    var details = Settings.ShowVirtualMemory
+                        ? string.Format(Localizer.Culture, "{1}: {2}{0}{3}: {4:0.#} {5}{0}{6}: {7:0.#} {8}", Environment.NewLine, Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value, Localizer.String.VirtualMemory, virtualReleased.Key, virtualReleased.Value)
+                        : string.Format(Localizer.Culture, "{1}: {2}{0}{3}: {4:0.#} {5}", Environment.NewLine, Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value);
+
+                    LastOptimization = string.Format(Localizer.Culture, "{1} ({2:t}){0}{3}", Environment.NewLine, Localizer.String.MemoryOptimized, DateTime.Now, details);
+
                     // Notification
                     if (Settings.ShowOptimizationNotifications)
-                    {
-                        var physicalReleased = (Computer.Memory.Physical.Free.Bytes > tempPhysicalAvailable ? Computer.Memory.Physical.Free.Bytes - tempPhysicalAvailable : tempPhysicalAvailable - Computer.Memory.Physical.Free.Bytes).ToMemoryUnit();
-                        var virtualReleased = (Computer.Memory.Virtual.Free.Bytes > tempVirtualAvailable ? Computer.Memory.Virtual.Free.Bytes - tempVirtualAvailable : tempVirtualAvailable - Computer.Memory.Virtual.Free.Bytes).ToMemoryUnit();
-
-                        var message = Settings.ShowVirtualMemory
-                            ? string.Format(Localizer.Culture, "{1}{0}{0}{2}: {3}{0}{4}: {5:0.#} {6}{0}{7}: {8:0.#} {9}", Environment.NewLine, Localizer.String.MemoryOptimized.ToUpper(Localizer.Culture), Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value, Localizer.String.VirtualMemory, virtualReleased.Key, virtualReleased.Value)
-                            : string.Format(Localizer.Culture, "{1}{0}{0}{2}: {3}{0}{4}: {5:0.#} {6}", Environment.NewLine, Localizer.String.MemoryOptimized.ToUpper(Localizer.Culture), Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value);
-
-                        Notify(message);
-                    }
+                        Notify(string.Format(Localizer.Culture, "{1}{0}{0}{2}", Environment.NewLine, Localizer.String.MemoryOptimized.ToUpper(Localizer.Culture), details));
                 }
                 finally
                 {
