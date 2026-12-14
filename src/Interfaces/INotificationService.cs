@@ -8,6 +8,11 @@ namespace WinMemoryCleaner
     public interface INotificationService : IDisposable
     {
         /// <summary>
+        /// Occurs when the user asks to optimize from the notification area menu.
+        /// </summary>
+        event EventHandler OptimizeRequested;
+
+        /// <summary>
         /// Initializes
         /// </summary>
         void Initialize();

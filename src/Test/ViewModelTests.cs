@@ -101,6 +101,54 @@ namespace WinMemoryCleaner.Test
             #region Constructor Tests
 
             [Test]
+            public void OptimizeRequested_IsSubscribedUntilDispose()
+            {
+                var notificationService = new SubscriptionCountingNotificationService();
+                var viewModel = new MainViewModel(_computerService, _hotkeyService, notificationService);
+
+                Assert.AreEqual(1, notificationService.OptimizeRequestedSubscribers);
+
+                viewModel.Dispose();
+
+                Assert.AreEqual(0, notificationService.OptimizeRequestedSubscribers);
+            }
+
+            private sealed class SubscriptionCountingNotificationService : INotificationService
+            {
+                public int OptimizeRequestedSubscribers { get; private set; }
+
+                public event EventHandler OptimizeRequested
+                {
+                    add { OptimizeRequestedSubscribers++; }
+                    remove { OptimizeRequestedSubscribers--; }
+                }
+
+                public void Dispose()
+                {
+                }
+
+                public void Initialize()
+                {
+                }
+
+                public void Loading(bool running)
+                {
+                }
+
+                public void Notify(string message, string title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None)
+                {
+                }
+
+                public void RefreshTheme()
+                {
+                }
+
+                public void Update(Memory memory, bool isOptimizing = false)
+                {
+                }
+            }
+
+            [Test]
             public void ThemeModes_KeepsTheSameListSoTheSelectionSurvivesALanguageChange()
             {
                 var themeModes = _viewModel.ThemeModes;

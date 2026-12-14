@@ -65,6 +65,9 @@ namespace WinMemoryCleaner
             RemoveProcessFromExclusionListCommand = new RelayCommand<string>(RemoveProcessFromExclusionList);
             ResetSettingsToDefaultConfigurationCommand = new RelayCommand(ResetSettingsToDefaultConfiguration);
 
+            if (notificationService != null)
+                notificationService.OptimizeRequested += OnOptimizeRequested;
+
             // Properties
             ApplyFontSize(Settings.FontSize);
             MemoryUsageThresholds = Enumerable.Range(1, 99).Select(number => (byte)number).ToList();
@@ -1632,6 +1635,9 @@ namespace WinMemoryCleaner
         {
             if (disposing)
             {
+                if (NotificationService != null)
+                    NotificationService.OptimizeRequested -= OnOptimizeRequested;
+
                 if (_cancellationTokenSource != null)
                 {
                     try
@@ -1742,6 +1748,17 @@ namespace WinMemoryCleaner
         #endregion
 
         #region Methods
+
+        /// <summary>
+        /// Optimizes when the user asks for it from the notification area menu.
+        /// </summary>
+        /// <param name="sender">The sender.</param>
+        /// <param name="e">The <see cref="EventArgs" /> instance containing the event data.</param>
+        private void OnOptimizeRequested(object sender, EventArgs e)
+        {
+            if (OptimizeCommand.CanExecute(null))
+                OptimizeCommand.Execute(null);
+        }
 
         /// <summary>
         /// Applies the font size to the application resources.

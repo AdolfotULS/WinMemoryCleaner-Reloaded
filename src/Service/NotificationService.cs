@@ -17,6 +17,11 @@ namespace WinMemoryCleaner
     /// </summary>
     public class NotificationService : INotificationService
     {
+        /// <summary>
+        /// Occurs when the user asks to optimize from the notification area menu.
+        /// </summary>
+        public event EventHandler OptimizeRequested;
+
         #region Fields
 
         // Approximate taskbar colors (Windows 10/11), used to keep the transparent tray icon text readable
@@ -110,10 +115,10 @@ namespace WinMemoryCleaner
             // Optimize
             _notifyIcon.ContextMenuStrip.Items.Add(Localizer.String.Optimize, null, (sender, args) =>
             {
-                var mainViewModel = DependencyInjection.Container.Resolve<MainViewModel>();
+                var optimizeRequested = OptimizeRequested;
 
-                if (mainViewModel.OptimizeCommand.CanExecute(null))
-                    mainViewModel.OptimizeCommand.Execute(null);
+                if (optimizeRequested != null)
+                    optimizeRequested(this, EventArgs.Empty);
             });
 
             _notifyIcon.ContextMenuStrip.Items.Add(new ToolStripSeparator());
