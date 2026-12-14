@@ -108,30 +108,30 @@ Cada fase va en commits pequeños, uno por tema, en la rama `audit/mejoras`. Tra
 
 ## Estado de los hallazgos
 
-Rama `audit/mejoras`. Tras cada grupo: MSBuild (`IsCI=true`) sin warnings y `nunit-console /exclude:Integration`. Final: **371 tests, 0 fallos** (antes 320). Sin comentarios en línea nuevos; solo documentación XML donde el build la exige.
+Rama `audit/mejoras` (PR #1 del fork). Tras cada grupo: MSBuild sin warnings (`TreatWarningsAsErrors`) y la suite unitaria con `Integration` excluida. Final: **412 tests, 0 fallos** (antes 320), con NUnit 3.14. Sin comentarios en línea nuevos; solo documentación XML.
 
 | ID | Estado | Detalle |
 |---|---|---|
-| H-01 | **pendiente** | Cambia el comportamiento de `/Install` (rechazar o mover el exe). Necesita decisión explícita. |
+| H-01 | **corregido** | `/Install` comprueba propietario y ACL del exe y de su carpeta (`WinServiceInstaller.EnsureSecureLocation`) y se niega si un no-administrador puede cambiarlos + tests sobre ACL en memoria y sobre `%TEMP%`. |
 | H-02 | **corregido** | Fixtures `Integration` con `[Explicit]`. `TestCleanup` captura y restaura las claves HKLM en lugar de resetearlas. |
-| H-03 | **corregido** | `INotificationService` registrado como singleton. Test del modo singleton/transitorio del contenedor. |
+| H-03 | **corregido** | `INotificationService` registrado como singleton + test del contenedor. |
 | H-04 | **corregido** | `processName` capturado antes del `try`. Sin test: requiere `EmptyWorkingSet` real sobre procesos. |
 | H-05 | **corregido** | El nivel se comprueba antes de escribir en consola (`Logger.IsEnabled`) + tests. |
-| H-06 | **parcial** | Eliminado el comentario que daba por buena la comprobación de strong-name. La firma Authenticode requiere un certificado: pendiente del dueño. |
-| H-07 | **corregido** | Descarga en una carpeta aleatoria de `%ProgramData%` con ACL protegida (Administrators y SYSTEM) + test de la ACL. |
+| H-06 | **parcial (bloqueado)** | Quitado el comentario que daba la strong-name por prueba de origen. La firma Authenticode necesita un certificado (SignPath Foundation o Azure Trusted Signing); sin él no hay nada que verificar en código. |
+| H-07 | **corregido** | Descarga en carpeta aleatoria de `%ProgramData%` con ACL protegida + test de la ACL. |
 | H-08 | **corregido** | `schtasks.exe` y `cmd.exe` por ruta absoluta (`Helper.GetSystemExecutablePath`) + tests. |
-| H-09 | **pendiente** | Cambia el flujo de build y CI. Necesita decisión explícita. |
-| H-10 | **corregido (parcial en Migrator)** | Tests de `OptimizationPolicy`, `Updater.ParseSha256` (extraído) y `App.TryParseMemoryAreas`. La migración de registro solo se prueba en su lista de nombres permitidos: el resto escribe en HKCU/HKLM y depende de H-12. |
-| H-11 | **pendiente** | Refactor grande. Sin una red de tests de UI, el riesgo de regresión es alto para esta iteración. |
-| H-12 | **pendiente** | Igual que H-11: requiere introducir `ISettingsStore` en toda la app. |
+| H-09 | **corregido** | La copia de ensamblados a Program Files y la comprobación de admin solo se hacen en el primer build dentro de Visual Studio. `msbuild` desde consola compila sin admin y sin `IsCI` (verificado en local sin elevar). |
+| H-10 | **corregido** | Tests de `OptimizationPolicy`, `Updater.ParseSha256`, `CommandLine`, `StartupTask.CreateTaskXml`, `ComputerService.GetOptimizationSteps`, `Settings` (con store en memoria) y `Migrator` (migración completa y conversión 2.8). |
+| H-11 | **corregido** | `ComputerService.Optimize` usa una lista ordenada de `OptimizationStep` en lugar de 7 bloques copiados. `App` delega la tarea de inicio en `StartupTask` y el parseo de argumentos en `CommandLine`. `MainViewModel` mantiene su tamaño: dividirlo exige tests de UI que no existen. |
+| H-12 | **corregido** | `Settings` y `Migrator` leen y escriben a través de `ISettingsStore` (`RegistrySettingsStore` por defecto; en memoria en tests). `NotificationService` ya no resuelve `MainViewModel` del contenedor: lanza `OptimizeRequested`. Los `Resolve` restantes están en la raíz de composición (`App`, `ViewModelLocator`, `WinService`). |
 | H-13 | **corregido** | El constructor y el reset aplican el recurso de fuente sin guardar el registro. |
 | H-14 | **corregido** | XML temporal borrado en `finally`. |
 | H-15 | **corregido** | `ExceptionObject` se lee con `as` y fallback a texto. |
-| H-16 | **pendiente** | Decidir si se avisa al usuario de excepciones de UI. |
-| H-17 | **corregido** | `FontSize` se guarda con cultura invariante. Sin test: requiere escribir en HKLM elevado. |
-| H-18 | **corregido** | La lista de exclusión se actualiza en el sitio, sin borrar la clave. Sin test por el mismo motivo. |
-| H-19 | **corregido** | La migración copia solo los nombres de ajustes conocidos (`Migrator.GetSettingNames`) + tests. |
+| H-16 | **corregido** | La primera excepción de UI muestra una notificación en la bandeja; las siguientes solo se registran. La app sigue abierta como antes. |
+| H-17 | **corregido** | `FontSize` se guarda con cultura invariante + test con cultura `es-ES` sobre el store en memoria. |
+| H-18 | **corregido** | La lista de exclusión se actualiza en el sitio + tests (sin borrar la clave; borrada solo si queda vacía). |
+| H-19 | **corregido** | La migración copia solo los nombres de ajustes conocidos + tests. |
 | H-20 | **corregido** | Los errores de flush se acumulan por volumen y se informan al final. |
 | H-21 | **corregido** | `ShellLink` liberado con `Marshal.ReleaseComObject`. |
-| H-22 | **pendiente** | Cambia la infraestructura de tests y CI. Necesita decisión explícita. |
-| H-23 | **corregido** | Atributo `CLSCompliant` eliminado; el build queda sin warnings. |
+| H-22 | **corregido** | NUnit 2.6.4 → 3.14 (sigue soportando .NET 4.0) y `nunit3-console` 3.22 en CI y en el release. FxCopAnalyzers 3.3.2 → `Microsoft.CodeAnalysis.NetAnalyzers` 9.0.0, con 0 warnings. |
+| H-23 | **corregido** | Atributo `CLSCompliant` eliminado. |
