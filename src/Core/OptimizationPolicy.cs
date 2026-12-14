@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 
 namespace WinMemoryCleaner
 {
@@ -25,7 +26,7 @@ namespace WinMemoryCleaner
         /// <param name="lastByInterval">The last automatic optimization by interval.</param>
         /// <param name="lastByMemoryUsage">The last automatic optimization by memory usage.</param>
         /// <returns>The reason (<see cref="Enums.Memory.Optimization.Reason.Schedule" /> or <see cref="Enums.Memory.Optimization.Reason.LowMemory" />), or <c>null</c> when nothing is due.</returns>
-        public static Enums.Memory.Optimization.Reason? GetDueReason(Memory memory, DateTimeOffset lastByInterval, DateTimeOffset lastByMemoryUsage)
+        public static Enums.Memory.Optimization.Reason? GetDueReason(Memory? memory, DateTimeOffset lastByInterval, DateTimeOffset lastByMemoryUsage)
         {
             Enums.Memory.Optimization.Reason? reason = null;
             var now = DateTimeOffset.Now;
@@ -63,7 +64,7 @@ namespace WinMemoryCleaner
         /// <param name="areas">The selected memory areas.</param>
         /// <param name="memory">The current memory info.</param>
         /// <returns>The memory areas to optimize.</returns>
-        public static Enums.Memory.Areas GetMemoryAreas(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas areas, Memory memory)
+        public static Enums.Memory.Areas GetMemoryAreas(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas areas, Memory? memory)
         {
             const Enums.Memory.Areas standbyListAreas = Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.StandbyListLowPriority;
 
@@ -127,7 +128,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="reason">The optimization reason.</param>
         /// <returns>The process name; <c>null</c> when nothing is excluded.</returns>
-        public static string GetExcludedForegroundProcess(Enums.Memory.Optimization.Reason reason)
+        public static string? GetExcludedForegroundProcess(Enums.Memory.Optimization.Reason reason)
         {
             if (!Settings.ExcludeForegroundApp || reason == Enums.Memory.Optimization.Reason.Manual)
                 return null;
@@ -140,7 +141,7 @@ namespace WinMemoryCleaner
         /// In the service (session 0) there is no foreground window, so this returns <c>null</c>.
         /// </summary>
         /// <returns>The process name; otherwise, <c>null</c>.</returns>
-        public static string GetForegroundProcessName()
+        public static string? GetForegroundProcessName()
         {
             try
             {
@@ -172,7 +173,7 @@ namespace WinMemoryCleaner
             }
         }
 
-        private static string GetPublishedForegroundProcessName()
+        private static string? GetPublishedForegroundProcessName()
         {
             try
             {

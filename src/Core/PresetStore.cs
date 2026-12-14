@@ -205,7 +205,7 @@ namespace WinMemoryCleaner
 
                 var displayName = OptimizationPreset.GetBuiltInDisplayName(preset.Name);
 
-                if (!string.IsNullOrWhiteSpace(displayName))
+                if (displayName != null && !string.IsNullOrWhiteSpace(displayName))
                     yield return displayName.Trim();
             }
 
@@ -324,7 +324,7 @@ namespace WinMemoryCleaner
             }
         }
 
-        private static string[] ToArray(IEnumerable<string> processes)
+        private static string[] ToArray(IEnumerable<string>? processes)
         {
             return processes == null ? new string[0] : processes.ToArray();
         }

@@ -1,3 +1,4 @@
+#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -96,8 +97,8 @@ namespace WinMemoryCleaner
             int standbyListThreshold,
             bool excludeForegroundApp,
             bool skipAutoOptimizationOnFullScreen,
-            IEnumerable<string> processExclusionList,
-            IEnumerable<string> processStartList)
+            IEnumerable<string>? processExclusionList,
+            IEnumerable<string>? processStartList)
         {
             if (name == null)
                 throw new ArgumentNullException("name");
@@ -135,7 +136,7 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Gets the description of a built-in preset (localized); <c>null</c> for a user preset.
         /// </summary>
-        public string Description
+        public string? Description
         {
             get
             {
@@ -182,12 +183,12 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Gets the excluded processes (normalized and sorted); <c>null</c> keeps the current list.
         /// </summary>
-        public ReadOnlyCollection<string> ProcessExclusionList { get; private set; }
+        public ReadOnlyCollection<string>? ProcessExclusionList { get; private set; }
 
         /// <summary>
         /// Gets the processes that start an automatic optimization (normalized and sorted); <c>null</c> keeps the current list.
         /// </summary>
-        public ReadOnlyCollection<string> ProcessStartList { get; private set; }
+        public ReadOnlyCollection<string>? ProcessStartList { get; private set; }
 
         /// <summary>
         /// Gets a value indicating whether automatic optimizations wait while a fullscreen app runs.
@@ -243,7 +244,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="name">The built-in preset id.</param>
         /// <returns>The localized name; <c>null</c> when the id is not a built-in preset or the texts are not loaded.</returns>
-        internal static string GetBuiltInDisplayName(string name)
+        internal static string? GetBuiltInDisplayName(string name)
         {
             if (Localizer.String == null)
                 return null;
@@ -314,7 +315,7 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Normalizes, deduplicates and sorts a process list, like the lists in <see cref="Settings" />.
         /// </summary>
-        private static ReadOnlyCollection<string> NormalizeProcessList(IEnumerable<string> processes)
+        private static ReadOnlyCollection<string>? NormalizeProcessList(IEnumerable<string>? processes)
         {
             if (processes == null)
                 return null;
@@ -325,7 +326,7 @@ namespace WinMemoryCleaner
             {
                 var name = Settings.NormalizeProcessName(process);
 
-                if (!string.IsNullOrEmpty(name))
+                if (name is { Length: > 0 })
                     names.Add(name);
             }
 
