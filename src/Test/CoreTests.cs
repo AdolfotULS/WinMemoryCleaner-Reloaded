@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
@@ -1604,6 +1605,219 @@ namespace WinMemoryCleaner.Test
                 Assert.IsTrue(firstNotified);
 
                 Assert.IsTrue(secondNotified);
+            }
+        }
+
+        #endregion
+
+        #region Settings Store Tests
+
+        [TestFixture]
+        public class SettingsStoreTests
+        {
+            private ISettingsStore _previousStore;
+            private MemorySettingsStore _store;
+
+            [SetUp]
+            public void SetUp()
+            {
+                _previousStore = Settings.Store;
+                _store = new MemorySettingsStore();
+                Settings.Store = _store;
+            }
+
+            [TearDown]
+            public void TearDown()
+            {
+                Settings.Store = _previousStore;
+                Settings.Load();
+            }
+
+            [Test]
+            public void SaveThenLoad_RoundTripsValues()
+            {
+                Settings.Reset(true);
+                Settings.FontSize = 15.5;
+                Settings.MemoryAreas = Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.WorkingSet;
+                Settings.TrayIconDangerLevel = 95;
+                Settings.AddToProcessExclusionList("Chrome.exe");
+                Settings.Save();
+
+                Settings.FontSize = 10;
+                Settings.MemoryAreas = Enums.Memory.Areas.RegistryCache;
+                Settings.TrayIconDangerLevel = 50;
+                Settings.RemoveFromProcessExclusionList("chrome");
+                Settings.Load();
+
+                Assert.AreEqual(15.5, Settings.FontSize);
+                Assert.AreEqual(Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.WorkingSet, Settings.MemoryAreas);
+                Assert.AreEqual(95, Settings.TrayIconDangerLevel);
+                CollectionAssert.AreEqual(new[] { "chrome" }, Settings.ProcessExclusionList);
+            }
+
+            [Test]
+            public void Save_FontSize_UsesInvariantCulture()
+            {
+                var culture = System.Threading.Thread.CurrentThread.CurrentCulture;
+
+                try
+                {
+                    System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("es-ES");
+                    Settings.Reset(true);
+                    Settings.FontSize = 15.5;
+                    Settings.Save();
+                }
+                finally
+                {
+                    System.Threading.Thread.CurrentThread.CurrentCulture = culture;
+                }
+
+                Assert.AreEqual("15.5", _store.GetValue(Constants.App.Registry.Key.Settings, "FontSize"));
+            }
+
+            [Test]
+            public void Load_InvalidValue_ResetsOnlyThatValue()
+            {
+                Settings.Reset(true);
+                Settings.AutoOptimizationInterval = 6;
+                Settings.Save();
+                _store.SetValue(Constants.App.Registry.Key.Settings, "FontSize", "not a number");
+
+                Settings.Load();
+
+                Assert.AreEqual(14, Settings.FontSize);
+                Assert.AreEqual(6, Settings.AutoOptimizationInterval);
+            }
+
+            [Test]
+            public void Load_BothStandbyLists_KeepsOnlyTheFullStandbyList()
+            {
+                Settings.Reset(true);
+                Settings.Save();
+                _store.SetValue(Constants.App.Registry.Key.Settings, "MemoryAreas", (int)(Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.StandbyListLowPriority));
+
+                Settings.Load();
+
+                Assert.AreEqual(Enums.Memory.Areas.StandbyList, Settings.MemoryAreas);
+            }
+
+            [Test]
+            public void Save_ProcessExclusionList_UpdatesTheKeyInPlace()
+            {
+                Settings.Reset(true);
+                _store.SetValue(Constants.App.Registry.Key.ProcessExclusionList, "old", string.Empty);
+                Settings.AddToProcessExclusionList("code");
+
+                Settings.Save();
+
+                Assert.AreEqual(0, _store.DeletedKeys);
+                CollectionAssert.AreEquivalent(new[] { "code" }, _store.GetValueNames(Constants.App.Registry.Key.ProcessExclusionList));
+            }
+
+            [Test]
+            public void Save_EmptyProcessExclusionList_DeletesTheKey()
+            {
+                Settings.Reset(true);
+                _store.SetValue(Constants.App.Registry.Key.ProcessExclusionList, "old", string.Empty);
+                Settings.Load();
+                Settings.RemoveFromProcessExclusionList("old");
+
+                Settings.Save();
+
+                Assert.IsNull(_store.OpenKey(Constants.App.Registry.Key.ProcessExclusionList));
+            }
+
+            [Test]
+            public void Store_Null_Throws()
+            {
+                Assert.Throws<ArgumentNullException>(() => Settings.Store = null);
+            }
+
+            private sealed class MemorySettingsStore : ISettingsStore
+            {
+                private readonly Dictionary<string, Dictionary<string, object>> _keys = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
+
+                public int DeletedKeys { get; private set; }
+
+                public ISettingsKey CreateKey(string name)
+                {
+                    Dictionary<string, object> values;
+
+                    if (!_keys.TryGetValue(name, out values))
+                    {
+                        values = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+                        _keys.Add(name, values);
+                    }
+
+                    return new MemorySettingsKey(values);
+                }
+
+                public void DeleteKey(string name)
+                {
+                    if (_keys.Remove(name))
+                        DeletedKeys++;
+                }
+
+                public ISettingsKey OpenKey(string name)
+                {
+                    Dictionary<string, object> values;
+
+                    return _keys.TryGetValue(name, out values) ? new MemorySettingsKey(values) : null;
+                }
+
+                public object GetValue(string keyName, string name)
+                {
+                    using (var key = OpenKey(keyName))
+                        return key == null ? null : key.GetValue(name);
+                }
+
+                public string[] GetValueNames(string keyName)
+                {
+                    using (var key = OpenKey(keyName))
+                        return key == null ? new string[0] : key.GetValueNames();
+                }
+
+                public void SetValue(string keyName, string name, object value)
+                {
+                    using (var key = CreateKey(keyName))
+                        key.SetValue(name, value);
+                }
+            }
+
+            private sealed class MemorySettingsKey : ISettingsKey
+            {
+                private readonly Dictionary<string, object> _values;
+
+                public MemorySettingsKey(Dictionary<string, object> values)
+                {
+                    _values = values;
+                }
+
+                public void DeleteValue(string name)
+                {
+                    _values.Remove(name);
+                }
+
+                public void Dispose()
+                {
+                }
+
+                public object GetValue(string name)
+                {
+                    object value;
+
+                    return _values.TryGetValue(name, out value) ? value : null;
+                }
+
+                public string[] GetValueNames()
+                {
+                    return _values.Keys.ToArray();
+                }
+
+                public void SetValue(string name, object value)
+                {
+                    _values[name] = value;
+                }
             }
         }
 
