@@ -451,7 +451,7 @@ namespace WinMemoryCleaner
 
             var errorRuntime = new TimeSpan();
             var infoRuntime = new TimeSpan();
-            var optimizationReason = reason.GetString();
+            var optimizationReason = reason.ToString();
             var stopwatch = new Stopwatch();
             var value = (byte)0;
 
@@ -474,7 +474,7 @@ namespace WinMemoryCleaner
 
                     info.MemoryAreas.Add(new LogOptimizationDataMemoryArea
                     {
-                        Name = step.Name,
+                        Name = step.Area.ToString(),
                         Duration = FormatDuration(stopwatch.Elapsed)
                     });
 
@@ -484,7 +484,7 @@ namespace WinMemoryCleaner
                 {
                     error.MemoryAreas.Add(new LogOptimizationDataMemoryArea
                     {
-                        Name = step.Name,
+                        Name = step.Area.ToString(),
                         Duration = FormatDuration(stopwatch.Elapsed),
                         Error = e.GetMessage()
                     });
@@ -517,14 +517,14 @@ namespace WinMemoryCleaner
                 {
                     info.Duration = FormatDuration(infoRuntime);
 
-                    Logger.Log(new Log(Enums.Log.Levels.Information, Localizer.String.MemoryOptimized, info));
+                    Logger.Log(new Log(Enums.Log.Levels.Information, Localizer.String.MemoryOptimized, info, eventId: Constants.App.EventId.OptimizationCompleted));
                 }
                 // Error
                 if (error.MemoryAreas.Any())
                 {
                     error.Duration = FormatDuration(errorRuntime);
 
-                    Logger.Log(new Log(Enums.Log.Levels.Error, Localizer.String.Invalid, error));
+                    Logger.Log(new Log(Enums.Log.Levels.Error, Localizer.String.Invalid, error, eventId: Constants.App.EventId.OptimizationFailed));
                 }
             }
             catch
@@ -534,13 +534,13 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
-        /// Formats an optimization duration in seconds for the log.
+        /// Formats an optimization duration for the log, in seconds with a dot as the decimal separator on every machine.
         /// </summary>
         /// <param name="duration">The duration.</param>
         /// <returns>The formatted duration.</returns>
-        private static string FormatDuration(TimeSpan duration)
+        internal static string FormatDuration(TimeSpan duration)
         {
-            return string.Format(Localizer.Culture, "{0:0.0} {1}", duration.TotalSeconds, Localizer.String.Seconds.ToLower(Localizer.Culture));
+            return duration.TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture);
         }
 
         /// <summary>
@@ -553,29 +553,29 @@ namespace WinMemoryCleaner
             var steps = new List<OptimizationStep>();
 
             if ((areas & Enums.Memory.Areas.WorkingSet) != 0)
-                steps.Add(new OptimizationStep(Localizer.String.WorkingSet, OptimizeWorkingSet));
+                steps.Add(new OptimizationStep(Enums.Memory.Areas.WorkingSet, Localizer.String.WorkingSet, OptimizeWorkingSet));
 
             if ((areas & Enums.Memory.Areas.SystemFileCache) != 0)
-                steps.Add(new OptimizationStep(Localizer.String.SystemFileCache, OptimizeSystemFileCache));
+                steps.Add(new OptimizationStep(Enums.Memory.Areas.SystemFileCache, Localizer.String.SystemFileCache, OptimizeSystemFileCache));
 
             if ((areas & Enums.Memory.Areas.ModifiedPageList) != 0)
-                steps.Add(new OptimizationStep(Localizer.String.ModifiedPageList, OptimizeModifiedPageList));
+                steps.Add(new OptimizationStep(Enums.Memory.Areas.ModifiedPageList, Localizer.String.ModifiedPageList, OptimizeModifiedPageList));
 
             if ((areas & (Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.StandbyListLowPriority)) != 0)
             {
                 var lowPriority = (areas & Enums.Memory.Areas.StandbyListLowPriority) != 0 && (areas & Enums.Memory.Areas.StandbyList) == 0;
 
-                steps.Add(new OptimizationStep(lowPriority ? Localizer.String.StandbyListLowPriority : Localizer.String.StandbyList, () => OptimizeStandbyList(lowPriority)));
+                steps.Add(new OptimizationStep(lowPriority ? Enums.Memory.Areas.StandbyListLowPriority : Enums.Memory.Areas.StandbyList, lowPriority ? Localizer.String.StandbyListLowPriority : Localizer.String.StandbyList, () => OptimizeStandbyList(lowPriority)));
             }
 
             if ((areas & Enums.Memory.Areas.CombinedPageList) != 0)
-                steps.Add(new OptimizationStep(Localizer.String.CombinedPageList, OptimizeCombinedPageList));
+                steps.Add(new OptimizationStep(Enums.Memory.Areas.CombinedPageList, Localizer.String.CombinedPageList, OptimizeCombinedPageList));
 
             if ((areas & Enums.Memory.Areas.RegistryCache) != 0)
-                steps.Add(new OptimizationStep(Localizer.String.RegistryCache, OptimizeRegistryCache));
+                steps.Add(new OptimizationStep(Enums.Memory.Areas.RegistryCache, Localizer.String.RegistryCache, OptimizeRegistryCache));
 
             if ((areas & Enums.Memory.Areas.ModifiedFileCache) != 0)
-                steps.Add(new OptimizationStep(Localizer.String.ModifiedFileCache, OptimizeModifiedFileCache));
+                steps.Add(new OptimizationStep(Enums.Memory.Areas.ModifiedFileCache, Localizer.String.ModifiedFileCache, OptimizeModifiedFileCache));
 
             return steps;
         }

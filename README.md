@@ -156,6 +156,16 @@ Everything is logged to the Windows Event Viewer:
 2. Go to **Windows Logs > Application**.
 3. Filter by source **Windows Memory Cleaner**.
 
+Each event is one line of JSON. The memory area names, the reason (`Manual`, `Schedule`, `LowMemory`) and the durations (seconds, with a dot) are the same on every machine, whatever its language. Filter by Event ID:
+
+| Event ID | Meaning |
+| :--- | :--- |
+| 1000 | Information |
+| 1101 | Memory optimization completed |
+| 1102 | One or more memory areas failed to optimize |
+| 2000 | Warning |
+| 3000 | Error |
+
 ### Useful companion tools
 
 - [RAMMap](https://learn.microsoft.com/en-us/sysinternals/downloads/rammap): shows exactly where physical memory goes.

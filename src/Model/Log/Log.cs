@@ -17,9 +17,11 @@ namespace WinMemoryCleaner
         /// <param name="message">The message.</param>
         /// <param name="data">The data.</param>
         /// <param name="timestamp">The timestamp.</param>
-        public Log(Enums.Log.Levels level, string message, ILogData data = null, [CallerMemberName] string method = null, DateTimeOffset? timestamp = null)
+        /// <param name="eventId">The Windows Event Log ID; 0 uses the default ID of the level.</param>
+        public Log(Enums.Log.Levels level, string message, ILogData data = null, [CallerMemberName] string method = null, DateTimeOffset? timestamp = null, int eventId = 0)
         {
             Data = data;
+            EventId = eventId != 0 ? eventId : GetDefaultEventId(level);
             Level = level;
             Method = method;
             Message = message;
@@ -33,6 +35,14 @@ namespace WinMemoryCleaner
         /// The data.
         /// </value>
         public ILogData Data { get; private set; }
+
+        /// <summary>
+        /// Gets the Windows Event Log ID.
+        /// </summary>
+        /// <value>
+        /// The event ID.
+        /// </value>
+        public int EventId { get; private set; }
 
         /// <summary>
         /// Gets or sets the level.
@@ -67,6 +77,29 @@ namespace WinMemoryCleaner
         public DateTimeOffset Timestamp { get; private set; }
 
         /// <summary>
+        /// Gets the default Windows Event Log ID of a level.
+        /// </summary>
+        /// <param name="level">The level.</param>
+        /// <returns>The event ID; 0 for debug messages, which are not written to the Event Log.</returns>
+        internal static int GetDefaultEventId(Enums.Log.Levels level)
+        {
+            switch (level)
+            {
+                case Enums.Log.Levels.Information:
+                    return Constants.App.EventId.Information;
+
+                case Enums.Log.Levels.Warning:
+                    return Constants.App.EventId.Warning;
+
+                case Enums.Log.Levels.Error:
+                    return Constants.App.EventId.Error;
+
+                default:
+                    return 0;
+            }
+        }
+
+        /// <summary>
         /// Converts the log to a JSON-serializable object.
         /// </summary>
         /// <returns>An anonymous object ready for JSON serialization.</returns>
@@ -79,8 +112,8 @@ namespace WinMemoryCleaner
             var timestamp = Timestamp.ToString("yyyy-MM-dd'T'HH:mm:ss.fffK", CultureInfo.InvariantCulture);
 
             return data == null
-                ? new { timestamp, level, method = Method, message = Message, data = (object)null }
-                : (object)new { timestamp, level, method = Method, message = Message, data };
+                ? new { timestamp, eventId = EventId, level, method = Method, message = Message, data = (object)null }
+                : (object)new { timestamp, eventId = EventId, level, method = Method, message = Message, data };
         }
 
         /// <summary>

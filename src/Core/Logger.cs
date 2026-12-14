@@ -253,7 +253,7 @@ namespace WinMemoryCleaner
         {
             try
             {
-                EventLog.WriteEntry(Constants.App.Title, message, type);
+                EventLog.WriteEntry(Constants.App.Title, message, type, type == EventLogEntryType.Error ? Constants.App.EventId.Error : type == EventLogEntryType.Warning ? Constants.App.EventId.Warning : Constants.App.EventId.Information);
             }
             catch
             {
@@ -364,7 +364,7 @@ namespace WinMemoryCleaner
                     }
                 }
 
-                message = Helper.Serialize(log);
+                message = Helper.Serialize(log, true);
 
                 switch (log.Level)
                 {
@@ -373,21 +373,43 @@ namespace WinMemoryCleaner
                         break;
 
                     case Enums.Log.Levels.Information:
-                        Trace.TraceInformation(message);
+                        TraceEvent(TraceEventType.Information, log.EventId, message);
                         break;
 
                     case Enums.Log.Levels.Warning:
-                        Trace.TraceWarning(message);
+                        TraceEvent(TraceEventType.Warning, log.EventId, message);
                         break;
 
                     case Enums.Log.Levels.Error:
-                        Trace.TraceError(message);
+                        TraceEvent(TraceEventType.Error, log.EventId, message);
                         break;
                 }
             }
             catch (Exception e)
             {
                 Event(string.Format(Localizer.Culture, Localizer.String.ErrorCanNotSaveLog, log != null ? log.Message : "NULL", e.GetMessage()), EventLogEntryType.Error);
+            }
+        }
+
+        /// <summary>
+        /// Writes an event with its ID to every trace listener, as Trace.TraceInformation does with ID 0.
+        /// </summary>
+        /// <param name="type">The event type.</param>
+        /// <param name="id">The event ID.</param>
+        /// <param name="message">The message.</param>
+        private static void TraceEvent(TraceEventType type, int id, string message)
+        {
+            var cache = new TraceEventCache();
+
+            lock (Trace.Listeners)
+            {
+                foreach (TraceListener listener in Trace.Listeners)
+                {
+                    listener.TraceEvent(cache, Constants.App.Title, type, id, message);
+
+                    if (Trace.AutoFlush)
+                        listener.Flush();
+                }
             }
         }
 

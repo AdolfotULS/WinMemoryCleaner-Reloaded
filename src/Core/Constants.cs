@@ -42,6 +42,37 @@ namespace WinMemoryCleaner
                 }
             }
 
+            /// <summary>
+            /// Windows Event Log IDs. They never change once released, so log collectors can filter on them.
+            /// </summary>
+            public static class EventId
+            {
+                /// <summary>
+                /// Any other information event.
+                /// </summary>
+                public const int Information = 1000;
+
+                /// <summary>
+                /// A memory optimization completed.
+                /// </summary>
+                public const int OptimizationCompleted = 1101;
+
+                /// <summary>
+                /// One or more memory areas failed to optimize.
+                /// </summary>
+                public const int OptimizationFailed = 1102;
+
+                /// <summary>
+                /// Any other warning event.
+                /// </summary>
+                public const int Warning = 2000;
+
+                /// <summary>
+                /// Any other error event.
+                /// </summary>
+                public const int Error = 3000;
+            }
+
             public static class CommandLineArgument
             {
                 public const string Install = "Install";
