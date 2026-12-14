@@ -7,7 +7,6 @@ namespace WinMemoryCleaner
     /// </summary>
     public class MessageViewModel : ViewModel
     {
-
         /// <summary>
         /// Initializes a new instance of the <see cref="MessageViewModel" /> class.
         /// </summary>

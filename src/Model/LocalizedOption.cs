@@ -8,7 +8,6 @@ namespace WinMemoryCleaner
     /// <seealso cref="ObservableObject" />
     public class LocalizedOption<T> : ObservableObject
     {
-
         /// <summary>
         /// Initializes a new instance of the <see cref="LocalizedOption{T}" /> class.
         /// </summary>

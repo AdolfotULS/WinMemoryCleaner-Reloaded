@@ -23,11 +23,6 @@ namespace WinMemoryCleaner
 
         #endregion
 
-        #region Fields
-
-
-        #endregion
-
         #region Constructors
 
         static Localizer()
