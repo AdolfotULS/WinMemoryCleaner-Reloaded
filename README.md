@@ -57,6 +57,18 @@ msbuild src\WinMemoryCleaner.sln /p:Configuration=Release
 
 The command line build does not need administrator rights. Only the first build inside Visual Studio does, because it copies the .NET Framework 4.0 reference assemblies for the XAML designer.
 
+Run the unit tests with NUnit 3. The `Integration` tests change the machine (they empty memory and touch services and the registry), so they only run when asked for by name:
+
+```cmd
+src\packages\NUnit.ConsoleRunner.3.22.0\tools\nunit3-console.exe src\Test\bin\Release\WinMemoryCleaner.Tests.dll --where "cat != Integration"
+```
+
+The screenshots in `docs/assets/images` are rendered by a test, without opening a window or reading your settings:
+
+```cmd
+src\packages\NUnit.ConsoleRunner.3.22.0\tools\nunit3-console.exe src\Test\bin\Release\WinMemoryCleaner.Tests.dll --where "cat == Screenshots"
+```
+
 ## What it cleans
 
 Each option calls a native Windows function. Availability depends on the Windows version.
@@ -81,12 +93,13 @@ Each option calls a native Windows function. Availability depends on the Windows
 
 ## Features
 
-- **Auto optimization**: every X hours, or when free RAM drops below X %.
-- **Global hotkey**: optimize from anywhere (default `CTRL+SHIFT+M`), can be turned off.
+- **Auto optimization**: every X hours, or when free RAM drops below X %. Optionally skipped while a full-screen app or game is running, and the standby list is only cleared above a size you choose.
+- **Global hotkey**: optimize from anywhere (default `CTRL+ALT+M`), can be turned off.
 - **Tray icon**: shows memory usage, custom colors and warning/danger levels, middle-click to optimize, notification with how much memory was freed.
 - **Compact mode**: shrink the window to a small memory monitor.
 - **Process exclusion list**: processes the app will never touch.
 - **Startup options**: run on Windows startup (scheduled task), start minimized, Start Menu shortcut.
+- **Theme**: dark, light, or follow Windows.
 - **Other**: always on top, close to tray, close after optimizing, low priority mode, font size, virtual memory display.
 - **30 languages**, including right-to-left.
 

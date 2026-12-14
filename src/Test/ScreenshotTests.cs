@@ -1,0 +1,162 @@
+﻿using NUnit.Framework;
+using System;
+using System.IO;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Windows;
+using System.Windows.Markup;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+#pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
+
+namespace WinMemoryCleaner.Test
+{
+    /// <summary>
+    /// Renders the documentation screenshots (docs/assets/images) with the default settings and the dark theme.
+    /// The window is rendered in memory and never shown, the app does not start, no tray icon is created and settings live in an in-memory store.
+    /// Run on demand: nunit3-console WinMemoryCleaner.Tests.dll --where "cat == Screenshots"
+    /// </summary>
+    [TestFixture, Category("Screenshots"), Explicit("Writes the documentation screenshots."), Apartment(ApartmentState.STA)]
+    public class ScreenshotTests
+    {
+        private static string SourceDirectory
+        {
+            get { return Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "..", "..", "..")); }
+        }
+
+        [Test]
+        public void RenderDocumentationScreenshots()
+        {
+            Assert.IsNull(Application.Current, "Another WPF application is already running in this test domain.");
+
+            var previousStore = Settings.Store;
+            Settings.Store = new MemorySettingsStore();
+
+            try
+            {
+                Settings.Reset();
+                Settings.ThemeMode = Enums.ThemeMode.Dark;
+                Settings.Save();
+
+                if (App.Version == null)
+                    typeof(App).GetProperty("Version").SetValue(null, typeof(App).Assembly.GetName().Version, null);
+
+                DependencyInjection.Container.Register<IComputerService, ComputerService>();
+                DependencyInjection.Container.Register<IHotkeyService, HotkeyService>();
+                DependencyInjection.Container.Register<INotificationService>(new SilentNotificationService());
+
+                var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+                application.Resources = LoadAppResources();
+
+                ThemeManager.Apply(Enums.ThemeMode.Dark);
+
+                var window = new MainWindow();
+                var viewModel = (MainViewModel)window.DataContext;
+
+                try
+                {
+                    viewModel.SelectedProcess = "explorer";
+                    Render(window, Path.Combine(SourceDirectory, "..", "docs", "assets", "images", "main-window.png"));
+
+                    viewModel.ShowVirtualMemory = true;
+                    viewModel.CompactMode = true;
+                    Render(window, Path.Combine(SourceDirectory, "..", "docs", "assets", "images", "main-window-compact.png"));
+                }
+                finally
+                {
+                    viewModel.Dispose();
+                    window.Close();
+                }
+            }
+            finally
+            {
+                Settings.Store = previousStore;
+                Settings.Load();
+            }
+        }
+
+        private static ResourceDictionary LoadAppResources()
+        {
+            var xaml = File.ReadAllText(Path.Combine(SourceDirectory, "App.xaml"));
+            var resources = Regex.Match(xaml, @"<Application\.Resources>\s*(<ResourceDictionary>.*</ResourceDictionary>)\s*</Application\.Resources>", RegexOptions.Singleline).Groups[1].Value;
+            var assembly = typeof(App).Assembly.GetName().Name;
+
+            resources = resources
+                .Replace("<ResourceDictionary>", "<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:System=\"clr-namespace:System;assembly=mscorlib\" xmlns:local=\"clr-namespace:WinMemoryCleaner;assembly=" + assembly + "\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">")
+                .Replace("Source=\"Themes/", "Source=\"pack://application:,,,/" + assembly + ";component/Themes/");
+
+            var startTag = resources.IndexOf("<ResourceDictionary xmlns=", StringComparison.Ordinal);
+            var firstEnd = resources.IndexOf('>', startTag) + 1;
+            resources = resources.Substring(0, firstEnd) + resources.Substring(firstEnd).Replace("<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:System=\"clr-namespace:System;assembly=mscorlib\" xmlns:local=\"clr-namespace:WinMemoryCleaner;assembly=" + assembly + "\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">", "<ResourceDictionary>");
+
+            return (ResourceDictionary)XamlReader.Parse(resources);
+        }
+
+        private static void Render(Window window, string path)
+        {
+            var content = (FrameworkElement)window.Content;
+
+            for (var i = 0; i < 40; i++)
+            {
+                DoEvents();
+                content.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                content.Arrange(new Rect(content.DesiredSize));
+                content.UpdateLayout();
+            }
+
+            var bitmap = new RenderTargetBitmap((int)Math.Ceiling(content.ActualWidth), (int)Math.Ceiling(content.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+            bitmap.Render(content);
+
+            var encoder = new PngBitmapEncoder();
+            encoder.Frames.Add(BitmapFrame.Create(bitmap));
+
+            using (var stream = File.Create(Path.GetFullPath(path)))
+                encoder.Save(stream);
+        }
+
+        private static void DoEvents()
+        {
+            var frame = new DispatcherFrame();
+            Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() => frame.Continue = false));
+            Dispatcher.PushFrame(frame);
+            Thread.Sleep(50);
+        }
+
+        private sealed class SilentNotificationService : INotificationService
+        {
+            public event EventHandler OptimizeRequested
+            {
+                add { }
+                remove { }
+            }
+
+            public void Dispose()
+            {
+            }
+
+            public void Initialize()
+            {
+            }
+
+            public void Loading(bool running)
+            {
+            }
+
+            public void Notify(string message, string title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None)
+            {
+            }
+
+            public void RefreshTheme()
+            {
+            }
+
+            public void Update(Memory memory, bool isOptimizing = false)
+            {
+            }
+        }
+    }
+}
+
+#pragma warning restore CS1591 // Missing XML comment for publicly visible type or member
