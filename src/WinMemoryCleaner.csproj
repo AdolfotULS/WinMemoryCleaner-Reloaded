@@ -130,6 +130,7 @@
     <Compile Include="Core\ObservableObject.cs" />
     <Compile Include="Core\OptimizationPolicy.cs" />
     <Compile Include="Core\Settings.cs" />
+    <Compile Include="Core\CommandLine.cs" />
     <Compile Include="Core\StartupTask.cs" />
     <Compile Include="Core\Structs.cs" />
     <Compile Include="Core\ThemeManager.cs" />

@@ -1026,6 +1026,68 @@ namespace WinMemoryCleaner.Test
         [TestFixture]
         public class CommandLineTests
         {
+            private static readonly Version Version = new Version(3, 0, 12, 0);
+
+            [Test]
+            public void Parse_NoArguments_StartsTheApp()
+            {
+                var commandLine = CommandLine.Parse(null, Version);
+
+                Assert.AreEqual(Enums.StartupType.App, commandLine.StartupType);
+                Assert.IsNull(commandLine.Arguments);
+                Assert.AreEqual(Enums.Memory.Areas.None, commandLine.MemoryAreas);
+            }
+
+            [TestCase("/Install", Enums.StartupType.Installation)]
+            [TestCase("-uninstall", Enums.StartupType.Uninstallation)]
+            [TestCase("/RESET", Enums.StartupType.Reset)]
+            [TestCase("/Service", Enums.StartupType.Service)]
+            [TestCase("/Silent", Enums.StartupType.Silent)]
+            [TestCase("/Optimize", Enums.StartupType.Silent)]
+            [TestCase("/WorkingSet", Enums.StartupType.Silent)]
+            [TestCase("/Unknown", Enums.StartupType.App)]
+            public void Parse_SingleArgument_SetsStartupType(string argument, Enums.StartupType expected)
+            {
+                Assert.AreEqual(expected, CommandLine.Parse(new[] { argument }, Version).StartupType);
+            }
+
+            [Test]
+            public void Parse_OptimizeWithAreas_CombinesAreas()
+            {
+                var commandLine = CommandLine.Parse(new[] { "/Optimize:StandbyList,WorkingSet", "/RegistryCache", "/Silent" }, Version);
+
+                Assert.IsTrue(commandLine.IsOptimize);
+                Assert.IsTrue(commandLine.IsSilent);
+                Assert.IsFalse(commandLine.HasInvalidMemoryArea);
+                Assert.AreEqual(Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.WorkingSet | Enums.Memory.Areas.RegistryCache, commandLine.MemoryAreas);
+                Assert.AreEqual(Enums.StartupType.Silent, commandLine.StartupType);
+            }
+
+            [Test]
+            public void Parse_OptimizeWithInvalidArea_FlagsIt()
+            {
+                var commandLine = CommandLine.Parse(new[] { "/Optimize:StandbyList,255" }, Version);
+
+                Assert.IsTrue(commandLine.HasInvalidMemoryArea);
+                Assert.AreEqual(Enums.Memory.Areas.StandbyList, commandLine.MemoryAreas);
+            }
+
+            [Test]
+            public void Parse_LastStartupArgumentWins()
+            {
+                Assert.AreEqual(Enums.StartupType.Installation, CommandLine.Parse(new[] { "/Silent", "/Install" }, Version).StartupType);
+                Assert.AreEqual(Enums.StartupType.Silent, CommandLine.Parse(new[] { "/Install", "/Silent" }, Version).StartupType);
+            }
+
+            [Test]
+            public void Parse_VersionArgument_FlagsTheUpdate()
+            {
+                var commandLine = CommandLine.Parse(new[] { " " + Version + " " }, Version);
+
+                Assert.IsTrue(commandLine.IsVersionUpdate);
+                Assert.AreEqual(Enums.StartupType.App, commandLine.StartupType);
+                CollectionAssert.AreEqual(new[] { Version.ToString() }, commandLine.Arguments);
+            }
             [TestCase("StandbyList", Enums.Memory.Areas.StandbyList)]
             [TestCase("workingset", Enums.Memory.Areas.WorkingSet)]
             [TestCase(" CombinedPageList ", Enums.Memory.Areas.CombinedPageList)]
@@ -1034,7 +1096,7 @@ namespace WinMemoryCleaner.Test
             {
                 Enums.Memory.Areas areas;
 
-                Assert.IsTrue(App.TryParseMemoryAreas(value, out areas));
+                Assert.IsTrue(CommandLine.TryParseMemoryAreas(value, out areas));
                 Assert.AreEqual(expected, areas);
             }
 
@@ -1051,7 +1113,7 @@ namespace WinMemoryCleaner.Test
             {
                 Enums.Memory.Areas areas;
 
-                Assert.IsFalse(App.TryParseMemoryAreas(value, out areas));
+                Assert.IsFalse(CommandLine.TryParseMemoryAreas(value, out areas));
             }
         }
 

@@ -387,27 +387,6 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
-        /// Parses memory area names. Numeric values (e.g. /255), which Enum.TryParse also accepts, are rejected.
-        /// </summary>
-        /// <param name="value">The value.</param>
-        /// <param name="areas">The memory areas.</param>
-        /// <returns><c>true</c> if the value contains only valid memory area names; otherwise, <c>false</c>.</returns>
-        internal static bool TryParseMemoryAreas(string value, out Enums.Memory.Areas areas)
-        {
-            areas = Enums.Memory.Areas.None;
-
-            if (string.IsNullOrEmpty(value))
-                return false;
-
-            value = value.Trim();
-
-            if (value.Length == 0 || value.Any(c => char.IsDigit(c) || c == '-' || c == '+'))
-                return false;
-
-            return Enum.TryParse(value, true, out areas) && areas != Enums.Memory.Areas.None && areas.IsValid();
-        }
-
-        /// <summary>
         /// Navigates the specified URI.
         /// </summary>
         /// <param name="uri">The URI.</param>
@@ -639,69 +618,16 @@ namespace WinMemoryCleaner
             {
                 Initialize();
 
-                var commandLineArguments = startupEvent != null ? startupEvent.Args.Select(arg => arg.Replace("-", "/").Trim()).ToArray() : null;
-                var memoryAreas = Enums.Memory.Areas.None;
-                var hasInvalidMemoryArea = false;
-                var isOptimize = false;
-                var isSilent = false;
+                var commandLine = CommandLine.Parse(startupEvent != null ? startupEvent.Args : null, Version);
 
-                if (commandLineArguments != null)
-                {
-                    // Process command‑line arguments
-                    foreach (var argument in commandLineArguments.Select(arg => arg.Replace("/", string.Empty)))
-                    {
-                        // Memory areas to optimize
-                        Enums.Memory.Areas area;
+                startupType = commandLine.StartupType;
 
-                        if (TryParseMemoryAreas(argument, out area))
-                            memoryAreas |= area;
-
-                        // Optimize (/Optimize or /Optimize:StandbyList,WorkingSet)
-                        if (argument.Equals(Constants.App.CommandLineArgument.Optimize, StringComparison.OrdinalIgnoreCase))
-                            isOptimize = true;
-
-                        if (argument.StartsWith(Constants.App.CommandLineArgument.Optimize + Constants.App.CommandLineArgument.OptimizeValueSeparator, StringComparison.OrdinalIgnoreCase))
-                        {
-                            isOptimize = true;
-
-                            foreach (var name in argument.Substring(Constants.App.CommandLineArgument.Optimize.Length + 1).Split(Constants.App.CommandLineArgument.OptimizeAreasSeparator))
-                            {
-                                if (TryParseMemoryAreas(name, out area))
-                                    memoryAreas |= area;
-                                else
-                                    hasInvalidMemoryArea = true;
-                            }
-                        }
-
-                        // Silent (no UI, notification or console output)
-                        if (argument.Equals(Constants.App.CommandLineArgument.Silent, StringComparison.OrdinalIgnoreCase))
-                            isSilent = true;
-
-                        // Startup Type
-                        if (memoryAreas != Enums.Memory.Areas.None || isOptimize || isSilent)
-                            startupType = Enums.StartupType.Silent;
-
-                        if (argument.Equals(Constants.App.CommandLineArgument.Install, StringComparison.OrdinalIgnoreCase))
-                            startupType = Enums.StartupType.Installation;
-
-                        if (argument.Equals(Constants.App.CommandLineArgument.Reset, StringComparison.OrdinalIgnoreCase))
-                            startupType = Enums.StartupType.Reset;
-
-                        if (argument.Equals(Constants.App.CommandLineArgument.Service, StringComparison.OrdinalIgnoreCase))
-                            startupType = Enums.StartupType.Service;
-
-                        if (argument.Equals(Constants.App.CommandLineArgument.Uninstall, StringComparison.OrdinalIgnoreCase))
-                            startupType = Enums.StartupType.Uninstallation;
-
-                        // Notify version update
-                        if (argument.Equals(Version.ToString()))
-                            _notifications.Add(string.Format(Localizer.Culture, Localizer.String.UpdatedToVersion, string.Format(Localizer.Culture, Constants.App.VersionFormat, Version.Major, Version.Minor, Version.Build)));
-                    }
-                }
+                if (commandLine.IsVersionUpdate)
+                    _notifications.Add(string.Format(Localizer.Culture, Localizer.String.UpdatedToVersion, string.Format(Localizer.Culture, Constants.App.VersionFormat, Version.Major, Version.Minor, Version.Build)));
 
                 // Update to the latest version (UI mode only: never in service, install, uninstall, reset or headless runs)
                 if (startupType == Enums.StartupType.App && !_isRunning)
-                    Updater.Update(commandLineArguments);
+                    Updater.Update(commandLine.Arguments);
 
                 switch (startupType)
                 {
@@ -847,7 +773,7 @@ namespace WinMemoryCleaner
 
                     case Enums.StartupType.Silent:
                         // Headless: no main window, notification area icon or notification. Exit code 0 (success) or 1 (failure)
-                        Environment.Exit(OptimizeHeadless(memoryAreas, isOptimize && !isSilent, hasInvalidMemoryArea));
+                        Environment.Exit(OptimizeHeadless(commandLine.MemoryAreas, commandLine.IsOptimize && !commandLine.IsSilent, commandLine.HasInvalidMemoryArea));
                         break;
 
                     case Enums.StartupType.Uninstallation:
