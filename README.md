@@ -201,3 +201,8 @@ Test without rebuilding: save the file as `{locale-name}.json` (UTF-8, name from
 ## License
 
 [GPL-3.0](/LICENSE), same as the original project. Copyright of the original code belongs to its author.
+
+The app embeds these fonts and icons, each under its own license:
+
+- [Instrument Sans](https://github.com/Instrument/instrument-sans), [Wix Madefor Display](https://github.com/wix-incubator/wixmadefor) and [Red Hat Mono](https://github.com/RedHatOfficial/RedHatFont): [SIL Open Font License 1.1](/src/Resources/Fonts) (`OFL.txt` next to each font)
+- [Material Symbols](https://github.com/google/material-design-icons): [Apache License 2.0](/src/Resources/Icons/LICENSE)

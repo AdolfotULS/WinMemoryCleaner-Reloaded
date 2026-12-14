@@ -2194,8 +2194,8 @@ namespace WinMemoryCleaner.Test
                     ThemeManager.Theme = Enums.Theme.Dark;
                     var dark = ((System.Windows.Media.SolidColorBrush)resources["PrimaryBackground"]).Color;
 
-                    Assert.AreEqual(System.Windows.Media.Color.FromRgb(0xF3, 0xF3, 0xF3), light);
-                    Assert.AreEqual(System.Windows.Media.Color.FromRgb(0x20, 0x20, 0x20), dark);
+                    Assert.AreEqual(System.Windows.Media.Color.FromRgb(0xF1, 0xF4, 0xF9), light);
+                    Assert.AreEqual(System.Windows.Media.Color.FromRgb(0x18, 0x1C, 0x20), dark);
                     Assert.AreEqual(1, System.Linq.Enumerable.Count(resources.MergedDictionaries, dictionary => dictionary.Source != null && dictionary.Source.OriginalString.Contains("Themes/")));
                 }
                 finally

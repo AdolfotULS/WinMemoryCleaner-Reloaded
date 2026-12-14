@@ -41,7 +41,7 @@ namespace WinMemoryCleaner
         /// </summary>
         public static WinFormsColor AccentColor
         {
-            get { return GetColor("Accent", WinFormsColor.FromArgb(0x00, 0xAE, 0xF7)); }
+            get { return GetColor("Accent", WinFormsColor.FromArgb(0x8E, 0xD5, 0xFF)); }
         }
 
         /// <summary>
@@ -71,7 +71,7 @@ namespace WinMemoryCleaner
         /// </summary>
         public static WinFormsColor PrimaryBackgroundColor
         {
-            get { return GetColor("PrimaryBackground", WinFormsColor.FromArgb(0x20, 0x20, 0x20)); }
+            get { return GetColor("PrimaryBackground", WinFormsColor.FromArgb(0x18, 0x1C, 0x20)); }
         }
 
         /// <summary>
@@ -79,7 +79,7 @@ namespace WinMemoryCleaner
         /// </summary>
         public static WinFormsColor SecondaryBackgroundColor
         {
-            get { return GetColor("SecondaryBackground", WinFormsColor.FromArgb(0x2C, 0x2C, 0x2C)); }
+            get { return GetColor("SecondaryBackground", WinFormsColor.FromArgb(0x26, 0x2A, 0x2F)); }
         }
 
         /// <summary>
@@ -87,7 +87,7 @@ namespace WinMemoryCleaner
         /// </summary>
         public static WinFormsColor SecondaryBorderColor
         {
-            get { return GetColor("SecondaryBorder", WinFormsColor.FromArgb(0x70, 0x70, 0x70)); }
+            get { return GetColor("SecondaryBorder", WinFormsColor.FromArgb(0x87, 0x92, 0x9A)); }
         }
 
         /// <summary>
@@ -95,7 +95,7 @@ namespace WinMemoryCleaner
         /// </summary>
         public static WinFormsColor SecondaryForegroundColor
         {
-            get { return GetColor("SecondaryForeground", WinFormsColor.White); }
+            get { return GetColor("SecondaryForeground", WinFormsColor.FromArgb(0xE0, 0xE3, 0xE8)); }
         }
 
         /// <summary>

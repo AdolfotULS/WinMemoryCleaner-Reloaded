@@ -2056,6 +2056,9 @@ namespace WinMemoryCleaner
             application.Dispatcher.Invoke((Action)(() =>
             {
                 application.Resources["FontSize"] = fontSize;
+
+                if (fontSize > 0 && !double.IsInfinity(fontSize))
+                    TypeScale.Apply(application.Resources, fontSize);
             }));
         }
 
