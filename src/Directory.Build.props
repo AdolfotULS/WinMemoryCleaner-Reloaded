@@ -1,0 +1,19 @@
+<Project>
+
+  <!-- Shared by WinMemoryCleaner.csproj and Test\WinMemoryCleaner.Tests.csproj -->
+  <PropertyGroup>
+    <!-- C# 14 on .NET Framework 4.8: language features that need no runtime support.
+         Attribute/type polyfills (init, required, records, Index/Range...) come from PolySharp. -->
+    <LangVersion>14</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Pins the C# compiler (Roslyn 5.9, the one in .NET SDK 10.0.4xx) so `dotnet build` and the
+         Visual Studio `msbuild` used in CI compile with the same version, whatever the runner has. -->
+    <PackageReference Include="Microsoft.Net.Compilers.Toolset" Version="5.9.0">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>
