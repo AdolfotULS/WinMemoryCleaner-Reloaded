@@ -214,12 +214,11 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
-        /// Gets the full path of a Windows executable in the system directory (e.g. "cmd.exe").
-        /// The app runs elevated: a bare name is searched in the app folder first, where a planted copy would run elevated.
+        /// Gets the absolute path of an executable in the Windows system directory, so the elevated app never resolves it from its own folder.
         /// </summary>
-        /// <param name="fileName">The executable file name (e.g. "schtasks.exe").</param>
-        /// <returns>The absolute path in the system directory.</returns>
-        public static string GetSystemExecutablePath(string fileName)
+        /// <param name="fileName">The executable file name (e.g. "cmd.exe").</param>
+        /// <returns>The absolute path.</returns>
+        internal static string GetSystemExecutablePath(string fileName)
         {
             if (string.IsNullOrWhiteSpace(fileName))
                 throw new ArgumentNullException("fileName");

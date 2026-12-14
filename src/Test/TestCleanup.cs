@@ -27,7 +27,6 @@ namespace WinMemoryCleaner.Test
         [TearDown]
         public void RestoreSettingsAfterAllTests()
         {
-            // Without elevation, Settings.Save could not write either: the restore fails the same way and nothing changed
             try
             {
                 if (_settings != null)
@@ -38,14 +37,11 @@ namespace WinMemoryCleaner.Test
             }
             catch (System.UnauthorizedAccessException)
             {
-                // Not elevated
             }
             catch (System.Security.SecurityException)
             {
-                // Not elevated
             }
 
-            // Reload the static settings from the restored registry
             Settings.Load();
         }
 
@@ -95,7 +91,6 @@ namespace WinMemoryCleaner.Test
                         if (key == null)
                             return;
 
-                        // Only the values: the settings key also holds the ProcessExclusionList subkey, restored on its own
                         foreach (var name in key.GetValueNames())
                             key.DeleteValue(name, false);
                     }
