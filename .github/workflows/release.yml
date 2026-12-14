@@ -121,7 +121,7 @@ jobs:
         shell: pwsh
         run: |
           $testAssembly = "src\Test\bin\Release\WinMemoryCleaner.Tests.dll"
-          $testRunner = "src\packages\NUnit.Runners.2.6.4\tools\nunit-console.exe"
+          $testRunner = "src\packages\NUnit.ConsoleRunner.3.22.0\tools\nunit3-console.exe"
           
           if (-Not (Test-Path $testRunner)) {
             Write-Host "::error::Test runner not found at $testRunner"
@@ -135,7 +135,7 @@ jobs:
           
           # Integration tests mutate the machine (services, registry, memory) and are excluded in CI.
           Write-Host "Running release gate tests..."
-          & $testRunner $testAssembly /exclude:Integration /xml:TestResults.xml
+          & $testRunner $testAssembly --where "cat != Integration" --result=TestResults.xml --noheader
           
           if ($LASTEXITCODE -ne 0) {
             Write-Host "::error::Release aborted: Tests failed."

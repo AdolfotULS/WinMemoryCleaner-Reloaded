@@ -840,7 +840,7 @@ namespace WinMemoryCleaner.Test
             {
             }
 
-            [TestFixtureSetUp]
+            [OneTimeSetUp]
             public void RegisterProbes()
             {
                 DependencyInjection.Container.Register<ISingletonProbe, SingletonProbe>(true);

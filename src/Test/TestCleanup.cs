@@ -17,14 +17,14 @@ namespace WinMemoryCleaner.Test
         private RegistrySnapshot _processExclusionList;
         private RegistrySnapshot _settings;
 
-        [SetUp]
+        [OneTimeSetUp]
         public void CaptureSettingsBeforeAllTests()
         {
             _settings = RegistrySnapshot.Capture(Constants.App.Registry.Key.Settings);
             _processExclusionList = RegistrySnapshot.Capture(Constants.App.Registry.Key.ProcessExclusionList);
         }
 
-        [TearDown]
+        [OneTimeTearDown]
         public void RestoreSettingsAfterAllTests()
         {
             try
