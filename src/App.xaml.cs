@@ -210,7 +210,7 @@ namespace WinMemoryCleaner
             // DI/IOC
             DependencyInjection.Container.Register<IComputerService, ComputerService>();
             DependencyInjection.Container.Register<IHotkeyService, HotkeyService>();
-            DependencyInjection.Container.Register<INotificationService, NotificationService>();
+            DependencyInjection.Container.Register<INotificationService, NotificationService>(true);
 
             // App properties
             Path = Helper.GetExecutablePath();

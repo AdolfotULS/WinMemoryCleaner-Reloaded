@@ -817,6 +817,56 @@ namespace WinMemoryCleaner.Test
 
         #endregion
 
+        #region DependencyInjection Tests
+
+        [TestFixture]
+        public class DependencyInjectionTests
+        {
+            public interface ISingletonProbe
+            {
+            }
+
+            public class SingletonProbe : ISingletonProbe
+            {
+            }
+
+            public interface ITransientProbe
+            {
+            }
+
+            public class TransientProbe : ITransientProbe
+            {
+            }
+
+            [TestFixtureSetUp]
+            public void RegisterProbes()
+            {
+                DependencyInjection.Container.Register<ISingletonProbe, SingletonProbe>(true);
+                DependencyInjection.Container.Register<ITransientProbe, TransientProbe>();
+            }
+
+            [Test]
+            public void Resolve_SingletonRegistration_ReturnsSameInstance()
+            {
+                var first = DependencyInjection.Container.Resolve<ISingletonProbe>();
+                var second = DependencyInjection.Container.Resolve<ISingletonProbe>();
+
+                Assert.IsNotNull(first);
+                Assert.AreSame(first, second);
+            }
+
+            [Test]
+            public void Resolve_DefaultRegistration_ReturnsNewInstance()
+            {
+                var first = DependencyInjection.Container.Resolve<ITransientProbe>();
+                var second = DependencyInjection.Container.Resolve<ITransientProbe>();
+
+                Assert.AreNotSame(first, second);
+            }
+        }
+
+        #endregion
+
         #region Updater Tests
 
         [TestFixture]
