@@ -1249,10 +1249,52 @@ namespace WinMemoryCleaner.Test
 
             [TestCase("Path")]
             [TestCase("Debugger")]
+            [TestCase("Store")]
             [TestCase("")]
             public void GetSettingNames_DoesNotContainUnknownValues(string name)
             {
                 Assert.IsFalse(Migrator.GetSettingNames().Contains(name));
+            }
+
+            [Test]
+            public void ConvertV28MemoryAreas_MapsOldFlags()
+            {
+                Assert.AreEqual(Enums.Memory.Areas.CombinedPageList | Enums.Memory.Areas.ModifiedPageList | Enums.Memory.Areas.WorkingSet | Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.SystemFileCache | Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.ModifiedFileCache, Migrator.ConvertV28MemoryAreas(1 | 2 | 4 | 8 | 16 | 32));
+                Assert.AreEqual(Enums.Memory.Areas.StandbyListLowPriority | Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.ModifiedFileCache, Migrator.ConvertV28MemoryAreas("16"));
+                Assert.AreEqual(Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.ModifiedFileCache, Migrator.ConvertV28MemoryAreas("garbage"));
+            }
+
+            [Test]
+            public void MigrateSettings_NoUserSettings_DoesNothing()
+            {
+                var userStore = new MemorySettingsStore();
+                var machineStore = new MemorySettingsStore();
+
+                Assert.IsFalse(Migrator.MigrateSettings(userStore, machineStore));
+                Assert.IsNull(machineStore.OpenKey(Constants.App.Registry.Key.Settings));
+            }
+
+            [Test]
+            public void MigrateSettings_CopiesKnownValuesAndTheExclusionList()
+            {
+                var userStore = new MemorySettingsStore();
+                var machineStore = new MemorySettingsStore();
+                userStore.SetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop", 1);
+                userStore.SetValue(Constants.App.Registry.Key.Settings, "MemoryAreas", 8);
+                userStore.SetValue(Constants.App.Registry.Key.Settings, "TrayIcon", 1);
+                userStore.SetValue(Constants.App.Registry.Key.Settings, "Debugger", "C:\\evil.exe");
+                userStore.SetValue(Constants.App.Registry.Key.ProcessExclusionList, "chrome", string.Empty);
+                machineStore.SetValue(Constants.App.Registry.Key.ProcessExclusionList, "stale", string.Empty);
+
+                Assert.IsTrue(Migrator.MigrateSettings(userStore, machineStore));
+
+                Assert.AreEqual(1, machineStore.GetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop"));
+                Assert.AreEqual((int)(Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.ModifiedFileCache), machineStore.GetValue(Constants.App.Registry.Key.Settings, "MemoryAreas"));
+                Assert.AreEqual(1, machineStore.GetValue(Constants.App.Registry.Key.Settings, "TrayIconShowMemoryUsage"));
+                Assert.IsNull(machineStore.GetValue(Constants.App.Registry.Key.Settings, "Debugger"));
+                CollectionAssert.AreEquivalent(new[] { "chrome" }, machineStore.GetValueNames(Constants.App.Registry.Key.ProcessExclusionList));
+                Assert.IsNull(userStore.OpenKey(Constants.App.Registry.Key.Settings));
+                Assert.IsNull(userStore.OpenKey(Constants.App.Registry.Key.ProcessExclusionList));
             }
         }
 
@@ -1732,93 +1774,6 @@ namespace WinMemoryCleaner.Test
             {
                 Assert.Throws<ArgumentNullException>(() => Settings.Store = null);
             }
-
-            private sealed class MemorySettingsStore : ISettingsStore
-            {
-                private readonly Dictionary<string, Dictionary<string, object>> _keys = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
-
-                public int DeletedKeys { get; private set; }
-
-                public ISettingsKey CreateKey(string name)
-                {
-                    Dictionary<string, object> values;
-
-                    if (!_keys.TryGetValue(name, out values))
-                    {
-                        values = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
-                        _keys.Add(name, values);
-                    }
-
-                    return new MemorySettingsKey(values);
-                }
-
-                public void DeleteKey(string name)
-                {
-                    if (_keys.Remove(name))
-                        DeletedKeys++;
-                }
-
-                public ISettingsKey OpenKey(string name)
-                {
-                    Dictionary<string, object> values;
-
-                    return _keys.TryGetValue(name, out values) ? new MemorySettingsKey(values) : null;
-                }
-
-                public object GetValue(string keyName, string name)
-                {
-                    using (var key = OpenKey(keyName))
-                        return key == null ? null : key.GetValue(name);
-                }
-
-                public string[] GetValueNames(string keyName)
-                {
-                    using (var key = OpenKey(keyName))
-                        return key == null ? new string[0] : key.GetValueNames();
-                }
-
-                public void SetValue(string keyName, string name, object value)
-                {
-                    using (var key = CreateKey(keyName))
-                        key.SetValue(name, value);
-                }
-            }
-
-            private sealed class MemorySettingsKey : ISettingsKey
-            {
-                private readonly Dictionary<string, object> _values;
-
-                public MemorySettingsKey(Dictionary<string, object> values)
-                {
-                    _values = values;
-                }
-
-                public void DeleteValue(string name)
-                {
-                    _values.Remove(name);
-                }
-
-                public void Dispose()
-                {
-                }
-
-                public object GetValue(string name)
-                {
-                    object value;
-
-                    return _values.TryGetValue(name, out value) ? value : null;
-                }
-
-                public string[] GetValueNames()
-                {
-                    return _values.Keys.ToArray();
-                }
-
-                public void SetValue(string name, object value)
-                {
-                    _values[name] = value;
-                }
-            }
         }
 
         #endregion
@@ -2146,6 +2101,93 @@ namespace WinMemoryCleaner.Test
         }
 
         #endregion
+    }
+
+    internal sealed class MemorySettingsStore : ISettingsStore
+    {
+        private readonly Dictionary<string, Dictionary<string, object>> _keys = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
+
+        public int DeletedKeys { get; private set; }
+
+        public ISettingsKey CreateKey(string name)
+        {
+            Dictionary<string, object> values;
+
+            if (!_keys.TryGetValue(name, out values))
+            {
+                values = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+                _keys.Add(name, values);
+            }
+
+            return new MemorySettingsKey(values);
+        }
+
+        public void DeleteKey(string name)
+        {
+            if (_keys.Remove(name))
+                DeletedKeys++;
+        }
+
+        public ISettingsKey OpenKey(string name)
+        {
+            Dictionary<string, object> values;
+
+            return _keys.TryGetValue(name, out values) ? new MemorySettingsKey(values) : null;
+        }
+
+        public object GetValue(string keyName, string name)
+        {
+            using (var key = OpenKey(keyName))
+                return key == null ? null : key.GetValue(name);
+        }
+
+        public string[] GetValueNames(string keyName)
+        {
+            using (var key = OpenKey(keyName))
+                return key == null ? new string[0] : key.GetValueNames();
+        }
+
+        public void SetValue(string keyName, string name, object value)
+        {
+            using (var key = CreateKey(keyName))
+                key.SetValue(name, value);
+        }
+    }
+
+    internal sealed class MemorySettingsKey : ISettingsKey
+    {
+        private readonly Dictionary<string, object> _values;
+
+        public MemorySettingsKey(Dictionary<string, object> values)
+        {
+            _values = values;
+        }
+
+        public void DeleteValue(string name)
+        {
+            _values.Remove(name);
+        }
+
+        public void Dispose()
+        {
+        }
+
+        public object GetValue(string name)
+        {
+            object value;
+
+            return _values.TryGetValue(name, out value) ? value : null;
+        }
+
+        public string[] GetValueNames()
+        {
+            return _values.Keys.ToArray();
+        }
+
+        public void SetValue(string name, object value)
+        {
+            _values[name] = value;
+        }
     }
 }
 

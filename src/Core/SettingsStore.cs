@@ -62,10 +62,31 @@ namespace WinMemoryCleaner
     }
 
     /// <summary>
-    /// Settings stored under HKEY_LOCAL_MACHINE.
+    /// Settings stored in the registry, under HKEY_LOCAL_MACHINE by default.
     /// </summary>
     internal sealed class RegistrySettingsStore : ISettingsStore
     {
+        private readonly RegistryKey _root;
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="RegistrySettingsStore" /> class for HKEY_LOCAL_MACHINE.
+        /// </summary>
+        public RegistrySettingsStore()
+            : this(Registry.LocalMachine)
+        {
+        }
+
+        /// <summary>
+        /// Initializes a new instance of the <see cref="RegistrySettingsStore" /> class.
+        /// </summary>
+        /// <param name="root">The registry root key.</param>
+        public RegistrySettingsStore(RegistryKey root)
+        {
+            if (root == null)
+                throw new ArgumentNullException("root");
+
+            _root = root;
+        }
         /// <summary>
         /// Creates or opens a key for writing.
         /// </summary>
@@ -73,7 +94,7 @@ namespace WinMemoryCleaner
         /// <returns>The key, or <c>null</c> when it cannot be created.</returns>
         public ISettingsKey CreateKey(string name)
         {
-            return Wrap(Registry.LocalMachine.CreateSubKey(name));
+            return Wrap(_root.CreateSubKey(name));
         }
 
         /// <summary>
@@ -82,7 +103,7 @@ namespace WinMemoryCleaner
         /// <param name="name">The key name.</param>
         public void DeleteKey(string name)
         {
-            Registry.LocalMachine.DeleteSubKey(name, false);
+            _root.DeleteSubKey(name, false);
         }
 
         /// <summary>
@@ -92,7 +113,7 @@ namespace WinMemoryCleaner
         /// <returns>The key, or <c>null</c> when it does not exist.</returns>
         public ISettingsKey OpenKey(string name)
         {
-            return Wrap(Registry.LocalMachine.OpenSubKey(name));
+            return Wrap(_root.OpenSubKey(name));
         }
 
         private static ISettingsKey Wrap(RegistryKey key)
