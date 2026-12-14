@@ -562,6 +562,13 @@ namespace WinMemoryCleaner.Test
             {
                 Assert.DoesNotThrow(() => new ObservableItem<string>("TestItem", () => "value", null));
             }
+
+            [Test]
+            public void ObservableItem_ToolTip_CanBeSet()
+            {
+                var item = new ObservableItem<bool>("TestItem", () => true, null, true, "Tooltip content");
+                Assert.AreEqual("Tooltip content", item.ToolTip);
+            }
         }
 
         #endregion

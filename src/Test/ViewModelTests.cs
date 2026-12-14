@@ -447,6 +447,19 @@ namespace WinMemoryCleaner.Test
             }
 
             [Test]
+            public void MemoryAreaItems_AllItemsHaveToolTip()
+            {
+                var items = _viewModel.MemoryAreaItems;
+
+                Assert.IsNotNull(items);
+                Assert.AreEqual(8, items.Count);
+                foreach (var item in items)
+                {
+                    Assert.IsFalse(string.IsNullOrEmpty(item.ToolTip));
+                }
+            }
+
+            [Test]
             public void MemoryUsageThresholds_ContainsAllValues1To99()
             {
                 var thresholds = _viewModel.MemoryUsageThresholds;
