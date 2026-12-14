@@ -36,7 +36,7 @@ jobs:
 
       - name: Restore NuGet packages
         shell: pwsh
-        run: nuget restore src\WinMemoryCleaner.sln
+        run: msbuild src\WinMemoryCleaner.sln /t:Restore
 
       - name: Build solution
         shell: pwsh

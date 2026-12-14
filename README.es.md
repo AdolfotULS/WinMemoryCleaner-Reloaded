@@ -58,6 +58,8 @@ Todo lo siguiente es nuevo desde la versión original 3.0.8. El detalle completo
 | Scoop | `scoop bucket add reloaded https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded` y luego `scoop install reloaded/winmemorycleaner-reloaded` |
 | WinGet | Aún no publicado. ID previsto: `AdolfotULS.WinMemoryCleaner-Reloaded`. |
 
+Requiere **Windows 7 SP1 o posterior** y **.NET Framework 4.8** (incluido en Windows 10 1903+ y Windows 11; en sistemas anteriores, [descárgalo de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48)).
+
 Las compilaciones **no tienen firma de código**, así que SmartScreen puede advertir la primera vez. Compara el hash con el archivo `.sha256` de la versión:
 
 ```powershell
@@ -119,19 +121,18 @@ Herramientas complementarias: [RAMMap](https://learn.microsoft.com/es-es/sysinte
 <details>
 <summary><b>Compilar desde el código</b></summary>
 
-WPF sobre .NET Framework 4.0, MVVM, sin dependencias de terceros en tiempo de ejecución. Requiere Visual Studio o Build Tools con los paquetes de destino de .NET Framework 4.x.
+WPF sobre .NET Framework 4.8 (proyectos en formato SDK, C# 7.3), MVVM, sin dependencias de terceros en tiempo de ejecución. Requiere el .NET SDK (`dotnet build`), o Visual Studio / Build Tools con la carga de trabajo de herramientas de compilación de escritorio .NET, que incluye el .NET SDK que `msbuild` necesita para resolver `Microsoft.NET.Sdk`. El paquete de destino de .NET Framework 4.8 es opcional: los ensamblados de referencia vienen de NuGet.
 
 ```cmd
-nuget restore src\WinMemoryCleaner.sln
-msbuild src\WinMemoryCleaner.sln /p:Configuration=Release
+dotnet build src\WinMemoryCleaner.sln -c Release
 ```
 
-Desde la línea de comandos no hacen falta derechos de administrador. La primera compilación dentro de Visual Studio sí los necesita, por los ensamblados de referencia del diseñador XAML.
+o `msbuild src\WinMemoryCleaner.sln /restore /p:Configuration=Release`. No hacen falta derechos de administrador.
 
 Tests unitarios (la categoría `Integration` modifica el equipo, así que solo se ejecuta si se pide por nombre):
 
 ```cmd
-src\packages\NUnit.ConsoleRunner.3.22.0\tools\nunit3-console.exe src\Test\bin\Release\WinMemoryCleaner.Tests.dll --where "cat != Integration"
+%USERPROFILE%\.nuget\packages\nunit.consolerunner\3.22.0\tools\nunit3-console.exe src\Test\bin\Release\WinMemoryCleaner.Tests.dll --where "cat != Integration"
 ```
 
 Regenera las capturas de `docs/assets/images` con `--where "cat == Screenshots"`.

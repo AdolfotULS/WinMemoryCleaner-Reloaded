@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Security;
 using System.Security.Principal;
 using System.ServiceProcess;
@@ -51,13 +52,8 @@ namespace WinMemoryCleaner
         /// </summary>
         public App()
         {
-            // Log
-            Logger.Level = IsInDebugMode ? Enums.Log.Levels.Debug : Enums.Log.Levels.Information;
-
-            // Events
-            AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
-            AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
-            Dispatcher.UnhandledException += OnDispatcherUnhandledException;
+            FrameworkCheck.Ensure();
+            InitializeHandlers();
         }
 
         #endregion
@@ -209,6 +205,22 @@ namespace WinMemoryCleaner
         #endregion
 
         #region Methods
+
+        /// <summary>
+        /// Sets the log level and subscribes the process and dispatcher handlers.
+        /// Kept out of the constructor so the JIT compiles nothing else before <see cref="FrameworkCheck.Ensure" /> has run.
+        /// </summary>
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private void InitializeHandlers()
+        {
+            // Log
+            Logger.Level = IsInDebugMode ? Enums.Log.Levels.Debug : Enums.Log.Levels.Information;
+
+            // Events
+            AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
+            AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
+            Dispatcher.UnhandledException += OnDispatcherUnhandledException;
+        }
 
         private void Initialize()
         {

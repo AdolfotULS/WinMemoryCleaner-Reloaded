@@ -58,6 +58,8 @@ Everything below is new since the original 3.0.8. Full detail in the [changelog]
 | Scoop | `scoop bucket add reloaded https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded` then `scoop install reloaded/winmemorycleaner-reloaded` |
 | WinGet | Not published yet. Planned ID: `AdolfotULS.WinMemoryCleaner-Reloaded`. |
 
+Requires **Windows 7 SP1 or later** and **.NET Framework 4.8** (included in Windows 10 1903+ and Windows 11; for older systems, [download it from Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48)).
+
 Builds are **not code-signed**, so SmartScreen may warn on first run. Check the hash against the release's `.sha256` file:
 
 ```powershell
@@ -119,19 +121,18 @@ Companion tools: [RAMMap](https://learn.microsoft.com/en-us/sysinternals/downloa
 <details>
 <summary><b>Build from source</b></summary>
 
-WPF on .NET Framework 4.0, MVVM, no third-party runtime dependencies. Needs Visual Studio or Build Tools with the .NET Framework 4.x targeting packs.
+WPF on .NET Framework 4.8 (SDK-style projects, C# 7.3), MVVM, no third-party runtime dependencies. Needs the .NET SDK (`dotnet build`), or Visual Studio / Build Tools with the .NET desktop build tools workload, which includes the .NET SDK that `msbuild` needs to resolve `Microsoft.NET.Sdk`. The .NET Framework 4.8 targeting pack is optional: the reference assemblies come from NuGet.
 
 ```cmd
-nuget restore src\WinMemoryCleaner.sln
-msbuild src\WinMemoryCleaner.sln /p:Configuration=Release
+dotnet build src\WinMemoryCleaner.sln -c Release
 ```
 
-No administrator rights needed from the command line. The first build inside Visual Studio does need them, for the XAML designer reference assemblies.
+or `msbuild src\WinMemoryCleaner.sln /restore /p:Configuration=Release`. No administrator rights needed.
 
 Unit tests (the `Integration` category changes the machine, so it only runs when asked for by name):
 
 ```cmd
-src\packages\NUnit.ConsoleRunner.3.22.0\tools\nunit3-console.exe src\Test\bin\Release\WinMemoryCleaner.Tests.dll --where "cat != Integration"
+%USERPROFILE%\.nuget\packages\nunit.consolerunner\3.22.0\tools\nunit3-console.exe src\Test\bin\Release\WinMemoryCleaner.Tests.dll --where "cat != Integration"
 ```
 
 Regenerate the screenshots in `docs/assets/images` with `--where "cat == Screenshots"`.

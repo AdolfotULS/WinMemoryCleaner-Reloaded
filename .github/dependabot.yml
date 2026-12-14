@@ -8,10 +8,6 @@ updates:
     labels:
       - "dependencies"
       - "nuget"
-    ignore:
-      - dependency-name: "NUnit"
-      - dependency-name: "NUnit.Runners"
-      - dependency-name: "NUnitTestAdapter"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
