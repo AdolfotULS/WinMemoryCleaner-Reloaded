@@ -809,6 +809,8 @@ namespace WinMemoryCleaner
             if (!OperatingSystem.HasModifiedFileCache)
                 throw new Exception(string.Format(Localizer.Culture, Localizer.String.ErrorMemoryAreaOptimizationNotSupported, Localizer.String.ModifiedFileCache));
 
+            var errors = new StringBuilder();
+
             foreach (var drive in DriveInfo.GetDrives())
             {
                 if (drive == null || drive.DriveType != DriveType.Fixed || string.IsNullOrWhiteSpace(drive.Name))
@@ -829,9 +831,17 @@ namespace WinMemoryCleaner
                     }
 
                     if (!NativeMethods.FlushFileBuffers(handle))
-                        throw new Win32Exception(Marshal.GetLastWin32Error());
+                    {
+                        if (errors.Length > 0)
+                            errors.Append(" | ");
+
+                        errors.Append(string.Format(Localizer.Culture, "{0}: {1}", drive.Name, new Win32Exception(Marshal.GetLastWin32Error()).Message));
+                    }
                 }
             }
+
+            if (errors.Length > 0)
+                throw new Exception(errors.ToString());
         }
 
         /// <summary>
