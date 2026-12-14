@@ -1146,6 +1146,30 @@ namespace WinMemoryCleaner.Test
 
         #endregion
 
+        #region Startup Task Tests
+
+        [TestFixture]
+        public class StartupTaskTests
+        {
+            [Test]
+            public void CreateTaskXml_EscapesValuesAndIsValidXml()
+            {
+                var xml = StartupTask.CreateTaskXml("Title <&>", @"C:\Tools & Apps\app.exe", "S-1-5-21-1", "Author 'A'", new DateTime(2026, 12, 13, 10, 20, 30), @"DOMAIN\user&name");
+
+                var document = System.Xml.Linq.XDocument.Parse(xml);
+                var ns = System.Xml.Linq.XNamespace.Get("http://schemas.microsoft.com/windows/2004/02/mit/task");
+
+                Assert.AreEqual(@"""C:\Tools & Apps\app.exe""", document.Descendants(ns + "Command").Single().Value);
+                Assert.AreEqual(@"DOMAIN\user&name", document.Descendants(ns + "LogonTrigger").Single().Element(ns + "UserId").Value);
+                Assert.AreEqual("S-1-5-21-1", document.Descendants(ns + "Principal").Single().Element(ns + "UserId").Value);
+                Assert.AreEqual("Author 'A'", document.Descendants(ns + "Author").Single().Value);
+                Assert.AreEqual("2026-12-13T10:20:30", document.Descendants(ns + "Date").Single().Value);
+                Assert.AreEqual("Runs Title <&> at logon.", document.Descendants(ns + "Description").Single().Value);
+            }
+        }
+
+        #endregion
+
         #region Migrator Tests
 
         [TestFixture]
