@@ -359,8 +359,8 @@ namespace WinMemoryCleaner
                 MainWindow.Activate();
                 MainWindow.Focus();
 
-                MainWindow.Topmost = true;
-                MainWindow.Topmost = Settings.AlwaysOnTop;
+                MainWindow.SetCurrentValue(Window.TopmostProperty, true);
+                MainWindow.SetCurrentValue(Window.TopmostProperty, Settings.AlwaysOnTop);
             }
         }
 
@@ -545,8 +545,8 @@ namespace WinMemoryCleaner
                         if (MainWindow.OwnedWindows.Cast<View>().Any(window => window != null && window.IsDialog))
                         {
                             MainWindow.Activate();
-                            MainWindow.Topmost = true;
-                            MainWindow.Topmost = Settings.AlwaysOnTop;
+                            MainWindow.SetCurrentValue(Window.TopmostProperty, true);
+                            MainWindow.SetCurrentValue(Window.TopmostProperty, Settings.AlwaysOnTop);
 
                             return;
                         }
@@ -561,8 +561,8 @@ namespace WinMemoryCleaner
                             MainWindow.Activate();
                             MainWindow.Focus();
 
-                            MainWindow.Topmost = true;
-                            MainWindow.Topmost = Settings.AlwaysOnTop;
+                            MainWindow.SetCurrentValue(Window.TopmostProperty, true);
+                            MainWindow.SetCurrentValue(Window.TopmostProperty, Settings.AlwaysOnTop);
                             MainWindow.ShowInTaskbar = true;
 
                             // Focus the Optimize button when restoring from notification area
@@ -684,8 +684,8 @@ namespace WinMemoryCleaner
                             mainWindow.Show();
                             mainWindow.Activate();
                             mainWindow.Focus();
-                            mainWindow.Topmost = true;
-                            mainWindow.Topmost = Settings.AlwaysOnTop;
+                            mainWindow.SetCurrentValue(Window.TopmostProperty, true);
+                            mainWindow.SetCurrentValue(Window.TopmostProperty, Settings.AlwaysOnTop);
                         }
 
                         // Single instance: a second launch signals this instance to show the main window

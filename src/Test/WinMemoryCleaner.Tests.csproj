@@ -41,6 +41,7 @@
     <Compile Include="ScreenshotTests.cs" />
     <Compile Include="ServiceTests.cs" />
     <Compile Include="TestCleanup.cs" />
+    <Compile Include="TopmostBindingTests.cs" />
     <Compile Include="ViewModelTests.cs" />
   </ItemGroup>
   <ItemGroup>
