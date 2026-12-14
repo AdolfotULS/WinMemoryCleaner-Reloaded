@@ -192,6 +192,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <!-- Settings -->
                 <GroupBox Grid.Column="0"
@@ -321,10 +322,74 @@
                                    Visibility="{Binding IsOptimizationKeyValid, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}" />
                     </StackPanel>
                 </GroupBox>
+                <!-- Optimize On Process Start -->
+                <GroupBox Grid.Column="0"
+                          Grid.Row="3"
+                          Header="{Binding Path=(local:Localizer.String).OptimizeOnProcessStart}"
+                          Margin="0, 5, 5, 0">
+                    <StackPanel>
+                        <ItemsControl ItemsSource="{Binding ProcessStartList}"
+                                      Name="ProcessStartList">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0, 5, 10, 0"
+                                                Orientation="Horizontal">
+                                        <Button Command="{Binding MainViewModel.RemoveProcessFromStartListCommand, Source={StaticResource ViewModelLocator}}"
+                                                CommandParameter="{Binding}"
+                                                Content="-"
+                                                Padding="7, 0, 7, 0"
+                                                ToolTip="{Binding Path=(local:Localizer.String).Remove}"
+                                                VerticalAlignment="Center" />
+                                        <TextBlock Foreground="{DynamicResource SecondaryForeground}"
+                                                   Margin="5, 0, 0, 0"
+                                                   Text="{Binding}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <Grid Margin="0, 5, 0, 0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ComboBox DropDownOpened="OnProcessesDropDownOpened"
+                                      Grid.Column="0"
+                                      IsEditable="True"
+                                      ItemsSource="{Binding Processes}"
+                                      Name="ProcessStartProcesses"
+                                      VerticalAlignment="Center" />
+                            <Button Command="{Binding AddProcessToStartListCommand}"
+                                    CommandParameter="{Binding ElementName=ProcessStartProcesses, Path=Text}"
+                                    Content="+"
+                                    Grid.Column="1"
+                                    Margin="5, 0, 0, 0"
+                                    Padding="7, 0, 7, 2"
+                                    ToolTip="{Binding Path=(local:Localizer.String).Add}"
+                                    VerticalAlignment="Stretch" />
+                            <Button Click="OnBrowseProcessStartClick"
+                                    Content="..."
+                                    Grid.Column="2"
+                                    Margin="5, 0, 0, 0"
+                                    Padding="7, 0, 7, 2"
+                                    VerticalAlignment="Stretch">
+                                <Button.ToolTip>
+                                    <TextBlock Text="{Binding Path=(local:Localizer.String).Add, StringFormat={}{0} (.exe)}" />
+                                </Button.ToolTip>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </GroupBox>
                 <!-- Tray Icon | Process Exclusion List | Auto Optimization -->
                 <Grid Grid.Column="1"
                       Grid.Row="0"
-                      Grid.RowSpan="3"
+                      Grid.RowSpan="4"
                       VerticalAlignment="Stretch">
                     <Grid.MaxHeight>
                         <MultiBinding Converter="{StaticResource SumNumericConverter}">
@@ -661,6 +726,10 @@
                             <CheckBox Content="{Binding Path=(local:Localizer.String).SkipAutoOptimizationOnFullScreen}"
                                       IsChecked="{Binding SkipAutoOptimizationOnFullScreen}"
                                       Margin="0, 9, 0, 0"
+                                      VerticalAlignment="Center" />
+                            <CheckBox Content="{Binding Path=(local:Localizer.String).ExcludeForegroundApp}"
+                                      IsChecked="{Binding ExcludeForegroundApp}"
+                                      Margin="0, 3, 0, 0"
                                       VerticalAlignment="Center" />
                         </StackPanel>
                     </GroupBox>

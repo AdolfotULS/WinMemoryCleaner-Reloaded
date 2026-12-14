@@ -30,6 +30,7 @@ namespace WinMemoryCleaner
         private DateTimeOffset _lastAutoOptimizationByInterval = DateTimeOffset.Now;
         private DateTimeOffset _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
         private string _lastOptimization;
+        private readonly ProcessStartMonitor _processStartMonitor = new ProcessStartMonitor();
         private readonly object _lockObject = new object();
         private byte _optimizationProgressPercentage;
         private string _optimizationProgressStep = Localizer.String.Optimize;
@@ -64,6 +65,8 @@ namespace WinMemoryCleaner
             AddProcessToExclusionListCommand = new RelayCommand<string>(AddProcessToExclusionList, () => CanAddProcessToExclusionList);
             OptimizeCommand = new RelayCommand(() => OptimizeAsync(Enums.Memory.Optimization.Reason.Manual), () => CanOptimize);
             RemoveProcessFromExclusionListCommand = new RelayCommand<string>(RemoveProcessFromExclusionList);
+            AddProcessToStartListCommand = new RelayCommand<string>(AddProcessToStartList);
+            RemoveProcessFromStartListCommand = new RelayCommand<string>(RemoveProcessFromStartList);
             ResetSettingsToDefaultConfigurationCommand = new RelayCommand(ResetSettingsToDefaultConfiguration);
 
             if (notificationService != null)
@@ -906,6 +909,44 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
+        /// Gets the processes that start an automatic optimization when they start.
+        /// </summary>
+        /// <value>
+        /// The process names.
+        /// </value>
+        public ObservableCollection<string> ProcessStartList
+        {
+            get { return new ObservableCollection<string>(Settings.ProcessStartList); }
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether automatic optimizations leave the app in use untouched.
+        /// </summary>
+        /// <value>
+        ///   <c>true</c> to skip the app in use; otherwise, <c>false</c>.
+        /// </value>
+        public bool ExcludeForegroundApp
+        {
+            get { return Settings.ExcludeForegroundApp; }
+            set
+            {
+                try
+                {
+                    IsBusy = true;
+
+                    Settings.ExcludeForegroundApp = value;
+                    Settings.Save();
+
+                    RaisePropertyChanged();
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
+        }
+
+        /// <summary>
         /// Gets or sets a value indicating whether [skip automatic optimization while a fullscreen app is running].
         /// </summary>
         /// <value>
@@ -1719,6 +1760,16 @@ namespace WinMemoryCleaner
         public ICommand AddProcessToExclusionListCommand { get; private set; }
 
         /// <summary>
+        /// Gets the command that adds a process to the list of processes that start an automatic optimization.
+        /// </summary>
+        public ICommand AddProcessToStartListCommand { get; private set; }
+
+        /// <summary>
+        /// Gets the command that removes a process from the list of processes that start an automatic optimization.
+        /// </summary>
+        public ICommand RemoveProcessFromStartListCommand { get; private set; }
+
+        /// <summary>
         /// Gets the optimize command.
         /// </summary>
         /// <value>
@@ -1883,12 +1934,16 @@ namespace WinMemoryCleaner
                             // Interval | Memory usage (same policy as the Windows service)
                             var reason = OptimizationPolicy.GetDueReason(Computer.Memory, _lastAutoOptimizationByInterval, _lastAutoOptimizationByMemoryUsage);
 
+                            // A watched app started
+                            if (!reason.HasValue && _processStartMonitor.Check() != null)
+                                reason = Enums.Memory.Optimization.Reason.ProcessStart;
+
                             // Only move the timestamp when the optimization really started (it is ignored while another one runs)
                             if (reason.HasValue && OptimizeAsync(reason.Value))
                             {
                                 if (reason.Value == Enums.Memory.Optimization.Reason.Schedule)
                                     _lastAutoOptimizationByInterval = DateTimeOffset.Now;
-                                else
+                                else if (reason.Value == Enums.Memory.Optimization.Reason.LowMemory)
                                     _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
                             }
                         }
@@ -2240,6 +2295,40 @@ namespace WinMemoryCleaner
         /// Removes the process from exclusion list.
         /// </summary>
         /// <param name="process">The process.</param>
+        private void AddProcessToStartList(string process)
+        {
+            try
+            {
+                IsBusy = true;
+
+                if (Settings.AddToProcessStartList(process))
+                    Settings.Save();
+
+                RaisePropertyChanged(() => ProcessStartList);
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        private void RemoveProcessFromStartList(string process)
+        {
+            try
+            {
+                IsBusy = true;
+
+                if (Settings.RemoveFromProcessStartList(process))
+                    Settings.Save();
+
+                RaisePropertyChanged(() => ProcessStartList);
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
         private void RemoveProcessFromExclusionList(string process)
         {
             try

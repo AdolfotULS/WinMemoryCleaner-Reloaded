@@ -131,6 +131,7 @@
     <Compile Include="Core\OptimizationPolicy.cs" />
     <Compile Include="Core\Settings.cs" />
     <Compile Include="Core\CommandLine.cs" />
+    <Compile Include="Core\ProcessStartMonitor.cs" />
     <Compile Include="Core\SettingsStore.cs" />
     <Compile Include="Core\StartupTask.cs" />
     <Compile Include="Core\Structs.cs" />

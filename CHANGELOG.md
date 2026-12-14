@@ -2,6 +2,14 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.14
+
+**2026-12-14**
+
+- Added **Optimize when these apps start**: an automatic optimization runs when one of the listed apps starts, to give it memory (upstream issue #109)
+- Added **Skip the app in use**: automatic optimizations leave the working set of the app you are using untouched, so it does not stutter or lose its state (upstream issue #131)
+- Both work in the app and in the Windows service
+
 ### 3.0.13
 
 **2026-12-14**
