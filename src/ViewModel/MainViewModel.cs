@@ -2670,6 +2670,8 @@ namespace WinMemoryCleaner
             RaisePropertyChanged(() => IsCustomPreset);
             RaisePropertyChanged(() => CanEditSelectedPreset);
             RaisePropertyChanged(() => PresetToolTip);
+
+            CommandManager.InvalidateRequerySuggested();
         }
 
         /// <summary>
