@@ -2,6 +2,22 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.12
+
+**2026-12-13**
+
+- Security: updates are now downloaded to a folder only administrators can change, so another program cannot swap the file before it is installed
+- Security: system tools (`schtasks`, `cmd`) are started from the Windows folder, never from the app folder
+- Security: the settings migration only copies known settings from the user registry
+- Fixed the notification area menu being rebuilt by a second, never released notification service after an update
+- Fixed the Working Set optimization stopping for every remaining process when one process exited during it
+- Fixed debug messages appearing in the console with `/Optimize`
+- Fixed the modified file cache flush stopping at the first volume that failed
+- Fixed the process exclusion list being lost if saving was interrupted
+- Fixed the startup task temporary file not being deleted after an error
+- The app no longer rewrites every setting at startup
+- More automated tests; tests no longer change the real app settings
+
 ### 3.0.11
 
 **2026-12-13**
