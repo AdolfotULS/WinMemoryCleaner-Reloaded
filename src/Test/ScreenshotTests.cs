@@ -1,6 +1,7 @@
 ﻿using NUnit.Framework;
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows;
@@ -43,21 +44,7 @@ namespace WinMemoryCleaner.Test
                 Settings.ThemeMode = theme;
                 Settings.Save();
 
-                if (App.Version == null)
-                    typeof(App).GetProperty("Version").SetValue(null, typeof(App).Assembly.GetName().Version, null);
-
-                if (_application == null)
-                {
-                    DependencyInjection.Container.Register<IComputerService, ComputerService>();
-                    DependencyInjection.Container.Register<IHotkeyService, HotkeyService>();
-                    DependencyInjection.Container.Register<INotificationService>(new SilentNotificationService());
-
-                    _application = Application.Current ?? new Application();
-                    _application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-                    _application.Resources = LoadAppResources();
-                }
-
-                ThemeManager.Apply(theme);
+                PrepareApplication(theme);
 
                 var directory = Environment.GetEnvironmentVariable("WMC_SCREENSHOT_DIR");
 
@@ -72,8 +59,16 @@ namespace WinMemoryCleaner.Test
                 try
                 {
                     viewModel.SelectedProcess = "explorer";
-                    Render(window, Path.Combine(directory, "main-window" + suffix + ".png"));
+                    viewModel.AddProcessToExclusionListCommand.Execute("explorer");
+                    viewModel.SelectedProcess = string.Empty;
 
+                    for (var tab = 0; tab < TabNames.Length; tab++)
+                    {
+                        viewModel.SelectedTab = tab;
+                        Render(window, Path.Combine(directory, (tab == 0 ? "main-window" : "main-window-" + TabNames[tab]) + suffix + ".png"));
+                    }
+
+                    viewModel.SelectedTab = 0;
                     viewModel.ShowVirtualMemory = true;
                     viewModel.CompactMode = true;
                     Render(window, Path.Combine(directory, "main-window-compact" + suffix + ".png"));
@@ -89,6 +84,81 @@ namespace WinMemoryCleaner.Test
                 Settings.Store = previousStore;
                 Settings.Load();
             }
+        }
+
+        /// <summary>
+        /// Renders the Settings tab in long and short languages, to check that no text is cut or overlaps. The images go to WMC_SCREENSHOT_DIR or the work directory, not to the documentation.
+        /// </summary>
+        [TestCase("de")]
+        [TestCase("ru")]
+        [TestCase("pt-BR")]
+        [TestCase("en")]
+        [TestCase("es")]
+        public void RenderSettingsTabInLanguage(string culture)
+        {
+            var previousStore = Settings.Store;
+            Settings.Store = new MemorySettingsStore();
+
+            try
+            {
+                Settings.Reset();
+                Settings.ThemeMode = Enums.ThemeMode.Dark;
+                Settings.Save();
+
+                PrepareApplication(Enums.ThemeMode.Dark);
+
+                var directory = Environment.GetEnvironmentVariable("WMC_SCREENSHOT_DIR");
+
+                if (string.IsNullOrEmpty(directory))
+                    directory = TestContext.CurrentContext.WorkDirectory;
+
+                var window = new MainWindow();
+                var viewModel = (MainViewModel)window.DataContext;
+
+                try
+                {
+                    viewModel.Language = Localizer.Languages.First(language => language.Name.StartsWith(culture, StringComparison.OrdinalIgnoreCase));
+                    viewModel.SelectedProcess = string.Empty;
+
+                    for (var tab = 0; tab < TabNames.Length; tab++)
+                    {
+                        viewModel.SelectedTab = tab;
+                        Render(window, Path.Combine(directory, "main-window-" + TabNames[tab] + "-" + culture + ".png"));
+                    }
+                }
+                finally
+                {
+                    viewModel.Language = Localizer.Languages.First(language => language.Name.StartsWith("en", StringComparison.OrdinalIgnoreCase));
+                    viewModel.Dispose();
+                    window.Close();
+                }
+            }
+            finally
+            {
+                Settings.Store = previousStore;
+                Settings.Load();
+            }
+        }
+
+        private static readonly string[] TabNames = ["memory", "automation", "tray", "settings"];
+
+        private static void PrepareApplication(Enums.ThemeMode theme)
+        {
+            if (App.Version == null)
+                typeof(App).GetProperty("Version").SetValue(null, typeof(App).Assembly.GetName().Version, null);
+
+            if (_application == null)
+            {
+                DependencyInjection.Container.Register<IComputerService, ComputerService>();
+                DependencyInjection.Container.Register<IHotkeyService, HotkeyService>();
+                DependencyInjection.Container.Register<INotificationService>(new SilentNotificationService());
+
+                _application = Application.Current ?? new Application();
+                _application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                _application.Resources = LoadAppResources();
+            }
+
+            ThemeManager.Apply(theme);
         }
 
         internal static ResourceDictionary LoadAppResources(bool includeViewModelLocator = true)

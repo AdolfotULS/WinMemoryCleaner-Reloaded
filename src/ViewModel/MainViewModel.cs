@@ -19,6 +19,8 @@ namespace WinMemoryCleaner
     {
         #region Fields
 
+        private const int TabCount = 4;
+
         private readonly CancellationTokenSource _cancellationTokenSource = new CancellationTokenSource();
         private readonly IComputerService _computerService;
         private readonly IHotkeyService _hotKeyService;
@@ -727,12 +729,41 @@ namespace WinMemoryCleaner
                     RaisePropertyChanged();
                     RaisePropertyChanged(() => CanOptimize);
                     RaisePropertyChanged(() => MemoryAreaItems);
+                    RaisePropertyChanged(() => MemoryAreasSelectedDescription);
                 }
                 finally
                 {
                     IsBusy = false;
                 }
             }
+        }
+
+        /// <summary>
+        /// Gets how many of the memory areas this system supports are selected, as "N of M selected".
+        /// </summary>
+        public string MemoryAreasSelectedDescription
+        {
+            get
+            {
+                var supported = SupportedMemoryAreas;
+
+                return string.Format(Localizer.Culture, Localizer.String.MemoryAreasSelected, CountAreas(MemoryAreas & supported), CountAreas(supported));
+            }
+        }
+
+        /// <summary>
+        /// Counts the memory areas set in a combination of flags.
+        /// </summary>
+        /// <param name="areas">The memory areas.</param>
+        /// <returns>The number of areas.</returns>
+        internal static int CountAreas(Enums.Memory.Areas areas)
+        {
+            var count = 0;
+
+            for (var value = (int)areas; value != 0; value &= value - 1)
+                count++;
+
+            return count;
         }
 
         /// <summary>
@@ -999,6 +1030,7 @@ namespace WinMemoryCleaner
                     RaisePropertyChanged(() => ExcludeForegroundApp);
                     RaisePropertyChanged(() => MemoryAreas);
                     RaisePropertyChanged(() => MemoryAreaItems);
+                    RaisePropertyChanged(() => MemoryAreasSelectedDescription);
                     RaisePropertyChanged(() => Processes);
                     RaisePropertyChanged(() => ProcessExclusionList);
                     RaisePropertyChanged(() => ProcessStartList);
@@ -1021,7 +1053,7 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Gets the memory areas this system supports (the others are dropped from the settings by <see cref="MemoryAreas" />).
         /// </summary>
-        private Enums.Memory.Areas SupportedMemoryAreas
+        internal Enums.Memory.Areas SupportedMemoryAreas
         {
             get
             {
@@ -1351,6 +1383,24 @@ namespace WinMemoryCleaner
             set
             {
                 field = value;
+                RaisePropertyChanged();
+            }
+        }
+
+        /// <summary>
+        /// Gets or sets the index of the main window tab that is open; it is saved so the window opens on it next time.
+        /// </summary>
+        public int SelectedTab
+        {
+            get { return Settings.SelectedTab is >= 0 and < TabCount ? Settings.SelectedTab : 0; }
+            set
+            {
+                if (value is < 0 or >= TabCount || value == Settings.SelectedTab)
+                    return;
+
+                Settings.SelectedTab = value;
+                Settings.Save();
+
                 RaisePropertyChanged();
             }
         }

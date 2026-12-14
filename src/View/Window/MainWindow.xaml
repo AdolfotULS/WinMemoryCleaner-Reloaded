@@ -23,13 +23,96 @@
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="40" CornerRadius="0" GlassFrameThickness="0" ResizeBorderThickness="0" UseAeroCaptionButtons="False" />
     </WindowChrome.WindowChrome>
+    <local:View.Resources>
+        <!-- A process in a list: a chip with its name and a remove button -->
+        <Style x:Key="ChipRemoveButton" TargetType="{x:Type Button}" BasedOn="{StaticResource IconButton}">
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Margin" Value="4, 0, 0, 0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="Padding" Value="3" />
+            <Setter Property="Tag" Value="{StaticResource IconClose}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Width" Value="18" />
+        </Style>
+        <Style x:Key="ProcessChip" TargetType="{x:Type Border}">
+            <Setter Property="Background" Value="{DynamicResource SecondaryBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource OutlineVariant}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{StaticResource SmallCornerRadius}" />
+            <Setter Property="Margin" Value="0, 0, 6, 6" />
+            <Setter Property="Padding" Value="8, 2, 3, 2" />
+        </Style>
+        <!-- As tall as a row of chips, so the first chip does not resize the window -->
+        <Style x:Key="EmptyState" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource TextBodySm}">
+            <Setter Property="Foreground" Value="{DynamicResource SecondaryDisabled}" />
+            <Setter Property="Margin" Value="0, 0, 0, 6" />
+            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="Padding" Value="0, 3, 0, 0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <!-- A label above a field (Settings tab) -->
+        <Style x:Key="FieldLabel" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource TextLabelSm}">
+            <Setter Property="Foreground" Value="{DynamicResource OnSurfaceVariant}" />
+            <Setter Property="Margin" Value="0, 0, 0, 4" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <!-- A label in front of a field (Tray Icon tab) -->
+        <Style x:Key="RowLabel" TargetType="{x:Type TextBlock}" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Margin" Value="0, 0, 8, 0" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <DataTemplate x:Key="BrushItemTemplate">
+            <StackPanel Orientation="Horizontal"
+                        VerticalAlignment="Center">
+                <Rectangle Fill="{Binding}"
+                           Height="16"
+                           RadiusX="3"
+                           RadiusY="3"
+                           Stroke="{DynamicResource SecondaryBorder}"
+                           StrokeThickness="1"
+                           VerticalAlignment="Center"
+                           Width="16" />
+                <TextBlock FontFamily="{DynamicResource FontFamilyMono}"
+                           Margin="6, 0, 0, 0"
+                           Text="{Binding Converter={StaticResource BrushToHexConverter}}"
+                           VerticalAlignment="Center" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="ThresholdItemTemplate">
+            <TextBlock FontFamily="{DynamicResource FontFamilyMono}"
+                       Text="{Binding StringFormat={}{0:D2}}"
+                       VerticalAlignment="Center" />
+        </DataTemplate>
+        <!-- A check box whose text wraps (long translations) -->
+        <DataTemplate x:Key="WrappingCheckBoxTemplate">
+            <CheckBox IsChecked="{Binding Value, Mode=TwoWay}"
+                      IsEnabled="{Binding IsEnabled}"
+                      Margin="0, 0, 8, 4"
+                      VerticalAlignment="Top">
+                <TextBlock Text="{Binding Name}"
+                           TextWrapping="Wrap" />
+            </CheckBox>
+        </DataTemplate>
+    </local:View.Resources>
     <!-- Window -->
-    <Border Background="{DynamicResource PrimaryBackground}" 
-            BorderBrush="{DynamicResource PrimaryBorder}" 
+    <Border Background="{DynamicResource PrimaryBackground}"
+            BorderBrush="{DynamicResource PrimaryBorder}"
             BorderThickness="{x:Static local:WindowCorners.BorderThickness}"
             CornerRadius="{x:Static local:WindowCorners.CornerRadius}"
             IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}, FallbackValue=True}">
         <StackPanel>
+            <StackPanel.Style>
+                <Style TargetType="{x:Type StackPanel}">
+                    <Setter Property="Width" Value="640" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding CompactMode}" Value="True">
+                            <Setter Property="Width" Value="440" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </StackPanel.Style>
             <!-- Header -->
             <Grid Margin="12, 6, 6, 0" MinHeight="34">
                 <Grid.ColumnDefinitions>
@@ -47,6 +130,7 @@
                     <TextBlock Margin="8, 0, 0, 0"
                                Style="{StaticResource TextTitleMd}"
                                Text="{Binding Title}"
+                               TextTrimming="CharacterEllipsis"
                                VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Grid.Column="1"
@@ -61,7 +145,6 @@
                             Tag="{StaticResource IconHelpOutline}"
                             ToolTip="{Binding Path=(local:Localizer.String).Help}"
                             VerticalAlignment="Center"
-                            Visibility="{Binding CompactMode, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Visible}}"
                             WindowChrome.IsHitTestVisibleInChrome="True"
                             x:Name="HelpButton">
                         <Button.Resources>
@@ -87,11 +170,11 @@
                                 <MenuItem Click="OnResetSettingsToDefaultConfigurationClick"
                                           Header="{Binding Path=(local:Localizer.String).Reset}">
                                     <MenuItem.Icon>
-                                        <Path Data="M12,4 C7.58,4 4,7.58 4,12 C4,16.42 7.58,20 12,20 C15.84,20 19.14,17.22 19.83,13.5 H17.83 C17.2,16.14 14.86,18 12,18 C8.69,18 6,15.31 6,12 C6,8.69 8.69,6 12,6 V10 L17,5 L12,0 V4 Z" 
+                                        <Path Data="M12,4 C7.58,4 4,7.58 4,12 C4,16.42 7.58,20 12,20 C15.84,20 19.14,17.22 19.83,13.5 H17.83 C17.2,16.14 14.86,18 12,18 C8.69,18 6,15.31 6,12 C6,8.69 8.69,6 12,6 V10 L17,5 L12,0 V4 Z"
                                               Fill="{DynamicResource SecondaryForeground}"
                                               Height="20"
                                               Margin="0"
-                                              Stretch="Uniform" 
+                                              Stretch="Uniform"
                                               Width="20" />
                                     </MenuItem.Icon>
                                 </MenuItem>
@@ -139,8 +222,30 @@
                             WindowChrome.IsHitTestVisibleInChrome="True" />
                 </StackPanel>
             </Grid>
+            <!-- Tabs (the strip only: the panels are below, stacked so the window keeps the height of the tallest one) -->
+            <TabControl Margin="12, 8, 12, 0"
+                        Padding="0"
+                        SelectedIndex="{Binding SelectedTab}"
+                        SelectionChanged="OnTabsSelectionChanged"
+                        Visibility="{Binding CompactMode, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Visible}}"
+                        local:Motion.AnimateSelection="False"
+                        x:Name="Tabs">
+                <TabItem Header="{Binding Path=(local:Localizer.String).Memory}"
+                         Tag="{StaticResource IconMemory}"
+                         ToolTip="{Binding Path=(local:Localizer.String).Memory}" />
+                <TabItem Header="{Binding Path=(local:Localizer.String).Automation}"
+                         Tag="{StaticResource IconSchedule}"
+                         ToolTip="{Binding Path=(local:Localizer.String).Automation}" />
+                <TabItem Header="{Binding Path=(local:Localizer.String).TrayIcon}"
+                         Tag="{StaticResource IconWidgets}"
+                         ToolTip="{Binding Path=(local:Localizer.String).TrayIcon}" />
+                <TabItem Header="{Binding Path=(local:Localizer.String).Settings}"
+                         Tag="{StaticResource IconTune}"
+                         ToolTip="{Binding Path=(local:Localizer.String).Settings}" />
+            </TabControl>
+            <!-- Presets -->
             <GroupBox Header="{Binding Path=(local:Localizer.String).Presets}"
-                      Margin="10, 5, 10, 0"
+                      Margin="12, 8, 12, 0"
                       Visibility="{Binding CompactMode, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Visible}}">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -163,7 +268,7 @@
                                   MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
                                   Name="PresetSelector"
                                   SelectedItem="{Binding SelectedPreset}"
-                                  VerticalAlignment="Center"
+                                  VerticalAlignment="Stretch"
                                   VerticalContentAlignment="Center">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
@@ -175,15 +280,16 @@
                         </ComboBox>
                         <TextBlock Foreground="{DynamicResource SecondaryForeground}"
                                    IsHitTestVisible="False"
-                                   Margin="6, 0, 20, 0"
+                                   Margin="10, 0, 28, 0"
                                    Text="{Binding Path=(local:Localizer.String).PresetCustom}"
+                                   TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center"
                                    Visibility="{Binding IsCustomPreset, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}" />
                     </Grid>
                     <Grid Grid.Column="1"
                           Grid.Row="0"
-                          Margin="10, 0, 0, 0"
-                          MinWidth="120">
+                          Margin="6, 0, 0, 0"
+                          MinWidth="100">
                         <TextBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).PresetName}"
                                  MaxLength="50"
                                  Name="PresetNameBox"
@@ -198,8 +304,9 @@
                         </TextBox>
                         <TextBlock Foreground="{DynamicResource SecondaryDisabled}"
                                    IsHitTestVisible="False"
-                                   Margin="6, 0, 4, 0"
+                                   Margin="10, 0, 4, 0"
                                    Text="{Binding Path=(local:Localizer.String).PresetName}"
+                                   TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center">
                             <TextBlock.Style>
                                 <Style TargetType="{x:Type TextBlock}">
@@ -217,28 +324,28 @@
                             Content="{Binding Path=(local:Localizer.String).SavePreset}"
                             Grid.Column="2"
                             Grid.Row="0"
-                            Margin="5, 0, 0, 0"
+                            Margin="6, 0, 0, 0"
                             Padding="10, 2, 10, 3"
                             VerticalAlignment="Stretch" />
                     <Button Command="{Binding RenamePresetCommand}"
                             Content="{Binding Path=(local:Localizer.String).RenamePreset}"
                             Grid.Column="3"
                             Grid.Row="0"
-                            Margin="5, 0, 0, 0"
+                            Margin="6, 0, 0, 0"
                             Padding="10, 2, 10, 3"
                             VerticalAlignment="Stretch" />
                     <Button Command="{Binding DeletePresetCommand}"
                             Content="{Binding Path=(local:Localizer.String).DeletePreset}"
                             Grid.Column="4"
                             Grid.Row="0"
-                            Margin="5, 0, 0, 0"
+                            Margin="6, 0, 0, 0"
                             Padding="10, 2, 10, 3"
                             VerticalAlignment="Stretch" />
-                    <DockPanel Grid.Column="1"
-                               Grid.ColumnSpan="4"
+                    <DockPanel Grid.Column="0"
+                               Grid.ColumnSpan="5"
                                Grid.Row="1"
                                LastChildFill="True"
-                               Margin="10, 5, 0, 0"
+                               Margin="0, 6, 0, 0"
                                Visibility="{Binding PresetNameError, Converter={StaticResource NullToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}">
                         <Path DockPanel.Dock="Left"
                               Data="M7,0 A7,7 0 1 1 6.99,0 Z M6,3 L8,3 L7.6,8.5 L6.4,8.5 Z M6,10 L8,10 L8,12 L6,12 Z"
@@ -255,552 +362,136 @@
                     </DockPanel>
                 </Grid>
             </GroupBox>
-            <!-- Content -->
-            <Grid Margin="10, 0, 10, 0"
-                  Visibility="{Binding CompactMode, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Visible}}"
-                  x:Name="ContentGrid">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <!-- Settings -->
-                <GroupBox Grid.Column="0"
-                          Grid.Row="0"
-                          Header="{Binding Path=(local:Localizer.String).Settings}"
-                          Margin="0, 5, 5, 0">
-                    <StackPanel VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0, 0, 0, 6"
-                                    VerticalAlignment="Center">
-                            <TextBlock FontSize="14"
-                                       Margin="-2, 0, 2, 0"
-                                       Text="🌐"
-                                       VerticalAlignment="Center" />
-                            <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Language}"
-                                      ItemsSource="{x:Static local:Localizer.Languages}"
-                                      MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
-                                      SelectedValue="{Binding Language}"
-                                      VerticalAlignment="Center"
-                                      VerticalContentAlignment="Center" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0, 0, 0, 5"
-                                    VerticalAlignment="Center">
-                            <TextBlock FontSize="14"
-                                       Margin="1, 0, 5, 0"
-                                       Text="🗚"
-                                       VerticalAlignment="Center" />
-                            <Slider AutomationProperties.Name="{Binding Path=(local:Localizer.String).FontSize}"
-                                    IsSnapToTickEnabled="True"
-                                    Maximum="18"
-                                    Minimum="12"
-                                    Name="FontSizeSlider"
-                                    TickFrequency="1"
-                                    Value="{Binding FontSize}"
-                                    VerticalAlignment="Center"
-                                    Width="80" />
-                        </StackPanel>
-                        <!-- Theme -->
-                        <StackPanel Orientation="Horizontal"
-                                    Margin="0, 0, 0, 5"
-                                    VerticalAlignment="Center">
-                            <TextBlock Margin="0, 0, 5, 0"
-                                       Text="{Binding Path=(local:Localizer.String).Theme}"
-                                       VerticalAlignment="Center" />
-                            <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Theme}"
-                                      DisplayMemberPath="Name"
-                                      ItemsSource="{Binding ThemeModes}"
-                                      MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
-                                      SelectedValue="{Binding ThemeMode}"
-                                      SelectedValuePath="Value"
-                                      VerticalAlignment="Center"
-                                      VerticalContentAlignment="Center" />
-                        </StackPanel>
-                        <ItemsControl ItemsSource="{Binding SettingItems}"
-                                      VerticalAlignment="Center">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <CheckBox Content="{Binding Name}"
-                                              IsChecked="{Binding Value, Mode=TwoWay}"
-                                              IsEnabled="{Binding IsEnabled}"
-                                              Margin="0, 0, 0, 3"
-                                              VerticalAlignment="Center" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </GroupBox>
-                <!-- Memory Areas -->
-                <GroupBox Grid.Column="0" 
-                          Grid.Row="1"
-                          Header="{Binding Path=(local:Localizer.String).MemoryAreas}"
-                          Margin="0, 5, 5, 0">
-                    <ItemsControl ItemsSource="{Binding MemoryAreaItems}"
-                                  VerticalAlignment="Center">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <CheckBox Content="{Binding Name}"
-                                          IsChecked="{Binding Value, Mode=TwoWay}"
-                                          IsEnabled="{Binding IsEnabled}"
-                                          Margin="0, 0, 0, 3"
-                                          ToolTipService.ShowOnDisabled="True"
-                                          VerticalAlignment="Center">
-                                    <CheckBox.ToolTip>
-                                        <ToolTip MaxWidth="320">
-                                            <TextBlock Text="{Binding ToolTip}"
-                                                       TextWrapping="Wrap" />
-                                        </ToolTip>
-                                    </CheckBox.ToolTip>
-                                </CheckBox>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </GroupBox>
-                <!-- Optimization Hotkey -->
-                <GroupBox Grid.Column="0"
-                              Grid.Row="2"
-                              Header="{Binding Path=(local:Localizer.String).OptimizationHotkey}"
-                              Margin="0, 5, 5, 0"
-                              Visibility="{Binding Computer.OperatingSystem.HasHotkeyManager, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}">
-                    <StackPanel Orientation="Horizontal"
-                                VerticalAlignment="Center">
-                        <CheckBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).OptimizationHotkey}"
-                                  IsChecked="{Binding UseHotkey}"
-                                  VerticalAlignment="Center" />
-                        <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).OptimizationHotkey}"
-                                  DisplayMemberPath="Value"
-                                  IsEnabled="{Binding UseHotkey}"
-                                  ItemsSource="{Binding KeyboardModifiers}"
-                                  MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
-                                  SelectedValue="{Binding OptimizationModifiers}"
-                                  SelectedValuePath="Key"
-                                  VerticalAlignment="Center"
-                                  VerticalContentAlignment="Center" />
-                        <TextBlock IsEnabled="{Binding UseHotkey}"
-                                   IsHitTestVisible="False" 
-                                   Margin="5, 0, 5, 0"
-                                   Text="+" 
-                                   VerticalAlignment="Center" />
-                        <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).OptimizationHotkey}"
-                                  IsEnabled="{Binding UseHotkey}"
-                                  ItemsSource="{Binding KeyboardKeys}"
-                                  MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
-                                  SelectedValue="{Binding OptimizationKey}"
-                                  VerticalAlignment="Center"
-                                  VerticalContentAlignment="Center" />
-                        <TextBlock Foreground="{DynamicResource SecondaryDisabled}"
-                                   IsEnabled="{Binding UseHotkey}"
-                                   KeyboardNavigation.TabNavigation="None"
-                                   Margin="5, 0, 0, 0"
-                                   Text="{Binding Path=(local:Localizer.String).Invalid}" 
-                                   VerticalAlignment="Center"
-                                   Visibility="{Binding IsOptimizationKeyValid, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}" />
-                    </StackPanel>
-                </GroupBox>
-                <!-- Optimize On Process Start -->
-                <GroupBox Grid.Column="0"
-                          Grid.Row="3"
-                          Header="{Binding Path=(local:Localizer.String).OptimizeOnProcessStart}"
-                          Margin="0, 5, 5, 0">
-                    <StackPanel>
-                        <ItemsControl ItemsSource="{Binding ProcessStartList}"
-                                      Name="ProcessStartList">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <StackPanel Margin="0, 5, 10, 0"
-                                                Orientation="Horizontal">
-                                        <Button Command="{Binding MainViewModel.RemoveProcessFromStartListCommand, Source={StaticResource ViewModelLocator}}"
-                                                CommandParameter="{Binding}"
-                                                AutomationProperties.Name="{Binding Path=(local:Localizer.String).Remove}"
-                                                Style="{StaticResource OutlinedIconButton}"
-                                                Tag="{StaticResource IconRemove}"
-                                                ToolTip="{Binding Path=(local:Localizer.String).Remove}"
-                                                VerticalAlignment="Center" />
-                                        <TextBlock Foreground="{DynamicResource SecondaryForeground}"
-                                                   Margin="5, 0, 0, 0"
-                                                   Text="{Binding}"
-                                                   VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <Grid Margin="0, 5, 0, 0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).OptimizeOnProcessStart}"
-                                      DropDownOpened="OnProcessesDropDownOpened"
-                                      Grid.Column="0"
-                                      IsEditable="True"
-                                      ItemsSource="{Binding Processes}"
-                                      Name="ProcessStartProcesses"
-                                      VerticalAlignment="Center" />
-                            <Button Command="{Binding AddProcessToStartListCommand}"
-                                    CommandParameter="{Binding ElementName=ProcessStartProcesses, Path=Text}"
-                                    AutomationProperties.Name="{Binding Path=(local:Localizer.String).Add}"
-                                    Style="{StaticResource OutlinedIconButton}"
-                                    Tag="{StaticResource IconAdd}"
-                                    Grid.Column="1"
-                                    Margin="5, 0, 0, 0"
-                                    ToolTip="{Binding Path=(local:Localizer.String).Add}"
-                                    VerticalAlignment="Stretch" />
-                            <Button Click="OnBrowseProcessStartClick"
-                                    AutomationProperties.Name="{Binding Path=(local:Localizer.String).Add, StringFormat={}{0} (.exe)}"
-                                    Style="{StaticResource OutlinedIconButton}"
-                                    Tag="{StaticResource IconMoreHoriz}"
-                                    Grid.Column="2"
-                                    Margin="5, 0, 0, 0"
-                                    VerticalAlignment="Stretch">
-                                <Button.ToolTip>
-                                    <TextBlock Text="{Binding Path=(local:Localizer.String).Add, StringFormat={}{0} (.exe)}" />
-                                </Button.ToolTip>
-                            </Button>
-                        </Grid>
-                    </StackPanel>
-                </GroupBox>
-                <!-- Tray Icon | Process Exclusion List | Auto Optimization -->
-                <Grid Grid.Column="1"
-                      Grid.Row="0"
-                      Grid.RowSpan="4"
-                      VerticalAlignment="Stretch">
-                    <Grid.MaxHeight>
-                        <MultiBinding Converter="{StaticResource SumNumericConverter}">
-                            <Binding ElementName="ContentGrid" Path="ActualHeight" />
-                        </MultiBinding>
-                    </Grid.MaxHeight>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <!-- Tray Icon -->
-                    <GroupBox Grid.Column="0"
-                              Grid.Row="0"
-                              Header="{Binding Path=(local:Localizer.String).TrayIcon}"
-                              Margin="5, 5, 0, 0">
-                        <StackPanel VerticalAlignment="Center">
-                            <ItemsControl ItemsSource="{Binding TrayIconItems}"
-                                          VerticalAlignment="Center">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <CheckBox Content="{Binding Name}"
-                                                  IsChecked="{Binding Value, Mode=TwoWay}"
-                                                  IsEnabled="{Binding IsEnabled}"
-                                                  Margin="0, 0, 0, 3"
-                                                  VerticalAlignment="Center" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
+            <!-- Content: the four tab panels share one cell; the hidden ones keep their space so switching tabs never resizes the window -->
+            <ScrollViewer Focusable="False"
+                          HorizontalScrollBarVisibility="Disabled"
+                          Margin="12, 8, 12, 0"
+                          Visibility="{Binding CompactMode, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Visible}}"
+                          VerticalScrollBarVisibility="Auto"
+                          x:Name="ContentScrollViewer">
+                <Grid x:Name="TabPanels">
+                    <!-- Memory -->
+                    <StackPanel x:Name="MemoryPanel">
+                        <StackPanel.Style>
+                            <Style TargetType="{x:Type StackPanel}">
+                                <Setter Property="Visibility" Value="Hidden" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedTab}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <GroupBox Header="{Binding Path=(local:Localizer.String).MemoryAreas}"
+                                  Tag="{Binding MemoryAreasSelectedDescription}">
+                            <ItemsControl ItemTemplate="{StaticResource WrappingCheckBoxTemplate}"
+                                          ItemsSource="{Binding MemoryAreaItems}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemContainerStyle>
+                                    <Style TargetType="{x:Type ContentPresenter}">
+                                        <Setter Property="ToolTipService.ShowOnDisabled" Value="True" />
+                                        <Setter Property="ToolTip">
+                                            <Setter.Value>
+                                                <ToolTip MaxWidth="320">
+                                                    <TextBlock Text="{Binding ToolTip}"
+                                                               TextWrapping="Wrap" />
+                                                </ToolTip>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ItemsControl.ItemContainerStyle>
                             </ItemsControl>
-                            <StackPanel IsEnabled="{Binding TrayIconShowMemoryUsage}"
-                                        Margin="0, 2, 0, 0" 
-                                        Orientation="Horizontal"
-                                        VerticalAlignment="Center">
-                                <TextBlock IsEnabled="{Binding TrayIconUseTransparentBackground, Converter={StaticResource InverseBooleanConverter}}"
-                                           Text="{Binding Path=(local:Localizer.String).Background}"
-                                           VerticalAlignment="Center" />
-                                <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Background}"
-                                          IsEnabled="{Binding TrayIconUseTransparentBackground, Converter={StaticResource InverseBooleanConverter}}"
-                                          ItemsSource="{Binding Brushes}"
-                                          Margin="5, 0, 0, 0"
-                                          SelectedItem="{Binding TrayIconBackgroundColor, Mode=TwoWay}"
-                                          VerticalAlignment="Center">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" 
-                                                        VerticalAlignment="Center">
-                                                <Rectangle Fill="{Binding}"
-                                                           Height="16"
-                                                           RadiusX="3"
-                                                           RadiusY="3"
-                                                           Stroke="{DynamicResource SecondaryBorder}"
-                                                           StrokeThickness="1"
-                                                           VerticalAlignment="Center"
-                                                           Width="16" />
-                                                <TextBlock Text="{Binding Converter={StaticResource BrushToHexConverter}}"
-                                                           Margin="4, 0, 0, 0"
-                                                           VerticalAlignment="Center" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                            </StackPanel>
-                            <StackPanel IsEnabled="{Binding TrayIconShowMemoryUsage}"
-                                        Margin="0, 5, 0, 0" 
-                                        Orientation="Horizontal"
-                                        VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Path=(local:Localizer.String).Text}"
-                                           VerticalAlignment="Center" />
-                                <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Text}"
-                                          ItemsSource="{Binding Brushes}"
-                                          Margin="5, 0, 0, 0"
-                                          SelectedItem="{Binding TrayIconTextColor, Mode=TwoWay}"
-                                          VerticalAlignment="Center">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" 
-                                                        VerticalAlignment="Center">
-                                                <Rectangle Fill="{Binding}"
-                                                           Height="16"
-                                                           RadiusX="3"
-                                                           RadiusY="3"
-                                                           Stroke="{DynamicResource SecondaryBorder}"
-                                                           StrokeThickness="1"
-                                                           VerticalAlignment="Center"
-                                                           Width="16" />
-                                                <TextBlock Text="{Binding Converter={StaticResource BrushToHexConverter}}"
-                                                           Margin="4, 0, 0, 0"
-                                                           VerticalAlignment="Center" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                            </StackPanel>
-                            <StackPanel IsEnabled="{Binding TrayIconShowMemoryUsage}"
-                                        Margin="0, 5, 0, 0" 
-                                        Orientation="Horizontal"
-                                        VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Path=(local:Localizer.String).Optimizing}"
-                                           VerticalAlignment="Center" />
-                                <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Optimizing}"
-                                          ItemsSource="{Binding Brushes}"
-                                          Margin="5, 0, 0, 0"
-                                          SelectedItem="{Binding TrayIconOptimizingColor, Mode=TwoWay}"
-                                          VerticalAlignment="Center">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" 
-                                                        VerticalAlignment="Center">
-                                                <Rectangle Fill="{Binding}"
-                                                           Height="16"
-                                                           RadiusX="3"
-                                                           RadiusY="3"
-                                                           Stroke="{DynamicResource SecondaryBorder}"
-                                                           StrokeThickness="1"
-                                                           VerticalAlignment="Center"
-                                                           Width="16" />
-                                                <TextBlock Text="{Binding Converter={StaticResource BrushToHexConverter}}"
-                                                           Margin="4, 0, 0, 0"
-                                                           VerticalAlignment="Center" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                            </StackPanel>
-                            <StackPanel IsEnabled="{Binding TrayIconShowMemoryUsage}"
-                                        Margin="0, 5, 0, 0" 
-                                        Orientation="Horizontal"
-                                        VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Path=(local:Localizer.String).WarningLevel}"
-                                           VerticalAlignment="Center" />
-                                <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).WarningLevel}"
-                                          ItemsSource="{Binding MemoryUsageThresholds}"
-                                          Margin="5, 0, 0, 0"
-                                          SelectedItem="{Binding TrayIconWarningLevel, Mode=TwoWay}"
-                                          VerticalAlignment="Center">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding StringFormat={}{0:D2}}"
-                                                       VerticalAlignment="Center" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).WarningLevel}"
-                                          ItemsSource="{Binding Brushes}"
-                                          Margin="1, 0, 0, 0"
-                                          SelectedItem="{Binding TrayIconWarningColor, Mode=TwoWay}"
-                                          VerticalAlignment="Center">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" 
-                                                        VerticalAlignment="Center">
-                                                <Rectangle Fill="{Binding}"
-                                                           Height="16"
-                                                           RadiusX="3"
-                                                           RadiusY="3"
-                                                           Stroke="{DynamicResource SecondaryBorder}"
-                                                           StrokeThickness="1"
-                                                           VerticalAlignment="Center"
-                                                           Width="16" />
-                                                <TextBlock Text="{Binding Converter={StaticResource BrushToHexConverter}}"
-                                                           Margin="4, 0, 0, 0"
-                                                           VerticalAlignment="Center" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                            </StackPanel>
-                            <StackPanel IsEnabled="{Binding TrayIconShowMemoryUsage}"
-                                        Margin="0, 5, 0, 0" 
-                                        Orientation="Horizontal"
-                                        VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Path=(local:Localizer.String).DangerLevel}"
-                                           VerticalAlignment="Center" />
-                                <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).DangerLevel}"
-                                          ItemsSource="{Binding MemoryUsageThresholds}"
-                                          Margin="5, 0, 0, 0"
-                                          SelectedItem="{Binding TrayIconDangerLevel, Mode=TwoWay}"
-                                          VerticalAlignment="Center">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding StringFormat={}{0:D2}}"
-                                                       VerticalAlignment="Center" />
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                                <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).DangerLevel}"
-                                          ItemsSource="{Binding Brushes}"
-                                          Margin="1, 0, 0, 0"
-                                          SelectedItem="{Binding TrayIconDangerColor, Mode=TwoWay}"
-                                          VerticalAlignment="Center">
-                                    <ComboBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" 
-                                                        VerticalAlignment="Center">
-                                                <Rectangle Fill="{Binding}"
-                                                           Height="16"
-                                                           RadiusX="3"
-                                                           RadiusY="3"
-                                                           Stroke="{DynamicResource SecondaryBorder}"
-                                                           StrokeThickness="1"
-                                                           VerticalAlignment="Center"
-                                                           Width="16" />
-                                                <TextBlock Text="{Binding Converter={StaticResource BrushToHexConverter}}"
-                                                           Margin="4, 0, 0, 0"
-                                                           VerticalAlignment="Center" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ComboBox.ItemTemplate>
-                                </ComboBox>
-                            </StackPanel>
-                        </StackPanel>
-                    </GroupBox>
-                    <!-- Process Exclusion List -->
-                    <GroupBox Grid.Column="0"
-                              Grid.Row="1"
-                              Header="{Binding Path=(local:Localizer.String).ProcessExclusionList}"
-                              Margin="5, 5, 0, 0">
-                        <Grid VerticalAlignment="Stretch">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <ScrollViewer x:Name="ProcessExclusionScrollViewer"
-                                          Focusable="False"
+                        </GroupBox>
+                        <!-- Optimization Hotkey -->
+                        <GroupBox Header="{Binding Path=(local:Localizer.String).OptimizationHotkey}"
+                                  Margin="0, 8, 0, 0"
+                                  Visibility="{Binding Computer.OperatingSystem.HasHotkeyManager, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <CheckBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).OptimizationHotkey}"
                                           Grid.Column="0"
-                                          Grid.ColumnSpan="3"
-                                          Grid.Row="0"
-                                          Margin="0"
-                                          VerticalAlignment="Stretch"
-                                          VerticalScrollBarVisibility="Auto">
-                                <ItemsControl ItemsSource="{Binding ProcessExclusionList}"
-                                              Name="ProcessExclusionList"
-                                              VerticalAlignment="Top">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid ClipToBounds="True"
-                                                  Margin="0, 0, 5, 3">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <Button Command="{Binding MainViewModel.RemoveProcessFromExclusionListCommand, Source={StaticResource ViewModelLocator}}"
-                                                        CommandParameter="{Binding}"
-                                                        AutomationProperties.Name="{Binding Path=(local:Localizer.String).Remove}"
-                                                        Style="{StaticResource OutlinedIconButton}"
-                                                        Tag="{StaticResource IconRemove}"
-                                                        Grid.Column="0"
-                                                        ToolTip="{Binding Path=(local:Localizer.String).Remove}"
-                                                        VerticalAlignment="Center" />
-                                                <TextBlock Foreground="{DynamicResource SecondaryForeground}"
-                                                           Grid.Column="1"
-                                                           Margin="5, 0, 0, 0"
-                                                           Text="{Binding}"
-                                                           VerticalAlignment="Center" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </ScrollViewer>
-                            <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).ProcessExclusionList}"
-                                      DropDownOpened="OnProcessesDropDownOpened"
-                                      Grid.Column="0"
-                                      Grid.Row="1"
-                                      IsEditable="True"
-                                      ItemsSource="{Binding Processes}"
-                                      Margin="0, 5, 0, 0"
-                                      MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
-                                      Name="Processes"
-                                      Text="{Binding SelectedProcess, UpdateSourceTrigger=PropertyChanged}"
-                                      VerticalAlignment="Center" />
-                            <Button AutomationProperties.Name="{Binding Path=(local:Localizer.String).Add}"
-                                    Style="{StaticResource OutlinedIconButton}"
-                                    Tag="{StaticResource IconAdd}"
-                                    Command="{Binding AddProcessToExclusionListCommand}"
-                                    CommandParameter="{Binding ElementName=Processes, Path=Text}"
-                                    Grid.Column="1"
-                                    Grid.Row="1"
-                                    Margin="5, 5, 0, 0"
-                                    ToolTip="{Binding Path=(local:Localizer.String).Add}"
-                                    VerticalAlignment="Stretch" />
-                            <Button Click="OnBrowseProcessClick"
-                                    AutomationProperties.Name="{Binding Path=(local:Localizer.String).Add, StringFormat={}{0} (.exe)}"
-                                    Style="{StaticResource OutlinedIconButton}"
-                                    Tag="{StaticResource IconMoreHoriz}"
-                                    Grid.Column="2"
-                                    Grid.Row="1"
-                                    Margin="5, 5, 0, 0"
-                                    Name="BrowseProcess"
-                                    VerticalAlignment="Stretch">
-                                <Button.ToolTip>
-                                    <TextBlock Text="{Binding Path=(local:Localizer.String).Add, StringFormat={}{0} (.exe)}" />
-                                </Button.ToolTip>
-                            </Button>
-                        </Grid>
-                    </GroupBox>
-                    <!-- Auto Optimization -->
-                    <GroupBox Grid.Column="0"
-                              Grid.Row="2"
-                              Header="{Binding Path=(local:Localizer.String).AutoOptimization}"
-                              Margin="5, 5, 0, 0">
-                        <StackPanel VerticalAlignment="Center">
-                            <StackPanel Grid.Row="0">
-                                <TextBlock Text="{Binding AutoOptimizationMemoryIntervalDescription}" />
+                                          IsChecked="{Binding UseHotkey}"
+                                          Margin="0, 0, 12, 0"
+                                          VerticalAlignment="Center">
+                                    <TextBlock Style="{StaticResource TextBodySm}"
+                                               Text="{Binding Path=(local:Localizer.String).OptimizationHotkeyDescription}"
+                                               TextWrapping="Wrap" />
+                                </CheckBox>
+                                <StackPanel Grid.Column="1"
+                                            Orientation="Horizontal"
+                                            VerticalAlignment="Center">
+                                    <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).OptimizationHotkey}"
+                                              DisplayMemberPath="Value"
+                                              FontFamily="{DynamicResource FontFamilyMono}"
+                                              IsEnabled="{Binding UseHotkey}"
+                                              ItemsSource="{Binding KeyboardModifiers}"
+                                              MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
+                                              SelectedValue="{Binding OptimizationModifiers}"
+                                              SelectedValuePath="Key"
+                                              VerticalAlignment="Center"
+                                              VerticalContentAlignment="Center" />
+                                    <TextBlock FontFamily="{DynamicResource FontFamilyMono}"
+                                               IsEnabled="{Binding UseHotkey}"
+                                               IsHitTestVisible="False"
+                                               Margin="6, 0, 6, 0"
+                                               Text="+"
+                                               VerticalAlignment="Center" />
+                                    <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).OptimizationHotkey}"
+                                              FontFamily="{DynamicResource FontFamilyMono}"
+                                              IsEnabled="{Binding UseHotkey}"
+                                              ItemsSource="{Binding KeyboardKeys}"
+                                              MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
+                                              SelectedValue="{Binding OptimizationKey}"
+                                              VerticalAlignment="Center"
+                                              VerticalContentAlignment="Center" />
+                                    <TextBlock Foreground="{DynamicResource SecondaryDisabled}"
+                                               IsEnabled="{Binding UseHotkey}"
+                                               KeyboardNavigation.TabNavigation="None"
+                                               Margin="6, 0, 0, 0"
+                                               Text="{Binding Path=(local:Localizer.String).Invalid}"
+                                               VerticalAlignment="Center"
+                                               Visibility="{Binding IsOptimizationKeyValid, Converter={StaticResource InverseBooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}" />
+                                </StackPanel>
+                            </Grid>
+                        </GroupBox>
+                    </StackPanel>
+                    <!-- Automation -->
+                    <StackPanel x:Name="AutomationPanel">
+                        <StackPanel.Style>
+                            <Style TargetType="{x:Type StackPanel}">
+                                <Setter Property="Visibility" Value="Hidden" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedTab}" Value="1">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <GroupBox Header="{Binding Path=(local:Localizer.String).AutoOptimization}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding AutoOptimizationMemoryIntervalDescription}"
+                                           TextWrapping="Wrap" />
                                 <Slider AutomationProperties.Name="{Binding AutoOptimizationMemoryIntervalDescription}"
                                         IsSnapToTickEnabled="True"
-                                        Margin="0, 10, 0, 9"
+                                        Margin="0, 8, 0, 8"
                                         Maximum="168"
                                         Minimum="0"
-                                        Name="AutoOptimizationIntervalSlider" 
+                                        Name="AutoOptimizationIntervalSlider"
                                         TickFrequency="1"
                                         Value="{Binding AutoOptimizationInterval}"
                                         VerticalAlignment="Center" />
-                            </StackPanel>
-                            <StackPanel Grid.Row="1">
-                                <TextBlock Text="{Binding AutoOptimizationMemoryUsageDescription}" />
+                                <TextBlock Text="{Binding AutoOptimizationMemoryUsageDescription}"
+                                           TextWrapping="Wrap" />
                                 <Slider AutomationProperties.Name="{Binding AutoOptimizationMemoryUsageDescription}"
                                         IsSnapToTickEnabled="True"
-                                        Margin="0, 10, 0, 0"
+                                        Margin="0, 8, 0, 8"
                                         Maximum="100"
                                         Minimum="0"
                                         Name="AutoOptimizationMemoryUsageSlider"
@@ -808,49 +499,401 @@
                                         ToolTip="{Binding AutoOptimizationMemoryUsageWarning}"
                                         Value="{Binding AutoOptimizationMemoryUsage}"
                                         VerticalAlignment="Center" />
+                                <StackPanel IsEnabled="{Binding Computer.OperatingSystem.HasStandbyList}">
+                                    <TextBlock Text="{Binding StandbyListThresholdDescription}"
+                                               TextWrapping="Wrap" />
+                                    <Slider AutomationProperties.Name="{Binding StandbyListThresholdDescription}"
+                                            IsSnapToTickEnabled="True"
+                                            Margin="0, 8, 0, 8"
+                                            Maximum="64"
+                                            Minimum="0"
+                                            Name="StandbyListThresholdSlider"
+                                            TickFrequency="1"
+                                            Value="{Binding StandbyListThreshold}"
+                                            VerticalAlignment="Center" />
+                                </StackPanel>
+                                <CheckBox IsChecked="{Binding SkipAutoOptimizationOnFullScreen}"
+                                          Margin="0, 2, 0, 0"
+                                          VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Path=(local:Localizer.String).SkipAutoOptimizationOnFullScreen}"
+                                               TextWrapping="Wrap" />
+                                </CheckBox>
+                                <CheckBox IsChecked="{Binding ExcludeForegroundApp}"
+                                          Margin="0, 4, 0, 0"
+                                          VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Path=(local:Localizer.String).ExcludeForegroundApp}"
+                                               TextWrapping="Wrap" />
+                                </CheckBox>
                             </StackPanel>
-                            <StackPanel Grid.Row="2"
-                                        IsEnabled="{Binding Computer.OperatingSystem.HasStandbyList}"
-                                        Margin="0, 9, 0, 0">
-                                <TextBlock Text="{Binding StandbyListThresholdDescription}" />
-                                <Slider AutomationProperties.Name="{Binding StandbyListThresholdDescription}"
-                                        IsSnapToTickEnabled="True"
-                                        Margin="0, 10, 0, 0"
-                                        Maximum="64"
-                                        Minimum="0"
-                                        Name="StandbyListThresholdSlider"
-                                        TickFrequency="1"
-                                        Value="{Binding StandbyListThreshold}"
-                                        VerticalAlignment="Center" />
-                            </StackPanel>
-                            <CheckBox Content="{Binding Path=(local:Localizer.String).SkipAutoOptimizationOnFullScreen}"
-                                      IsChecked="{Binding SkipAutoOptimizationOnFullScreen}"
-                                      Margin="0, 9, 0, 0"
-                                      VerticalAlignment="Center" />
-                            <CheckBox Content="{Binding Path=(local:Localizer.String).ExcludeForegroundApp}"
-                                      IsChecked="{Binding ExcludeForegroundApp}"
-                                      Margin="0, 3, 0, 0"
-                                      VerticalAlignment="Center" />
-                        </StackPanel>
-                    </GroupBox>
+                        </GroupBox>
+                        <Grid Margin="0, 8, 0, 0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="8" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <!-- Optimize On Process Start -->
+                            <GroupBox Grid.Column="0"
+                                      Header="{Binding Path=(local:Localizer.String).OptimizeOnProcessStart}">
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Bottom">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).OptimizeOnProcessStart}"
+                                                  DropDownOpened="OnProcessesDropDownOpened"
+                                                  Grid.Column="0"
+                                                  IsEditable="True"
+                                                  ItemsSource="{Binding Processes}"
+                                                  Name="ProcessStartProcesses"
+                                                  VerticalAlignment="Center" />
+                                        <Button AutomationProperties.Name="{Binding Path=(local:Localizer.String).Add}"
+                                                Command="{Binding AddProcessToStartListCommand}"
+                                                CommandParameter="{Binding ElementName=ProcessStartProcesses, Path=Text}"
+                                                Grid.Column="1"
+                                                Margin="6, 0, 0, 0"
+                                                Style="{StaticResource OutlinedIconButton}"
+                                                Tag="{StaticResource IconAdd}"
+                                                ToolTip="{Binding Path=(local:Localizer.String).Add}"
+                                                VerticalAlignment="Stretch" />
+                                        <Button AutomationProperties.Name="{Binding Path=(local:Localizer.String).Add, StringFormat={}{0} (.exe)}"
+                                                Click="OnBrowseProcessStartClick"
+                                                Grid.Column="2"
+                                                Margin="6, 0, 0, 0"
+                                                Style="{StaticResource OutlinedIconButton}"
+                                                Tag="{StaticResource IconMoreHoriz}"
+                                                VerticalAlignment="Stretch">
+                                            <Button.ToolTip>
+                                                <TextBlock Text="{Binding Path=(local:Localizer.String).Add, StringFormat={}{0} (.exe)}" />
+                                            </Button.ToolTip>
+                                        </Button>
+                                    </Grid>
+                                    <ScrollViewer Focusable="False"
+                                                  HorizontalScrollBarVisibility="Disabled"
+                                                  MaxHeight="96"
+                                                  VerticalScrollBarVisibility="Auto">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource EmptyState}"
+                                                       Text="{Binding Path=(local:Localizer.String).NoAppsConfigured}">
+                                                <TextBlock.Visibility>
+                                                    <Binding Converter="{StaticResource ZeroToVisibilityConverter}"
+                                                             FallbackValue="{x:Static Visibility.Visible}"
+                                                             Path="ProcessStartList.Count" />
+                                                </TextBlock.Visibility>
+                                            </TextBlock>
+                                            <ItemsControl ItemsSource="{Binding ProcessStartList}"
+                                                          Name="ProcessStartList">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Style="{StaticResource ProcessChip}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Foreground="{DynamicResource OnSurface}"
+                                                                           Style="{StaticResource TextBodySm}"
+                                                                           Text="{Binding}"
+                                                                           VerticalAlignment="Center" />
+                                                                <Button AutomationProperties.Name="{Binding Path=(local:Localizer.String).Remove}"
+                                                                        Command="{Binding MainViewModel.RemoveProcessFromStartListCommand, Source={StaticResource ViewModelLocator}}"
+                                                                        CommandParameter="{Binding}"
+                                                                        Style="{StaticResource ChipRemoveButton}"
+                                                                        ToolTip="{Binding Path=(local:Localizer.String).Remove}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </GroupBox>
+                            <!-- Process Exclusion List -->
+                            <GroupBox Grid.Column="2"
+                                      Header="{Binding Path=(local:Localizer.String).ProcessExclusionList}">
+                                <DockPanel>
+                                    <Grid DockPanel.Dock="Bottom">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).ProcessExclusionList}"
+                                                  DropDownOpened="OnProcessesDropDownOpened"
+                                                  Grid.Column="0"
+                                                  IsEditable="True"
+                                                  ItemsSource="{Binding Processes}"
+                                                  MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
+                                                  Name="Processes"
+                                                  Text="{Binding SelectedProcess, UpdateSourceTrigger=PropertyChanged}"
+                                                  VerticalAlignment="Center" />
+                                        <Button AutomationProperties.Name="{Binding Path=(local:Localizer.String).Add}"
+                                                Command="{Binding AddProcessToExclusionListCommand}"
+                                                CommandParameter="{Binding ElementName=Processes, Path=Text}"
+                                                Grid.Column="1"
+                                                Margin="6, 0, 0, 0"
+                                                Style="{StaticResource OutlinedIconButton}"
+                                                Tag="{StaticResource IconAdd}"
+                                                ToolTip="{Binding Path=(local:Localizer.String).Add}"
+                                                VerticalAlignment="Stretch" />
+                                        <Button AutomationProperties.Name="{Binding Path=(local:Localizer.String).Add, StringFormat={}{0} (.exe)}"
+                                                Click="OnBrowseProcessClick"
+                                                Grid.Column="2"
+                                                Margin="6, 0, 0, 0"
+                                                Name="BrowseProcess"
+                                                Style="{StaticResource OutlinedIconButton}"
+                                                Tag="{StaticResource IconMoreHoriz}"
+                                                VerticalAlignment="Stretch">
+                                            <Button.ToolTip>
+                                                <TextBlock Text="{Binding Path=(local:Localizer.String).Add, StringFormat={}{0} (.exe)}" />
+                                            </Button.ToolTip>
+                                        </Button>
+                                    </Grid>
+                                    <ScrollViewer Focusable="False"
+                                                  HorizontalScrollBarVisibility="Disabled"
+                                                  MaxHeight="96"
+                                                  VerticalScrollBarVisibility="Auto"
+                                                  x:Name="ProcessExclusionScrollViewer">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource EmptyState}"
+                                                       Text="{Binding Path=(local:Localizer.String).NoExcludedProcesses}">
+                                                <TextBlock.Visibility>
+                                                    <Binding Converter="{StaticResource ZeroToVisibilityConverter}"
+                                                             FallbackValue="{x:Static Visibility.Visible}"
+                                                             Path="ProcessExclusionList.Count" />
+                                                </TextBlock.Visibility>
+                                            </TextBlock>
+                                            <ItemsControl ItemsSource="{Binding ProcessExclusionList}"
+                                                          Name="ProcessExclusionList">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <WrapPanel />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Style="{StaticResource ProcessChip}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Foreground="{DynamicResource OnSurface}"
+                                                                           Style="{StaticResource TextBodySm}"
+                                                                           Text="{Binding}"
+                                                                           VerticalAlignment="Center" />
+                                                                <Button AutomationProperties.Name="{Binding Path=(local:Localizer.String).Remove}"
+                                                                        Command="{Binding MainViewModel.RemoveProcessFromExclusionListCommand, Source={StaticResource ViewModelLocator}}"
+                                                                        CommandParameter="{Binding}"
+                                                                        Style="{StaticResource ChipRemoveButton}"
+                                                                        ToolTip="{Binding Path=(local:Localizer.String).Remove}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </ScrollViewer>
+                                </DockPanel>
+                            </GroupBox>
+                        </Grid>
+                    </StackPanel>
+                    <!-- Tray Icon -->
+                    <StackPanel x:Name="TrayIconPanel">
+                        <StackPanel.Style>
+                            <Style TargetType="{x:Type StackPanel}">
+                                <Setter Property="Visibility" Value="Hidden" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedTab}" Value="2">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <GroupBox Header="{Binding Path=(local:Localizer.String).TrayBehavior}">
+                            <ItemsControl ItemTemplate="{StaticResource WrappingCheckBoxTemplate}"
+                                          ItemsSource="{Binding TrayIconItems}" />
+                        </GroupBox>
+                        <GroupBox Header="{Binding Path=(local:Localizer.String).ColorsAndThresholds}"
+                                  IsEnabled="{Binding TrayIconShowMemoryUsage}"
+                                  Margin="0, 8, 0, 0">
+                            <Grid Grid.IsSharedSizeScope="True">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <Grid Margin="0, 0, 0, 6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition SharedSizeGroup="ColorLabel" Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock IsEnabled="{Binding TrayIconUseTransparentBackground, Converter={StaticResource InverseBooleanConverter}}"
+                                                   Style="{StaticResource RowLabel}"
+                                                   Text="{Binding Path=(local:Localizer.String).Background}" />
+                                        <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Background}"
+                                                  Grid.Column="1"
+                                                  HorizontalAlignment="Left"
+                                                  IsEnabled="{Binding TrayIconUseTransparentBackground, Converter={StaticResource InverseBooleanConverter}}"
+                                                  ItemTemplate="{StaticResource BrushItemTemplate}"
+                                                  ItemsSource="{Binding Brushes}"
+                                                  SelectedItem="{Binding TrayIconBackgroundColor, Mode=TwoWay}"
+                                                  VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid Margin="0, 0, 0, 6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition SharedSizeGroup="ColorLabel" Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource RowLabel}"
+                                                   Text="{Binding Path=(local:Localizer.String).Text}" />
+                                        <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Text}"
+                                                  Grid.Column="1"
+                                                  HorizontalAlignment="Left"
+                                                  ItemTemplate="{StaticResource BrushItemTemplate}"
+                                                  ItemsSource="{Binding Brushes}"
+                                                  SelectedItem="{Binding TrayIconTextColor, Mode=TwoWay}"
+                                                  VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition SharedSizeGroup="ColorLabel" Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Style="{StaticResource RowLabel}"
+                                                   Text="{Binding Path=(local:Localizer.String).Optimizing}" />
+                                        <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Optimizing}"
+                                                  Grid.Column="1"
+                                                  HorizontalAlignment="Left"
+                                                  ItemTemplate="{StaticResource BrushItemTemplate}"
+                                                  ItemsSource="{Binding Brushes}"
+                                                  SelectedItem="{Binding TrayIconOptimizingColor, Mode=TwoWay}"
+                                                  VerticalAlignment="Center" />
+                                    </Grid>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <StackPanel Margin="0, 0, 0, 8">
+                                        <TextBlock Margin="0, 0, 0, 4"
+                                                   Text="{Binding Path=(local:Localizer.String).WarningLevel}"
+                                                   TextWrapping="Wrap" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).WarningLevel}"
+                                                      ItemTemplate="{StaticResource ThresholdItemTemplate}"
+                                                      ItemsSource="{Binding MemoryUsageThresholds}"
+                                                      SelectedItem="{Binding TrayIconWarningLevel, Mode=TwoWay}"
+                                                      VerticalAlignment="Center" />
+                                            <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).WarningLevel}"
+                                                      ItemTemplate="{StaticResource BrushItemTemplate}"
+                                                      ItemsSource="{Binding Brushes}"
+                                                      Margin="4, 0, 0, 0"
+                                                      SelectedItem="{Binding TrayIconWarningColor, Mode=TwoWay}"
+                                                      VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBlock Margin="0, 0, 0, 4"
+                                                   Text="{Binding Path=(local:Localizer.String).DangerLevel}"
+                                                   TextWrapping="Wrap" />
+                                        <StackPanel Orientation="Horizontal">
+                                            <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).DangerLevel}"
+                                                      ItemTemplate="{StaticResource ThresholdItemTemplate}"
+                                                      ItemsSource="{Binding MemoryUsageThresholds}"
+                                                      SelectedItem="{Binding TrayIconDangerLevel, Mode=TwoWay}"
+                                                      VerticalAlignment="Center" />
+                                            <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).DangerLevel}"
+                                                      ItemTemplate="{StaticResource BrushItemTemplate}"
+                                                      ItemsSource="{Binding Brushes}"
+                                                      Margin="4, 0, 0, 0"
+                                                      SelectedItem="{Binding TrayIconDangerColor, Mode=TwoWay}"
+                                                      VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </GroupBox>
+                    </StackPanel>
+                    <!-- Settings -->
+                    <StackPanel x:Name="SettingsPanel">
+                        <StackPanel.Style>
+                            <Style TargetType="{x:Type StackPanel}">
+                                <Setter Property="Visibility" Value="Hidden" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedTab}" Value="3">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <GroupBox Header="{Binding Path=(local:Localizer.String).Settings}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Style="{StaticResource FieldLabel}"
+                                               Text="{Binding Path=(local:Localizer.String).Language}" />
+                                    <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Language}"
+                                              ItemsSource="{x:Static local:Localizer.Languages}"
+                                              MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
+                                              SelectedValue="{Binding Language}"
+                                              VerticalContentAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Style="{StaticResource FieldLabel}"
+                                               Text="{Binding Path=(local:Localizer.String).FontSize}" />
+                                    <Slider AutomationProperties.Name="{Binding Path=(local:Localizer.String).FontSize}"
+                                            IsSnapToTickEnabled="True"
+                                            Margin="0, 6, 0, 0"
+                                            Maximum="18"
+                                            Minimum="12"
+                                            Name="FontSizeSlider"
+                                            TickFrequency="1"
+                                            Value="{Binding FontSize}"
+                                            VerticalAlignment="Center" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Style="{StaticResource FieldLabel}"
+                                               Text="{Binding Path=(local:Localizer.String).Theme}" />
+                                    <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Theme}"
+                                              DisplayMemberPath="Name"
+                                              ItemsSource="{Binding ThemeModes}"
+                                              MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
+                                              SelectedValue="{Binding ThemeMode}"
+                                              SelectedValuePath="Value"
+                                              VerticalContentAlignment="Center" />
+                                </StackPanel>
+                            </Grid>
+                        </GroupBox>
+                        <GroupBox Header="{Binding Path=(local:Localizer.String).BehaviorAndStartup}"
+                                  Margin="0, 8, 0, 0">
+                            <ItemsControl ItemTemplate="{StaticResource WrappingCheckBoxTemplate}"
+                                          ItemsSource="{Binding SettingItems}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Columns="2" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </GroupBox>
+                    </StackPanel>
                 </Grid>
-            </Grid>
+            </ScrollViewer>
             <!-- Footer -->
-            <Grid Margin="10, 0, 10, 10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+            <Grid Margin="12, 8, 12, 12">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <!-- Memory Stats -->
-                <GroupBox Grid.Column="0"
-                          Grid.Row="0"
+                <GroupBox Grid.Row="0"
                           Header="{Binding PhysicalMemoryHeader}"
-                          KeyboardNavigation.TabNavigation="None"
-                          Margin="0, 5, 0, 0">
+                          KeyboardNavigation.TabNavigation="None">
                     <Grid VerticalAlignment="Center">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -862,27 +905,25 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <ProgressBar Style="{StaticResource MemoryBar}"
-                                     Grid.Column="0" 
+                        <ProgressBar Grid.Column="0"
                                      Grid.ColumnSpan="5"
                                      Grid.Row="0"
-                                     Maximum="100" 
-                                     Margin="0, 0, 0, 5"
-                                     Minimum="0" 
+                                     Margin="0, 0, 0, 6"
+                                     Maximum="100"
+                                     Minimum="0"
+                                     Style="{StaticResource MemoryBar}"
                                      Value="{Binding Computer.Memory.Physical.Used.Percentage}"
-                                     VerticalAlignment="Center">
-                        </ProgressBar>
-                        <Border Background="{DynamicResource MemoryBarIndicatorBackground}" 
-                                BorderThickness="0" 
+                                     VerticalAlignment="Center" />
+                        <Border Background="{DynamicResource MemoryBarIndicatorBackground}"
+                                BorderThickness="0"
                                 CornerRadius="{StaticResource PillCornerRadius}"
                                 Grid.Column="0"
                                 Grid.Row="1"
-                                Height="12" 
-                                Margin="0, 0, 5, 0"
+                                Height="10"
+                                Margin="0, 0, 6, 0"
                                 VerticalAlignment="Center"
-                                Width="12" />
+                                Width="10" />
                         <StackPanel Grid.Column="1"
                                     Grid.Row="1"
                                     Orientation="Horizontal"
@@ -895,7 +936,7 @@
                                        VerticalAlignment="Center" />
                             <TextBlock Text=" "
                                        VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Computer.Memory.Physical.Used.Unit}" 
+                            <TextBlock Text="{Binding Computer.Memory.Physical.Used.Unit}"
                                        VerticalAlignment="Center" />
                             <TextBlock Text=" ("
                                        VerticalAlignment="Center" />
@@ -904,15 +945,15 @@
                             <TextBlock Text="%)"
                                        VerticalAlignment="Center" />
                         </StackPanel>
-                        <Border Background="{DynamicResource MemoryBarTrackBackground}" 
-                                BorderThickness="0" 
+                        <Border Background="{DynamicResource MemoryBarTrackBackground}"
+                                BorderThickness="0"
                                 CornerRadius="{StaticResource PillCornerRadius}"
                                 Grid.Column="3"
                                 Grid.Row="1"
-                                Height="12" 
-                                Margin="20, 0, 5, 0"
+                                Height="10"
+                                Margin="16, 0, 6, 0"
                                 VerticalAlignment="Center"
-                                Width="12" />
+                                Width="10" />
                         <StackPanel Grid.Column="4"
                                     Grid.Row="1"
                                     Orientation="Horizontal"
@@ -936,13 +977,11 @@
                         </StackPanel>
                     </Grid>
                 </GroupBox>
-                <GroupBox Grid.Column="0"
-                          Grid.Row="1"
+                <GroupBox Grid.Row="1"
                           Header="{Binding VirtualMemoryHeader}"
                           KeyboardNavigation.TabNavigation="None"
-                          Margin="0, 5, 0, 0"
-                          Visibility="{Binding ShowVirtualMemory, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}"
-                          VerticalAlignment="Center">
+                          Margin="0, 8, 0, 0"
+                          Visibility="{Binding ShowVirtualMemory, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}">
                     <Grid VerticalAlignment="Center">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
@@ -954,27 +993,25 @@
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-                        <ProgressBar Style="{StaticResource MemoryBar}"
-                                     Grid.Column="0" 
+                        <ProgressBar Grid.Column="0"
                                      Grid.ColumnSpan="5"
                                      Grid.Row="0"
-                                     Maximum="100" 
-                                     Margin="0, 0, 0, 5"
-                                     Minimum="0" 
+                                     Margin="0, 0, 0, 6"
+                                     Maximum="100"
+                                     Minimum="0"
+                                     Style="{StaticResource MemoryBar}"
                                      Value="{Binding Computer.Memory.Virtual.Used.Percentage}"
-                                     VerticalAlignment="Center">
-                        </ProgressBar>
-                        <Border Background="{DynamicResource MemoryBarIndicatorBackground}" 
-                                BorderThickness="0" 
+                                     VerticalAlignment="Center" />
+                        <Border Background="{DynamicResource MemoryBarIndicatorBackground}"
+                                BorderThickness="0"
                                 CornerRadius="{StaticResource PillCornerRadius}"
                                 Grid.Column="0"
                                 Grid.Row="1"
-                                Height="12" 
-                                Margin="0, 0, 5, 0"
+                                Height="10"
+                                Margin="0, 0, 6, 0"
                                 VerticalAlignment="Center"
-                                Width="12" />
+                                Width="10" />
                         <StackPanel Grid.Column="1"
                                     Grid.Row="1"
                                     Orientation="Horizontal"
@@ -996,15 +1033,15 @@
                             <TextBlock Text="%)"
                                        VerticalAlignment="Center" />
                         </StackPanel>
-                        <Border Background="{DynamicResource MemoryBarTrackBackground}" 
-                                BorderThickness="0" 
+                        <Border Background="{DynamicResource MemoryBarTrackBackground}"
+                                BorderThickness="0"
                                 CornerRadius="{StaticResource PillCornerRadius}"
                                 Grid.Column="3"
                                 Grid.Row="1"
-                                Height="12" 
-                                Margin="20, 0, 5, 0"
+                                Height="10"
+                                Margin="16, 0, 6, 0"
                                 VerticalAlignment="Center"
-                                Width="12" />
+                                Width="10" />
                         <StackPanel Grid.Column="4"
                                     Grid.Row="1"
                                     Orientation="Horizontal"
@@ -1028,70 +1065,106 @@
                         </StackPanel>
                     </Grid>
                 </GroupBox>
-                <!-- Optimize -->
-                <Button Command="{Binding OptimizeCommand}" 
-                        Content="{Binding Path=(local:Localizer.String).Optimize}" 
-                        Grid.Column="0"
-                        Grid.Row="2"
-                        KeyboardNavigation.TabIndex="0"
-                        Margin="0, 10, 0, 0"
-                        Name="Optimize"
-                        Padding="10, 5, 10, 5"
-                        Style="{StaticResource PrimaryButton}"
-                        TabIndex="0"
-                        ToolTip="{Binding LastOptimization}"
-                        VerticalAlignment="Center" />
-                <Grid Grid.Column="0"
-                      Grid.Row="2"
-                      Height="Auto"
-                      Margin="0, 10, 0, 0"
-                      Visibility="{Binding IsOptimizationRunning, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Hidden}}"
-                      VerticalAlignment="Stretch">
-                    <ProgressBar FontWeight="Normal"
-                                 HorizontalContentAlignment="Center"
-                                 Maximum="{Binding OptimizationProgressTotal}"
-                                 Minimum="0"
-                                 Value="{Binding OptimizationProgressValue}"
-                                 Style="{StaticResource OptimizationProgress}"
-                                 VerticalAlignment="Stretch"
-                                 VerticalContentAlignment="Center">
-                    </ProgressBar>
-                    <TextBlock FontWeight="Normal"
-                               Foreground="{DynamicResource SecondaryForeground}"
-                               HorizontalAlignment="Left"
-                               Margin="10, 0, 5, 0"
-                               Text="{Binding OptimizationProgressStep}"
-                               VerticalAlignment="Center" />
-                    <StackPanel HorizontalAlignment="Right"
+                <!-- Actions: in compact mode the preset selector sits next to Optimize -->
+                <DockPanel Grid.Row="2"
+                           LastChildFill="True"
+                           Margin="0, 8, 0, 0">
+                    <StackPanel DockPanel.Dock="Left"
+                                Margin="0, 0, 8, 0"
                                 Orientation="Horizontal"
-                                Margin="5, 0, 10, 0"
-                                VerticalAlignment="Center">
-                        <TextBlock FontWeight="Normal"
-                                   Foreground="{DynamicResource SecondaryForeground}"
-                                   Text="{Binding OptimizationProgressValue}"
+                                VerticalAlignment="Stretch"
+                                Visibility="{Binding CompactMode, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}">
+                        <TextBlock Foreground="{DynamicResource OnSurfaceVariant}"
+                                   Margin="0, 0, 8, 0"
+                                   Style="{StaticResource TextLabelSm}"
+                                   Text="{Binding Path=(local:Localizer.String).Presets, Converter={StaticResource UpperCaseConverter}}"
                                    VerticalAlignment="Center" />
-                        <TextBlock FontWeight="Normal"
-                                   Foreground="{DynamicResource SecondaryForeground}"
-                                   Text=" / "
-                                   VerticalAlignment="Center" />
-                        <TextBlock FontWeight="Normal"
-                                   Foreground="{DynamicResource SecondaryForeground}"
-                                   Text="{Binding OptimizationProgressTotal}"
-                                   VerticalAlignment="Center" />
-                        <TextBlock FontWeight="Normal"
-                                   Foreground="{DynamicResource SecondaryForeground}"
-                                   Text=" ("
-                                   VerticalAlignment="Center" />
-                        <TextBlock FontWeight="Normal"
-                                   Foreground="{DynamicResource SecondaryForeground}"
-                                   Text="{Binding OptimizationProgressPercentage}"
-                                   VerticalAlignment="Center" />
-                        <TextBlock FontWeight="Normal"
-                                   Foreground="{DynamicResource SecondaryForeground}"
-                                   Text="%)"
-                                   VerticalAlignment="Center" />
+                        <Grid MinWidth="130"
+                              ToolTip="{Binding PresetToolTip}"
+                              VerticalAlignment="Stretch">
+                            <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Presets}"
+                                      ItemsSource="{Binding Presets}"
+                                      MouseRightButtonUp="OnComboBoxMouseRightButtonUp"
+                                      Name="CompactPresetSelector"
+                                      SelectedItem="{Binding SelectedPreset}"
+                                      VerticalContentAlignment="Center">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding DisplayName}"
+                                                   ToolTip="{Binding Description}"
+                                                   VerticalAlignment="Center" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <TextBlock Foreground="{DynamicResource SecondaryForeground}"
+                                       IsHitTestVisible="False"
+                                       Margin="10, 0, 28, 0"
+                                       Text="{Binding Path=(local:Localizer.String).PresetCustom}"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center"
+                                       Visibility="{Binding IsCustomPreset, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}" />
+                        </Grid>
                     </StackPanel>
-                </Grid>
+                    <Grid>
+                        <!-- Optimize -->
+                        <Button Command="{Binding OptimizeCommand}"
+                                Content="{Binding Path=(local:Localizer.String).Optimize}"
+                                KeyboardNavigation.TabIndex="0"
+                                Name="Optimize"
+                                Padding="10, 6, 10, 6"
+                                Style="{StaticResource PrimaryButton}"
+                                TabIndex="0"
+                                ToolTip="{Binding LastOptimization}"
+                                VerticalAlignment="Center" />
+                        <Grid Visibility="{Binding IsOptimizationRunning, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Hidden}}"
+                              VerticalAlignment="Stretch">
+                            <ProgressBar FontWeight="Normal"
+                                         HorizontalContentAlignment="Center"
+                                         Maximum="{Binding OptimizationProgressTotal}"
+                                         Minimum="0"
+                                         Style="{StaticResource OptimizationProgress}"
+                                         Value="{Binding OptimizationProgressValue}"
+                                         VerticalAlignment="Stretch"
+                                         VerticalContentAlignment="Center" />
+                            <TextBlock FontWeight="Normal"
+                                       Foreground="{DynamicResource SecondaryForeground}"
+                                       HorizontalAlignment="Left"
+                                       Margin="10, 0, 5, 0"
+                                       Text="{Binding OptimizationProgressStep}"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
+                            <StackPanel HorizontalAlignment="Right"
+                                        Margin="5, 0, 10, 0"
+                                        Orientation="Horizontal"
+                                        VerticalAlignment="Center">
+                                <TextBlock FontWeight="Normal"
+                                           Foreground="{DynamicResource SecondaryForeground}"
+                                           Text="{Binding OptimizationProgressValue}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock FontWeight="Normal"
+                                           Foreground="{DynamicResource SecondaryForeground}"
+                                           Text=" / "
+                                           VerticalAlignment="Center" />
+                                <TextBlock FontWeight="Normal"
+                                           Foreground="{DynamicResource SecondaryForeground}"
+                                           Text="{Binding OptimizationProgressTotal}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock FontWeight="Normal"
+                                           Foreground="{DynamicResource SecondaryForeground}"
+                                           Text=" ("
+                                           VerticalAlignment="Center" />
+                                <TextBlock FontWeight="Normal"
+                                           Foreground="{DynamicResource SecondaryForeground}"
+                                           Text="{Binding OptimizationProgressPercentage}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock FontWeight="Normal"
+                                           Foreground="{DynamicResource SecondaryForeground}"
+                                           Text="%)"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </DockPanel>
             </Grid>
         </StackPanel>
     </Border>

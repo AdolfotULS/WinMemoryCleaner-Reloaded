@@ -19,6 +19,7 @@
             <local:StringFormatConverter x:Key="StringFormatConverter" />
             <local:SumNumericConverter x:Key="SumNumericConverter" />
             <local:UpperCaseConverter x:Key="UpperCaseConverter" />
+            <local:ZeroToVisibilityConverter x:Key="ZeroToVisibilityConverter" />
             <local:ViewModelLocator x:Key="ViewModelLocator" />
             <!-- Font -->
             <FontFamily x:Key="FontFamily">pack://application:,,,/WinMemoryCleaner-Reloaded;component/Resources/Fonts/InstrumentSans/#Instrument Sans, Segoe UI</FontFamily>
@@ -496,7 +497,7 @@
                 <Setter Property="HeaderTemplate">
                     <Setter.Value>
                         <DataTemplate>
-                            <TextBlock Foreground="{DynamicResource OnSurfaceVariant}" Name="GroupBoxHeader" Style="{StaticResource TextLabelSm}" Text="{Binding Converter={StaticResource UpperCaseConverter}}" />
+                            <TextBlock Foreground="{DynamicResource OnSurfaceVariant}" Name="GroupBoxHeader" Style="{StaticResource TextLabelSm}" Text="{Binding Converter={StaticResource UpperCaseConverter}}" TextWrapping="Wrap" />
                             <DataTemplate.Triggers>
                                 <Trigger SourceName="GroupBoxHeader" Property="IsEnabled" Value="False">
                                     <Setter TargetName="GroupBoxHeader" Property="Foreground" Value="{DynamicResource SecondaryDisabled}" />
@@ -511,10 +512,19 @@
                         <ControlTemplate TargetType="{x:Type GroupBox}">
                             <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{StaticResource CardCornerRadius}">
                                 <DockPanel Margin="{TemplateBinding Padding}">
-                                    <ContentPresenter ContentSource="Header" DockPanel.Dock="Top" Margin="0, 0, 0, 6" RecognizesAccessKey="False" />
+                                    <!-- Header, with the card's Tag (for example a counter) on the right when it is set -->
+                                    <DockPanel DockPanel.Dock="Top" Margin="0, 0, 0, 6">
+                                        <TextBlock x:Name="HeaderInfo" DockPanel.Dock="Right" Foreground="{DynamicResource OnSurfaceVariant}" Margin="8, 0, 0, 0" Style="{StaticResource TextMonoSm}" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" VerticalAlignment="Center" />
+                                        <ContentPresenter ContentSource="Header" RecognizesAccessKey="False" VerticalAlignment="Center" />
+                                    </DockPanel>
                                     <ContentPresenter />
                                 </DockPanel>
                             </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="Tag" Value="{x:Null}">
+                                    <Setter TargetName="HeaderInfo" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
@@ -937,7 +947,7 @@
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
                                 <Border Background="{DynamicResource SegmentedBackground}" BorderBrush="{DynamicResource OutlineVariant}" BorderThickness="1" CornerRadius="{StaticResource ControlCornerRadius}" Padding="3">
-                                    <UniformGrid x:Name="HeaderPanel" IsItemsHost="True" KeyboardNavigation.TabIndex="1" Rows="1" />
+                                    <local:SegmentedPanel x:Name="HeaderPanel" IsItemsHost="True" KeyboardNavigation.TabIndex="1" />
                                 </Border>
                                 <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" Grid.Row="1" KeyboardNavigation.TabIndex="2" KeyboardNavigation.TabNavigation="Local" Margin="{TemplateBinding Padding}" />
                             </Grid>
@@ -982,8 +992,8 @@
                                 </VisualStateManager.VisualStateGroups>
                                 <Border x:Name="SelectedChrome" Background="{DynamicResource SecondaryBackground}" CornerRadius="{StaticResource SmallCornerRadius}" Opacity="0" />
                                 <Border x:Name="StateLayer" Background="{DynamicResource OnSurface}" CornerRadius="{StaticResource SmallCornerRadius}" IsHitTestVisible="False" Opacity="0" />
-                                <StackPanel x:Name="HeaderContent" HorizontalAlignment="Center" Margin="{TemplateBinding Padding}" Orientation="Horizontal" TextElement.Foreground="{DynamicResource OnSurfaceVariant}">
-                                    <Viewbox x:Name="IconBox" Height="{DynamicResource FontSizeHeadlineSm}" Margin="0, 0, 8, 0" VerticalAlignment="Center" Width="{DynamicResource FontSizeHeadlineSm}">
+                                <DockPanel x:Name="HeaderContent" HorizontalAlignment="Center" Margin="{TemplateBinding Padding}" TextElement.Foreground="{DynamicResource OnSurfaceVariant}">
+                                    <Viewbox x:Name="IconBox" DockPanel.Dock="Left" Height="{DynamicResource FontSizeHeadlineSm}" Margin="0, 0, 8, 0" VerticalAlignment="Center" Width="{DynamicResource FontSizeHeadlineSm}">
                                         <Grid Height="24" Width="24">
                                             <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Fill="{Binding (TextElement.Foreground), ElementName=HeaderContent}" />
                                         </Grid>
@@ -993,16 +1003,23 @@
                                             <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource {x:Type TextBlock}}">
                                                 <Setter Property="FontSize" Value="{DynamicResource FontSizeLabelLg}" />
                                                 <Setter Property="FontWeight" Value="SemiBold" />
+                                                <Setter Property="TextAlignment" Value="Center" />
                                                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                                <Setter Property="TextWrapping" Value="Wrap" />
                                             </Style>
                                         </ContentPresenter.Resources>
                                     </ContentPresenter>
-                                </StackPanel>
+                                </DockPanel>
                             </Grid>
                             <!-- The header color lives in the template: the tab content inherits the TabItem's own Foreground -->
                             <ControlTemplate.Triggers>
                                 <Trigger Property="Tag" Value="{x:Null}">
                                     <Setter TargetName="IconBox" Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                                <!-- Long translations: the strip drops the icons and part of the padding -->
+                                <Trigger Property="local:SegmentedPanel.IsCompact" Value="True">
+                                    <Setter TargetName="IconBox" Property="Visibility" Value="Collapsed" />
+                                    <Setter TargetName="HeaderContent" Property="Margin" Value="6, 6, 6, 6" />
                                 </Trigger>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="HeaderContent" Property="TextElement.Foreground" Value="{DynamicResource OnSurface}" />

@@ -2,6 +2,19 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.22
+
+**2026-12-14**
+
+- The main window is organized in tabs: **Memory** (memory areas with an "N of M selected" counter, optimization hotkey), **Automation** (automatic optimization, apps that start an optimization, excluded processes), **Tray icon** (behavior, colors and thresholds) and **Settings** (language, font size, theme, behavior and startup)
+- Presets stay at the top and physical and virtual memory and the Optimize button stay at the bottom on every tab; the window keeps the same size when you switch tabs and opens on the tab you used last
+- The app and excluded process lists show each process as a chip with a remove button, and say so when they are empty
+- Compact mode shows the memory bars with the preset selector next to Optimize
+- Long translations fit: tab names drop their icons or wrap instead of being cut, and long labels wrap
+- New window frame, title bar buttons and control styles (buttons, check boxes, lists, sliders, tabs) with visible keyboard focus
+- Screen readers announce every control by name
+- Fix: 3.0.21 closed at startup with "Cannot find resource ViewModelLocator"
+
 ### 3.0.21
 
 **2026-12-14**

@@ -34,6 +34,7 @@ namespace WinMemoryCleaner
         private string _warningLevel, _whenFreePhysicalMemoryIsBelow, _workingSet;
         private string _yes;
         private string _combinedPageListDescription, _modifiedFileCacheDescription, _modifiedPageListDescription, _registryCacheDescription, _standbyListDescription, _standbyListLowPriorityDescription, _systemFileCacheDescription, _workingSetDescription;
+        private string _automation, _behaviorAndStartup, _colorsAndThresholds, _memory, _memoryAreasSelected, _noAppsConfigured, _noExcludedProcesses, _optimizationHotkeyDescription, _trayBehavior;
         private string _deletePreset, _presetAggressive, _presetAggressiveDescription, _presetBalanced, _presetBalancedDescription, _presetCustom, _presetCustomDescription, _presetLight, _presetLightDescription, _presetName, _presetNameDuplicate, _presetNameInvalid, _presetNameReserved, _presets, _renamePreset, _savePreset;
 
         #endregion
@@ -59,6 +60,13 @@ namespace WinMemoryCleaner
         {
             get { return _alwaysOnTop; }
             private set { _alwaysOnTop = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string Automation
+        {
+            get { return _automation; }
+            private set { _automation = value.Capitalize(); }
         }
 
         [DataMember]
@@ -90,6 +98,13 @@ namespace WinMemoryCleaner
         }
 
         [DataMember]
+        public string BehaviorAndStartup
+        {
+            get { return _behaviorAndStartup; }
+            private set { _behaviorAndStartup = value.Capitalize(); }
+        }
+
+        [DataMember]
         public string Close
         {
             get { return _close; }
@@ -115,6 +130,13 @@ namespace WinMemoryCleaner
         {
             get { return _collapse; }
             private set { _collapse = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string ColorsAndThresholds
+        {
+            get { return _colorsAndThresholds; }
+            private set { _colorsAndThresholds = value.Capitalize(); }
         }
 
         [DataMember]
@@ -265,10 +287,24 @@ namespace WinMemoryCleaner
         }
 
         [DataMember]
+        public string Memory
+        {
+            get { return _memory; }
+            private set { _memory = value.Capitalize(); }
+        }
+
+        [DataMember]
         public string MemoryAreas
         {
             get { return _memoryAreas; }
             private set { _memoryAreas = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string MemoryAreasSelected
+        {
+            get { return _memoryAreasSelected; }
+            private set { _memoryAreasSelected = value.Capitalize(); }
         }
 
         [DataMember]
@@ -328,10 +364,31 @@ namespace WinMemoryCleaner
         }
 
         [DataMember]
+        public string NoAppsConfigured
+        {
+            get { return _noAppsConfigured; }
+            private set { _noAppsConfigured = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string NoExcludedProcesses
+        {
+            get { return _noExcludedProcesses; }
+            private set { _noExcludedProcesses = value.Capitalize(); }
+        }
+
+        [DataMember]
         public string OptimizationHotkey
         {
             get { return _optimizationHotkey; }
             private set { _optimizationHotkey = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string OptimizationHotkeyDescription
+        {
+            get { return _optimizationHotkeyDescription; }
+            private set { _optimizationHotkeyDescription = value.Capitalize(); }
         }
 
         [DataMember]
@@ -591,6 +648,13 @@ namespace WinMemoryCleaner
         {
             get { return _themeSystem; }
             private set { _themeSystem = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string TrayBehavior
+        {
+            get { return _trayBehavior; }
+            private set { _trayBehavior = value.Capitalize(); }
         }
 
         [DataMember]

@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
@@ -70,6 +70,65 @@ namespace WinMemoryCleaner.Test
             var bitmap = Render(root);
             Assert.That(CountColors(bitmap), Is.GreaterThan(16), "The control sheet rendered something.");
             Save(bitmap, "control-styles.png");
+        }
+
+        /// <summary>
+        /// The main window tab strip is 616 px wide (640 minus the margins): in every language each tab header must fit its segment, at worst on two lines with no word cut.
+        /// </summary>
+        [Test]
+        public void SegmentedTabControl_HeadersFitInEveryLanguage()
+        {
+            var resources = ScreenshotTests.LoadAppResources(includeViewModelLocator: false);
+            var directory = Path.Combine(TestContext.CurrentContext.TestDirectory, "..", "..", "..", "Resources", "Localization");
+            var keys = new[] { "Memory", "Automation", "TrayIcon", "Settings" };
+            var tooWide = new List<string>();
+
+            foreach (var file in Directory.GetFiles(directory, "*.json"))
+            {
+                var json = File.ReadAllText(file);
+                var tabs = new TabControl { Width = 616 };
+
+                for (var i = 0; i < keys.Length; i++)
+                {
+                    var text = System.Text.RegularExpressions.Regex.Match(json, "\"" + keys[i] + "\"\\s*:\\s*\"([^\"]*)\"").Groups[1].Value;
+                    Assert.That(text, Is.Not.Empty, Path.GetFileName(file) + " has no " + keys[i]);
+                    tabs.Items.Add(new TabItem { Header = char.ToUpper(text[0], CultureInfo.InvariantCulture) + text.Substring(1), Tag = resources[TabIcons[i]] });
+                }
+
+                var root = new Border { Child = tabs, Resources = resources, Width = 616 };
+                Layout(root);
+
+                foreach (TabItem item in tabs.Items)
+                {
+                    var header = (FrameworkElement)item.Template.FindName("HeaderContent", item);
+                    var text = Descendants(header).OfType<TextBlock>().First();
+                    var margins = header.Margin.Left + header.Margin.Right + 2;
+                    var widestWord = text.Text.Split(' ').Max(word => new FormattedText(word, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch), text.FontSize, Brushes.Black, 1).WidthIncludingTrailingWhitespace);
+
+                    if (widestWord + margins > item.ActualWidth)
+                        tooWide.Add(Path.GetFileNameWithoutExtension(file) + ": " + item.Header + " (" + Math.Ceiling(widestWord + margins) + " > " + Math.Floor(item.ActualWidth) + ")");
+                }
+            }
+
+            Assert.That(tooWide, Is.Empty);
+        }
+
+        [TestCase(new double[] { 100, 120, 90, 110 }, 600, new double[] { 150, 150, 150, 150 })]
+        [TestCase(new double[] { 100, 200, 100, 100 }, 600, new double[] { 125, 225, 125, 125 })]
+        [TestCase(new double[] { 200, 400, 200, 200 }, 600, new double[] { 120, 240, 120, 120 })]
+        [TestCase(new double[] { 100, 0, 100, 100 }, 600, new double[] { 200, 0, 200, 200 })]
+        public void SegmentedPanel_GetSegmentWidths_FillsTheRow(double[] desired, double available, double[] expected)
+        {
+            var widths = SegmentedPanel.GetSegmentWidths(desired, available);
+
+            Assert.That(widths, Is.EqualTo(expected).Within(0.001));
+            Assert.That(widths.Sum(), Is.EqualTo(available).Within(0.001));
+        }
+
+        [Test]
+        public void SegmentedPanel_GetSegmentWidths_NoSegments_ReturnsEmpty()
+        {
+            Assert.That(SegmentedPanel.GetSegmentWidths([], 600), Is.Empty);
         }
 
         [Test]
@@ -232,7 +291,7 @@ namespace WinMemoryCleaner.Test
 
         private static Color HeaderColor(TabItem item)
         {
-            return ((SolidColorBrush)TextElement.GetForeground((StackPanel)item.Template.FindName("HeaderContent", item))).Color;
+            return ((SolidColorBrush)TextElement.GetForeground((Panel)item.Template.FindName("HeaderContent", item))).Color;
         }
 
         private static int CountColors(BitmapSource bitmap)
