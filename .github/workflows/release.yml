@@ -18,8 +18,45 @@ permissions:
   contents: read
 
 jobs:
+  gate:
+    name: Check whether this push is a release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: main
+          fetch-depth: 0
+
+      # A push to main only releases when AssemblyInfo.cs was bumped to the next
+      # patch version; ordinary code changes skip the release instead of failing.
+      - name: Compare AssemblyVersion with the next tag
+        id: check
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          current=$(git tag --sort=-creatordate | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | head -n1)
+          if [ -z "$current" ]; then next="1.0.0"; else
+            IFS=. read -r ma mi pa <<< "$current"; next="$ma.$mi.$((pa + 1))"
+          fi
+          file=$(grep -oP 'AssemblyVersion\("\K[0-9]+\.[0-9]+\.[0-9]+' src/Properties/AssemblyInfo.cs)
+          if [ "$file" = "$next" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::AssemblyVersion is $file, next tag would be $next. Skipping release."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Build and Sign for Release
+    needs: gate
+    if: needs.gate.outputs.release == 'true'
     runs-on: windows-latest
     permissions:
       contents: read

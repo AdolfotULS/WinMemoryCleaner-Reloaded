@@ -400,4 +400,9 @@ FodyWeavers.xsd
 # Github pages
 docs/package-lock.json
 
-AUDITORIA.md
+
+# Internal working docs (never commit)
+CLAUDE.local.md
+AUDITORIA*.md
+MIGRACION*.md
+PROMPTS*.md
