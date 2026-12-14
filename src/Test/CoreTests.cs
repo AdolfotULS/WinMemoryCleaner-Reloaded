@@ -959,6 +959,46 @@ namespace WinMemoryCleaner.Test
         public class LoggerTests
         {
             [Test]
+            public void IsEnabled_AtInformationLevel_SkipsDebugOnly()
+            {
+                var level = Logger.Level;
+
+                try
+                {
+                    Logger.Level = Enums.Log.Levels.Information;
+
+                    Assert.IsFalse(Logger.IsEnabled(Enums.Log.Levels.Debug));
+                    Assert.IsTrue(Logger.IsEnabled(Enums.Log.Levels.Information));
+                    Assert.IsTrue(Logger.IsEnabled(Enums.Log.Levels.Warning));
+                    Assert.IsTrue(Logger.IsEnabled(Enums.Log.Levels.Error));
+                }
+                finally
+                {
+                    Logger.Level = (level & Enums.Log.Levels.Debug) != 0 ? Enums.Log.Levels.Debug : Enums.Log.Levels.Information;
+                }
+            }
+
+            [Test]
+            public void IsEnabled_AtErrorLevel_SkipsEverythingButErrors()
+            {
+                var level = Logger.Level;
+
+                try
+                {
+                    Logger.Level = Enums.Log.Levels.Error;
+
+                    Assert.IsFalse(Logger.IsEnabled(Enums.Log.Levels.Debug));
+                    Assert.IsFalse(Logger.IsEnabled(Enums.Log.Levels.Information));
+                    Assert.IsFalse(Logger.IsEnabled(Enums.Log.Levels.Warning));
+                    Assert.IsTrue(Logger.IsEnabled(Enums.Log.Levels.Error));
+                }
+                finally
+                {
+                    Logger.Level = (level & Enums.Log.Levels.Debug) != 0 ? Enums.Log.Levels.Debug : Enums.Log.Levels.Information;
+                }
+            }
+
+            [Test]
             public void Debug_MultipleCalls_DoesNotThrow()
             {
                 Assert.DoesNotThrow(() =>
