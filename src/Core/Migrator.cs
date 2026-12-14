@@ -1,6 +1,9 @@
 ﻿using Microsoft.Win32;
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 
 namespace WinMemoryCleaner
 {
@@ -140,6 +143,8 @@ namespace WinMemoryCleaner
                     if (userKey == null)
                         return;
 
+                    var settingNames = GetSettingNames();
+
                     using (var machineKey = Registry.LocalMachine.CreateSubKey(Constants.App.Registry.Key.Settings))
                     {
                         foreach (var name in userKey.GetValueNames())
@@ -186,7 +191,8 @@ namespace WinMemoryCleaner
                                     break;
 
                                 default:
-                                    machineKey.SetValue(name, value);
+                                    if (settingNames.Contains(name))
+                                        machineKey.SetValue(name, value);
                                     break;
                             }
                         }
@@ -217,6 +223,15 @@ namespace WinMemoryCleaner
             {
                 Logger.Error(e);
             }
+        }
+
+        /// <summary>
+        /// Gets the names of the settings the app reads, so the migration never copies unknown values from the user's registry.
+        /// </summary>
+        /// <returns>The setting names.</returns>
+        internal static HashSet<string> GetSettingNames()
+        {
+            return new HashSet<string>(typeof(Settings).GetProperties(BindingFlags.Public | BindingFlags.Static).Select(property => property.Name), StringComparer.OrdinalIgnoreCase);
         }
 
         /// <summary>

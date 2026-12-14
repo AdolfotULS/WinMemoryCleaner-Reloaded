@@ -1055,6 +1055,31 @@ namespace WinMemoryCleaner.Test
 
         #endregion
 
+        #region Migrator Tests
+
+        [TestFixture]
+        public class MigratorTests
+        {
+            [TestCase("MemoryAreas")]
+            [TestCase("FontSize")]
+            [TestCase("language")]
+            [TestCase("TrayIconShowMemoryUsage")]
+            public void GetSettingNames_ContainsKnownSettings(string name)
+            {
+                Assert.IsTrue(Migrator.GetSettingNames().Contains(name));
+            }
+
+            [TestCase("Path")]
+            [TestCase("Debugger")]
+            [TestCase("")]
+            public void GetSettingNames_DoesNotContainUnknownValues(string name)
+            {
+                Assert.IsFalse(Migrator.GetSettingNames().Contains(name));
+            }
+        }
+
+        #endregion
+
         #region Updater Tests
 
         [TestFixture]
