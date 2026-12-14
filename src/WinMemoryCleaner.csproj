@@ -295,15 +295,17 @@
     <NetFramework40NuGetDir>$(SolutionDir)packages\Microsoft.NETFramework.ReferenceAssemblies.net40.1.0.3\build\.NETFramework\v4.0</NetFramework40NuGetDir>
     <NetFramework40FlagFile>$(NetFramework40ReferenceDir)\.net40_reference_installed.flag</NetFramework40FlagFile>
     <RestartFlag>$(NetFramework40ReferenceDir)\.net40_restart_required.flag</RestartFlag>
+    <InstallNet40ReferenceAssemblies>false</InstallNet40ReferenceAssemblies>
+    <InstallNet40ReferenceAssemblies Condition=" '$(IsCI)' != 'true' AND '$(BuildingInsideVisualStudio)' == 'true' AND !Exists('$(NetFramework40FlagFile)') ">true</InstallNet40ReferenceAssemblies>
   </PropertyGroup>
-  <Target Name="CheckAdministrator" BeforeTargets="BeforeBuild" Condition=" '$(IsCI)' != 'true' ">
+  <Target Name="CheckAdministrator" BeforeTargets="BeforeBuild" Condition=" '$(InstallNet40ReferenceAssemblies)' == 'true' ">
     <Exec Command="cmd /c echo test &gt; %windir%\temp\admin_check.txt" ContinueOnError="true">
       <Output TaskParameter="ExitCode" PropertyName="AdminCheckExitCode" />
     </Exec>
     <Exec Condition="'$(AdminCheckExitCode)' == '0'" Command="cmd /c del %windir%\temp\admin_check.txt" />
-    <Error Condition="'$(AdminCheckExitCode)' != '0'" Text="WinMemoryCleaner must be built as administrator. Restart Visual Studio as Administrator." />
+    <Error Condition="'$(AdminCheckExitCode)' != '0'" Text="The first Visual Studio build copies the .NET Framework 4.0 reference assemblies for the XAML designer and needs administrator rights. Restart Visual Studio as Administrator once, or build from the command line with MSBuild." />
   </Target>
-  <Target Name="EnsureNet40ReferenceAssemblies" BeforeTargets="Build" DependsOnTargets="Restore" Condition=" '$(IsCI)' != 'true' ">
+  <Target Name="EnsureNet40ReferenceAssemblies" BeforeTargets="Build" DependsOnTargets="Restore" Condition=" '$(InstallNet40ReferenceAssemblies)' == 'true' ">
     <PropertyGroup>
       <_Net40JustInstalled>false</_Net40JustInstalled>
     </PropertyGroup>
