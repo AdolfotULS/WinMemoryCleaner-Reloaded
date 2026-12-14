@@ -1,4 +1,5 @@
-﻿using System;
+﻿#nullable enable
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
@@ -20,7 +21,7 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Occurs when the user asks to optimize from the notification area menu.
         /// </summary>
-        public event EventHandler OptimizeRequested;
+        public event EventHandler? OptimizeRequested;
 
         #region Fields
 
@@ -29,23 +30,23 @@ namespace WinMemoryCleaner
         private static readonly Color LightTaskbarBackground = Color.FromArgb(0xEE, 0xEE, 0xEE);
 
         private int _currentRotationAngle;
-        private Icon _currentIcon;
+        private Icon? _currentIcon;
         private bool _disposed;
         private readonly Icon _imageIcon;
         private readonly NotifyIcon _notifyIcon;
         // Guards the tray icon state. It is only taken for short, non-blocking work and is never
         // held while waiting on the UI dispatcher, so it cannot take part in a lock-ordering deadlock.
         private readonly object _disposeLock = new object();
-        private DispatcherTimer _rotationTimer;
+        private DispatcherTimer? _rotationTimer;
 
         // Latest pending tray update. Background threads only record the newest state and queue
         // a single UI callback, so updates are coalesced instead of piling up on the dispatcher.
         private readonly object _pendingUpdateLock = new object();
-        private Memory _pendingMemory;
+        private Memory? _pendingMemory;
         private bool _pendingIsOptimizing;
         private bool _isUpdateQueued;
 
-        private Dispatcher _uiDispatcher;
+        private Dispatcher? _uiDispatcher;
 
         #endregion
 
@@ -54,7 +55,7 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Gets or sets the UI dispatcher. Defaults to the WPF application dispatcher; tests can set a dedicated one.
         /// </summary>
-        internal Dispatcher UiDispatcher
+        internal Dispatcher? UiDispatcher
         {
             get
             {
@@ -163,8 +164,8 @@ namespace WinMemoryCleaner
         {
             if (disposing)
             {
-                DispatcherTimer rotationTimer;
-                Icon currentIcon;
+                DispatcherTimer? rotationTimer;
+                Icon? currentIcon;
 
                 // Mark as disposed and detach the mutable state while holding the lock. Every UI callback
                 // checks _disposed under the same lock, so once this block exits no callback touches the icons.
@@ -319,23 +320,23 @@ namespace WinMemoryCleaner
 
                 if (isOptimizing)
                 {
-                    var solidBrush = Settings.TrayIconOptimizingColor as SolidBrush;
+                    var solidBrush = (SolidBrush)Settings.TrayIconOptimizingColor;
                     return new SolidBrush(solidBrush.Color);
                 }
 
                 if (memory.Physical.Used.Percentage >= Settings.TrayIconDangerLevel)
                 {
-                    var solidBrush = Settings.TrayIconDangerColor as SolidBrush;
+                    var solidBrush = (SolidBrush)Settings.TrayIconDangerColor;
                     return new SolidBrush(solidBrush.Color);
                 }
 
                 if (memory.Physical.Used.Percentage >= Settings.TrayIconWarningLevel)
                 {
-                    var solidBrush = Settings.TrayIconWarningColor as SolidBrush;
+                    var solidBrush = (SolidBrush)Settings.TrayIconWarningColor;
                     return new SolidBrush(solidBrush.Color);
                 }
 
-                var backgroundBrush = Settings.TrayIconBackgroundColor as SolidBrush;
+                var backgroundBrush = (SolidBrush)Settings.TrayIconBackgroundColor;
                 return new SolidBrush(backgroundBrush.Color);
             }
             catch (Exception)
@@ -463,7 +464,7 @@ namespace WinMemoryCleaner
         /// <returns>A new icon rotated by the specified angle</returns>
         private Icon GetRotatedIcon(Icon icon, float angle)
         {
-            if (icon == null || angle == 0)
+            if (angle == 0)
                 return icon;
 
             try
@@ -539,7 +540,7 @@ namespace WinMemoryCleaner
             {
                 if (!Settings.TrayIconUseTransparentBackground)
                 {
-                    var solidBrush = Settings.TrayIconTextColor as SolidBrush;
+                    var solidBrush = (SolidBrush)Settings.TrayIconTextColor;
                     return new SolidBrush(solidBrush.Color);
                 }
 
@@ -548,13 +549,13 @@ namespace WinMemoryCleaner
                 SolidBrush stateBrush;
 
                 if (isOptimizing)
-                    stateBrush = Settings.TrayIconOptimizingColor as SolidBrush;
+                    stateBrush = (SolidBrush)Settings.TrayIconOptimizingColor;
                 else if (memory.Physical.Used.Percentage >= Settings.TrayIconDangerLevel)
-                    stateBrush = Settings.TrayIconDangerColor as SolidBrush;
+                    stateBrush = (SolidBrush)Settings.TrayIconDangerColor;
                 else if (memory.Physical.Used.Percentage >= Settings.TrayIconWarningLevel)
-                    stateBrush = Settings.TrayIconWarningColor as SolidBrush;
+                    stateBrush = (SolidBrush)Settings.TrayIconWarningColor;
                 else
-                    stateBrush = Settings.TrayIconTextColor as SolidBrush;
+                    stateBrush = (SolidBrush)Settings.TrayIconTextColor;
 
                 return new SolidBrush(GetReadableColor(stateBrush.Color, taskbarBackground));
             }
@@ -677,7 +678,7 @@ namespace WinMemoryCleaner
         /// <param name="title">The notification title</param>
         /// <param name="timeout">The time period in seconds to display the notification</param>
         /// <param name="icon">The notification icon type</param>
-        public void Notify(string message, string title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None)
+        public void Notify(string message, string? title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None)
         {
             if (_notifyIcon == null)
                 return;
@@ -897,7 +898,7 @@ namespace WinMemoryCleaner
         /// </summary>
         private void ApplyPendingUpdate()
         {
-            Memory memory;
+            Memory? memory;
             bool isOptimizing;
 
             lock (_pendingUpdateLock)
