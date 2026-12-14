@@ -294,11 +294,9 @@ namespace WinMemoryCleaner
 
             try
             {
-                using (var icon = Icon.FromHandle(handle))
-                {
-                    // Clone copies the HICON, so the clone stays valid after the temporary handle is destroyed
-                    return (Icon)icon.Clone();
-                }
+                using var icon = Icon.FromHandle(handle);
+                // Clone copies the HICON, so the clone stays valid after the temporary handle is destroyed
+                return (Icon)icon.Clone();
             }
             finally
             {
@@ -412,46 +410,44 @@ namespace WinMemoryCleaner
                 // Every coordinate below was designed for a 16x16 icon
                 var scale = iconSize.Height / 16F;
 
-                using (var image = new Bitmap(iconSize.Width, iconSize.Height))
-                using (var graphics = Graphics.FromImage(image))
-                using (var font = new Font("Consolas", 14F * scale, FontStyle.Regular, GraphicsUnit.Pixel))
-                using (var format = new StringFormat())
-                using (var backgroundBrush = GetBackgroundBrush(memory, isOptimizing))
-                using (var textBrush = GetTextBrush(memory, isOptimizing))
+                using var image = new Bitmap(iconSize.Width, iconSize.Height);
+                using var graphics = Graphics.FromImage(image);
+                using var font = new Font("Consolas", 14F * scale, FontStyle.Regular, GraphicsUnit.Pixel);
+                using var format = new StringFormat();
+                using var backgroundBrush = GetBackgroundBrush(memory, isOptimizing);
+                using var textBrush = GetTextBrush(memory, isOptimizing);
+                // Configure format
+                format.Alignment = StringAlignment.Center;
+                format.LineAlignment = StringAlignment.Center;
+
+                // Configure graphics quality
+                graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                graphics.TextRenderingHint = scale > 1 ? TextRenderingHint.AntiAliasGridFit : TextRenderingHint.SingleBitPerPixelGridFit;
+
+                // Draw background
+                if (!Settings.TrayIconUseTransparentBackground)
                 {
-                    // Configure format
-                    format.Alignment = StringAlignment.Center;
-                    format.LineAlignment = StringAlignment.Center;
-
-                    // Configure graphics quality
-                    graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                    graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                    graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                    graphics.TextRenderingHint = scale > 1 ? TextRenderingHint.AntiAliasGridFit : TextRenderingHint.SingleBitPerPixelGridFit;
-
-                    // Draw background
-                    if (!Settings.TrayIconUseTransparentBackground)
+                    using (var path = new GraphicsPath())
                     {
-                        using (var path = new GraphicsPath())
-                        {
-                            var diameter = 10F * scale;
-                            var offset = 5F * scale;
+                        var diameter = 10F * scale;
+                        var offset = 5F * scale;
 
-                            path.AddArc(0, 0, diameter, diameter, 180, 90);
-                            path.AddArc(offset, 0, diameter, diameter, 270, 90);
-                            path.AddArc(offset, offset, diameter, diameter, 0, 90);
-                            path.AddArc(0, offset, diameter, diameter, 90, 90);
-                            path.CloseFigure();
+                        path.AddArc(0, 0, diameter, diameter, 180, 90);
+                        path.AddArc(offset, 0, diameter, diameter, 270, 90);
+                        path.AddArc(offset, offset, diameter, diameter, 0, 90);
+                        path.AddArc(0, offset, diameter, diameter, 90, 90);
+                        path.CloseFigure();
 
-                            graphics.FillPath(backgroundBrush, path);
-                        }
+                        graphics.FillPath(backgroundBrush, path);
                     }
-
-                    // Draw text
-                    graphics.DrawString(string.Format(CultureInfo.InvariantCulture, "{0:00}", memory.Physical.Used.Percentage == 100 ? 99 : memory.Physical.Used.Percentage), font, textBrush, 8F * scale, 9F * scale, format);
-
-                    return CreateIcon(image);
                 }
+
+                // Draw text
+                graphics.DrawString(string.Format(CultureInfo.InvariantCulture, "{0:00}", memory.Physical.Used.Percentage == 100 ? 99 : memory.Physical.Used.Percentage), font, textBrush, 8F * scale, 9F * scale, format);
+
+                return CreateIcon(image);
             }
             catch
             {
@@ -472,27 +468,25 @@ namespace WinMemoryCleaner
 
             try
             {
-                using (var image = icon.ToBitmap())
-                using (var rotatedImage = new Bitmap(image.Width, image.Height))
-                using (var graphics = Graphics.FromImage(rotatedImage))
-                {
-                    // Configure graphics quality
-                    graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                    graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
-                    graphics.SmoothingMode = SmoothingMode.HighQuality;
+                using var image = icon.ToBitmap();
+                using var rotatedImage = new Bitmap(image.Width, image.Height);
+                using var graphics = Graphics.FromImage(rotatedImage);
+                // Configure graphics quality
+                graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                graphics.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                graphics.SmoothingMode = SmoothingMode.HighQuality;
 
-                    // Rotate around center point
-                    var centerX = image.Width / 2f;
-                    var centerY = image.Height / 2f;
+                // Rotate around center point
+                var centerX = image.Width / 2f;
+                var centerY = image.Height / 2f;
 
-                    graphics.TranslateTransform(centerX, centerY);
-                    graphics.RotateTransform(angle);
-                    graphics.TranslateTransform(-centerX, -centerY);
+                graphics.TranslateTransform(centerX, centerY);
+                graphics.RotateTransform(angle);
+                graphics.TranslateTransform(-centerX, -centerY);
 
-                    graphics.DrawImage(image, new Point(0, 0));
+                graphics.DrawImage(image, new Point(0, 0));
 
-                    return CreateIcon(rotatedImage);
-                }
+                return CreateIcon(rotatedImage);
             }
             catch
             {

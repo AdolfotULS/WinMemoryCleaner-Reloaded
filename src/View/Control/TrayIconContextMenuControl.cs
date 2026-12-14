@@ -106,11 +106,9 @@ namespace WinMemoryCleaner
                     return;
                 }
 
-                using (var pen = new Pen(GetBorderColor(), 2))
-                {
-                    var y = toolStripSeparator.Height / 2;
-                    e.Graphics.DrawLine(pen, 0, y, toolStripSeparator.Width, y);
-                }
+                using var pen = new Pen(GetBorderColor(), 2);
+                var y = toolStripSeparator.Height / 2;
+                e.Graphics.DrawLine(pen, 0, y, toolStripSeparator.Width, y);
             }
 
             /// <summary>

@@ -92,28 +92,26 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using (var key = Microsoft.Win32.Registry.LocalMachine.CreateSubKey(Constants.App.Registry.Key.Settings))
+                using var key = Microsoft.Win32.Registry.LocalMachine.CreateSubKey(Constants.App.Registry.Key.Settings);
+                if (key == null)
+                    return;
+
+                if (IsUserBusy())
+                    key.SetValue(UserBusyUntilValueName, DateTime.UtcNow.Add(UserBusyExpiration).Ticks, Microsoft.Win32.RegistryValueKind.QWord);
+                else
+                    key.DeleteValue(UserBusyUntilValueName, false);
+
+                var foregroundProcess = Settings.ExcludeForegroundApp ? GetForegroundProcessName() : null;
+
+                if (foregroundProcess != null)
                 {
-                    if (key == null)
-                        return;
-
-                    if (IsUserBusy())
-                        key.SetValue(UserBusyUntilValueName, DateTime.UtcNow.Add(UserBusyExpiration).Ticks, Microsoft.Win32.RegistryValueKind.QWord);
-                    else
-                        key.DeleteValue(UserBusyUntilValueName, false);
-
-                    var foregroundProcess = Settings.ExcludeForegroundApp ? GetForegroundProcessName() : null;
-
-                    if (foregroundProcess != null)
-                    {
-                        key.SetValue(ForegroundProcessValueName, foregroundProcess, Microsoft.Win32.RegistryValueKind.String);
-                        key.SetValue(ForegroundProcessUntilValueName, DateTime.UtcNow.Add(UserBusyExpiration).Ticks, Microsoft.Win32.RegistryValueKind.QWord);
-                    }
-                    else
-                    {
-                        key.DeleteValue(ForegroundProcessValueName, false);
-                        key.DeleteValue(ForegroundProcessUntilValueName, false);
-                    }
+                    key.SetValue(ForegroundProcessValueName, foregroundProcess, Microsoft.Win32.RegistryValueKind.String);
+                    key.SetValue(ForegroundProcessUntilValueName, DateTime.UtcNow.Add(UserBusyExpiration).Ticks, Microsoft.Win32.RegistryValueKind.QWord);
+                }
+                else
+                {
+                    key.DeleteValue(ForegroundProcessValueName, false);
+                    key.DeleteValue(ForegroundProcessUntilValueName, false);
                 }
             }
             catch (Exception e)
@@ -178,18 +176,16 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using (var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Constants.App.Registry.Key.Settings))
-                {
-                    if (key == null)
-                        return null;
+                using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Constants.App.Registry.Key.Settings);
+                if (key == null)
+                    return null;
 
-                    var until = key.GetValue(ForegroundProcessUntilValueName);
+                var until = key.GetValue(ForegroundProcessUntilValueName);
 
-                    if (!(until is long) || DateTime.UtcNow.Ticks >= (long)until)
-                        return null;
+                if (!(until is long) || DateTime.UtcNow.Ticks >= (long)until)
+                    return null;
 
-                    return key.GetValue(ForegroundProcessValueName) as string;
-                }
+                return key.GetValue(ForegroundProcessValueName) as string;
             }
             catch (Exception e)
             {
@@ -206,18 +202,16 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using (var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Constants.App.Registry.Key.Settings))
-                {
-                    if (key == null)
-                        return false;
+                using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Constants.App.Registry.Key.Settings);
+                if (key == null)
+                    return false;
 
-                    var value = key.GetValue(UserBusyUntilValueName);
+                var value = key.GetValue(UserBusyUntilValueName);
 
-                    if (!(value is long))
-                        return false;
+                if (!(value is long))
+                    return false;
 
-                    return DateTime.UtcNow.Ticks < (long)value;
-                }
+                return DateTime.UtcNow.Ticks < (long)value;
             }
             catch (Exception e)
             {

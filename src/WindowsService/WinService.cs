@@ -65,10 +65,8 @@ namespace WinMemoryCleaner
                 // Reading Status throws InvalidOperationException when the service does not exist.
                 try
                 {
-                    using (var service = new ServiceController(Constants.App.Name))
-                    {
-                        return (Enums.ServiceStatus)service.Status;
-                    }
+                    using var service = new ServiceController(Constants.App.Name);
+                    return (Enums.ServiceStatus)service.Status;
                 }
                 catch
                 {

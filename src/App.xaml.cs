@@ -304,26 +304,24 @@ namespace WinMemoryCleaner
             Helper.SetEfficiencyMode(false);
 
             // The optimization logs failed memory areas instead of throwing, so errors are detected through the trace
-            using (var listener = new ErrorTraceListener())
+            using var listener = new ErrorTraceListener();
+            Trace.Listeners.Add(listener);
+
+            try
             {
-                Trace.Listeners.Add(listener);
-
-                try
-                {
-                    DependencyInjection.Container.Resolve<IComputerService>().Optimize(Enums.Memory.Optimization.Reason.Manual, memoryAreas);
-                }
-                catch (Exception e)
-                {
-                    Logger.Error(e);
-                    return failure;
-                }
-                finally
-                {
-                    Trace.Listeners.Remove(listener);
-                }
-
-                return listener.HasErrors ? failure : success;
+                DependencyInjection.Container.Resolve<IComputerService>().Optimize(Enums.Memory.Optimization.Reason.Manual, memoryAreas);
             }
+            catch (Exception e)
+            {
+                Logger.Error(e);
+                return failure;
+            }
+            finally
+            {
+                Trace.Listeners.Remove(listener);
+            }
+
+            return listener.HasErrors ? failure : success;
         }
 
         /// <summary>
@@ -384,13 +382,11 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using (var showEvent = EventWaitHandle.OpenExisting(ShowEventName))
-                {
-                    // This process owns the foreground (just launched), so it can hand it to the running instance
-                    NativeMethods.AllowSetForegroundWindow(Constants.Windows.ShowWindow.AllowSetForegroundWindowAny);
+                using var showEvent = EventWaitHandle.OpenExisting(ShowEventName);
+                // This process owns the foreground (just launched), so it can hand it to the running instance
+                NativeMethods.AllowSetForegroundWindow(Constants.Windows.ShowWindow.AllowSetForegroundWindowAny);
 
-                    return showEvent.Set();
-                }
+                return showEvent.Set();
             }
             catch
             {
@@ -907,11 +903,30 @@ namespace WinMemoryCleaner
 
             try
             {
-                using (var process = Process.GetCurrentProcess())
+                using var process = Process.GetCurrentProcess();
+                try
+                {
+                    process.PriorityBoostEnabled = priorityBoostEnabled;
+                }
+                catch
+                {
+                    // ignored
+                }
+
+                try
+                {
+                    process.PriorityClass = processPriorityClass;
+                }
+                catch
+                {
+                    // ignored
+                }
+
+                foreach (ProcessThread thread in process.Threads)
                 {
                     try
                     {
-                        process.PriorityBoostEnabled = priorityBoostEnabled;
+                        thread.PriorityBoostEnabled = priorityBoostEnabled;
                     }
                     catch
                     {
@@ -920,32 +935,11 @@ namespace WinMemoryCleaner
 
                     try
                     {
-                        process.PriorityClass = processPriorityClass;
+                        thread.PriorityLevel = threadPriorityLevel;
                     }
                     catch
                     {
                         // ignored
-                    }
-
-                    foreach (ProcessThread thread in process.Threads)
-                    {
-                        try
-                        {
-                            thread.PriorityBoostEnabled = priorityBoostEnabled;
-                        }
-                        catch
-                        {
-                            // ignored
-                        }
-
-                        try
-                        {
-                            thread.PriorityLevel = threadPriorityLevel;
-                        }
-                        catch
-                        {
-                            // ignored
-                        }
                     }
                 }
             }

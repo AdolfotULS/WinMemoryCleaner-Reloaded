@@ -205,10 +205,8 @@ namespace WinMemoryCleaner
                 WindowStyle = ProcessWindowStyle.Hidden
             };
 
-            using (var deleteProcess = Process.Start(deleteStartInfo))
-            {
-                deleteProcess.WaitForExit();
-            }
+            using var deleteProcess = Process.Start(deleteStartInfo);
+            deleteProcess.WaitForExit();
         }
 
         /// <summary>
@@ -228,13 +226,11 @@ namespace WinMemoryCleaner
                 RedirectStandardError = true
             };
 
-            using (var process = Process.Start(startInfo))
-            {
-                errorMessage = process.StandardError.ReadToEnd();
-                process.WaitForExit();
+            using var process = Process.Start(startInfo);
+            errorMessage = process.StandardError.ReadToEnd();
+            process.WaitForExit();
 
-                return process.ExitCode;
-            }
+            return process.ExitCode;
         }
     }
 }
