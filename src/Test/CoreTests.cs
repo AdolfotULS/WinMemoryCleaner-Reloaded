@@ -2,6 +2,7 @@ using NUnit.Framework;
 using System;
 using System.ComponentModel;
 using System.IO;
+using System.Linq;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
@@ -787,6 +788,56 @@ namespace WinMemoryCleaner.Test
                 var hexCode = Helper.ToHexCode(0, 0, 0);
 
                 Assert.AreEqual("#000000", hexCode);
+            }
+
+            [TestCase("cmd.exe")]
+            [TestCase("schtasks.exe")]
+            public void GetSystemExecutablePath_ReturnsAbsolutePathInSystemDirectory(string fileName)
+            {
+                var path = Helper.GetSystemExecutablePath(fileName);
+
+                Assert.IsTrue(Path.IsPathRooted(path));
+                Assert.AreEqual(Environment.SystemDirectory, Path.GetDirectoryName(path));
+                Assert.AreEqual(fileName, Path.GetFileName(path));
+                Assert.IsTrue(File.Exists(path), path);
+            }
+
+            [Test]
+            public void GetSystemExecutablePath_WithDirectory_Throws()
+            {
+                Assert.Throws<ArgumentException>(() => Helper.GetSystemExecutablePath(@"..\cmd.exe"));
+            }
+
+            [Test]
+            public void GetSystemExecutablePath_WithEmptyName_Throws()
+            {
+                Assert.Throws<ArgumentNullException>(() => Helper.GetSystemExecutablePath(" "));
+            }
+        }
+
+        #endregion
+
+        #region Updater Tests
+
+        [TestFixture]
+        public class UpdaterTests
+        {
+            [Test]
+            public void CreateUpdateDirectorySecurity_GrantsOnlyAdministratorsAndSystem_WithoutInheritance()
+            {
+                var security = Updater.CreateUpdateDirectorySecurity();
+                var rules = security.GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier))
+                    .Cast<System.Security.AccessControl.FileSystemAccessRule>()
+                    .ToList();
+
+                var administrators = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, null);
+                var system = new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.LocalSystemSid, null);
+
+                Assert.IsTrue(security.AreAccessRulesProtected, "Inheritance from %ProgramData% must be disabled");
+                Assert.AreEqual(2, rules.Count);
+                Assert.IsTrue(rules.All(rule => rule.AccessControlType == System.Security.AccessControl.AccessControlType.Allow));
+                Assert.IsTrue(rules.All(rule => (rule.FileSystemRights & System.Security.AccessControl.FileSystemRights.FullControl) == System.Security.AccessControl.FileSystemRights.FullControl));
+                CollectionAssert.AreEquivalent(new[] { administrators, system }, rules.Select(rule => rule.IdentityReference).ToArray());
             }
         }
 

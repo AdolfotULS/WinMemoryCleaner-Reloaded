@@ -6,7 +6,9 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text.RegularExpressions;
 
 namespace WinMemoryCleaner
@@ -32,6 +34,44 @@ namespace WinMemoryCleaner
             public string TargetPath { get; set; }
             public string TempDirectory { get; set; }
             public string TempFile { get; set; }
+        }
+
+        /// <summary>
+        /// Creates a unique download folder that only administrators (elevated) and SYSTEM can change.
+        /// The file is verified here and moved over the app later by an elevated process. In %TEMP% a non-elevated process
+        /// of the same user could swap it in between (TOCTOU). A random folder directly under %ProgramData% cannot be
+        /// pre-created or renamed by standard users, and its protected ACL blocks writes from non-elevated processes.
+        /// </summary>
+        /// <returns>The folder path.</returns>
+        private static string CreateUpdateDirectory()
+        {
+            var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), Constants.App.Name + ".Update." + Path.GetRandomFileName());
+
+            // A folder with this random name must not exist yet: if it does, someone else created it
+            if (Directory.Exists(directory))
+                throw new IOException("The update folder already exists: " + directory);
+
+            Directory.CreateDirectory(directory, CreateUpdateDirectorySecurity());
+
+            return directory;
+        }
+
+        /// <summary>
+        /// Gets the access control for the update download folder: full control for Administrators and SYSTEM only,
+        /// with inheritance from the parent folder disabled.
+        /// </summary>
+        /// <returns>The directory security.</returns>
+        internal static DirectorySecurity CreateUpdateDirectorySecurity()
+        {
+            const InheritanceFlags inheritance = InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit;
+
+            var security = new DirectorySecurity();
+
+            security.SetAccessRuleProtection(true, false);
+            security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), FileSystemRights.FullControl, inheritance, PropagationFlags.None, AccessControlType.Allow));
+            security.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), FileSystemRights.FullControl, inheritance, PropagationFlags.None, AccessControlType.Allow));
+
+            return security;
         }
 
         private static void DeleteTempDirectory(UpdateInfo updateInfo)
@@ -163,7 +203,7 @@ namespace WinMemoryCleaner
                         args
                     ),
                     CreateNoWindow = true,
-                    FileName = "cmd",
+                    FileName = Helper.GetSystemExecutablePath("cmd.exe"),
                     RedirectStandardError = false,
                     RedirectStandardInput = false,
                     RedirectStandardOutput = false,
@@ -229,9 +269,7 @@ namespace WinMemoryCleaner
             }
 
             // Unique folder per download, so a stale or planted file is never reused
-            var tempDirectory = Path.Combine(Path.GetTempPath(), Constants.App.Name + "." + Path.GetRandomFileName());
-
-            Directory.CreateDirectory(tempDirectory);
+            var tempDirectory = CreateUpdateDirectory();
 
             updateInfo.NewestVersion = newestVersion;
             updateInfo.TargetPath = App.Path;
@@ -277,7 +315,8 @@ namespace WinMemoryCleaner
                     return false;
                 }
 
-                // The project is signed with the strong-name key, so a forged executable has a different public key token
+                // Sanity check only, not proof of origin: WinMemoryCleaner.snk (the full key pair) is public in the repository,
+                // so anyone can sign an executable with this token. Authenticity relies on HTTPS and the SHA256 checksum below
                 var expectedToken = Assembly.GetExecutingAssembly().GetName().GetPublicKeyToken();
                 var downloadedToken = downloadedAssembly.GetPublicKeyToken();
 
