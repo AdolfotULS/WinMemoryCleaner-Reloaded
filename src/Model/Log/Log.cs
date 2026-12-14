@@ -83,20 +83,13 @@ namespace WinMemoryCleaner
         /// <returns>The event ID; 0 for debug messages, which are not written to the Event Log.</returns>
         internal static int GetDefaultEventId(Enums.Log.Levels level)
         {
-            switch (level)
+            return level switch
             {
-                case Enums.Log.Levels.Information:
-                    return Constants.App.EventId.Information;
-
-                case Enums.Log.Levels.Warning:
-                    return Constants.App.EventId.Warning;
-
-                case Enums.Log.Levels.Error:
-                    return Constants.App.EventId.Error;
-
-                default:
-                    return 0;
-            }
+                Enums.Log.Levels.Information => Constants.App.EventId.Information,
+                Enums.Log.Levels.Warning => Constants.App.EventId.Warning,
+                Enums.Log.Levels.Error => Constants.App.EventId.Error,
+                _ => 0,
+            };
         }
 
         /// <summary>

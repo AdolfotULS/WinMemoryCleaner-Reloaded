@@ -308,23 +308,14 @@ namespace WinMemoryCleaner
         /// <returns><c>true</c> if messages of this level are written; otherwise, <c>false</c>.</returns>
         internal static bool IsEnabled(Enums.Log.Levels level)
         {
-            switch (level)
+            return level switch
             {
-                case Enums.Log.Levels.Debug:
-                    return IsDebugEnabled;
-
-                case Enums.Log.Levels.Information:
-                    return IsInformationEnabled;
-
-                case Enums.Log.Levels.Warning:
-                    return IsWarningEnabled;
-
-                case Enums.Log.Levels.Error:
-                    return IsErrorEnabled;
-
-                default:
-                    return false;
-            }
+                Enums.Log.Levels.Debug => IsDebugEnabled,
+                Enums.Log.Levels.Information => IsInformationEnabled,
+                Enums.Log.Levels.Warning => IsWarningEnabled,
+                Enums.Log.Levels.Error => IsErrorEnabled,
+                _ => false,
+            };
         }
 
         /// <summary>

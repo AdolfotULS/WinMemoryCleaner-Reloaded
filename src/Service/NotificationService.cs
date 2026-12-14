@@ -635,17 +635,10 @@ namespace WinMemoryCleaner
                 if (NativeMethods.SHQueryUserNotificationState(out state) != 0)
                     return false;
 
-                switch (state)
-                {
-                    case 2: // QUNS_BUSY
-                    case 3: // QUNS_RUNNING_D3D_FULL_SCREEN
-                    case 4: // QUNS_PRESENTATION_MODE
-                    case 6: // QUNS_QUIET_TIME (Windows 8+)
-                        return true;
-
-                    default:
-                        return false;
-                }
+                return state is 2  // QUNS_BUSY
+                    or 3           // QUNS_RUNNING_D3D_FULL_SCREEN
+                    or 4           // QUNS_PRESENTATION_MODE
+                    or 6;          // QUNS_QUIET_TIME (Windows 8+)
             }
             catch (Exception ex)
             {
@@ -770,9 +763,7 @@ namespace WinMemoryCleaner
                     if (_disposed)
                         return;
 
-                    var contextMenu = _notifyIcon.ContextMenuStrip as TrayIconContextMenuControl;
-
-                    if (contextMenu != null)
+                    if (_notifyIcon.ContextMenuStrip is TrayIconContextMenuControl contextMenu)
                         contextMenu.ApplyTheme();
                 }
             });

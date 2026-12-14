@@ -142,17 +142,12 @@ namespace WinMemoryCleaner
                 if (!IsBuiltIn || Localizer.String == null)
                     return null;
 
-                switch (Name)
+                return Name switch
                 {
-                    case LightName:
-                        return Localizer.String.PresetLightDescription;
-
-                    case AggressiveName:
-                        return Localizer.String.PresetAggressiveDescription;
-
-                    default:
-                        return Localizer.String.PresetBalancedDescription;
-                }
+                    LightName => Localizer.String.PresetLightDescription,
+                    AggressiveName => Localizer.String.PresetAggressiveDescription,
+                    _ => Localizer.String.PresetBalancedDescription,
+                };
             }
         }
 
@@ -253,20 +248,13 @@ namespace WinMemoryCleaner
             if (Localizer.String == null)
                 return null;
 
-            switch (name)
+            return name switch
             {
-                case LightName:
-                    return Localizer.String.PresetLight;
-
-                case BalancedName:
-                    return Localizer.String.PresetBalanced;
-
-                case AggressiveName:
-                    return Localizer.String.PresetAggressive;
-
-                default:
-                    return null;
-            }
+                LightName => Localizer.String.PresetLight,
+                BalancedName => Localizer.String.PresetBalanced,
+                AggressiveName => Localizer.String.PresetAggressive,
+                _ => null,
+            };
         }
 
         /// <summary>

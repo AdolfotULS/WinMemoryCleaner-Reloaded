@@ -352,17 +352,12 @@ namespace WinMemoryCleaner
 
         private static Enums.Theme Resolve(Enums.ThemeMode mode)
         {
-            switch (mode)
+            return mode switch
             {
-                case Enums.ThemeMode.Dark:
-                    return Enums.Theme.Dark;
-
-                case Enums.ThemeMode.Light:
-                    return Enums.Theme.Light;
-
-                default:
-                    return GetSystemTheme();
-            }
+                Enums.ThemeMode.Dark => Enums.Theme.Dark,
+                Enums.ThemeMode.Light => Enums.Theme.Light,
+                _ => GetSystemTheme(),
+            };
         }
 
         private static void StopFollowingSystem()

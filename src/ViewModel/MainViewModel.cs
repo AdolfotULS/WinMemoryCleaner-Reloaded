@@ -1267,20 +1267,12 @@ namespace WinMemoryCleaner
             {
                 foreach (var option in _themeModes)
                 {
-                    switch (option.Value)
+                    option.Name = option.Value switch
                     {
-                        case Enums.ThemeMode.Dark:
-                            option.Name = Localizer.String.ThemeDark;
-                            break;
-
-                        case Enums.ThemeMode.Light:
-                            option.Name = Localizer.String.ThemeLight;
-                            break;
-
-                        default:
-                            option.Name = Localizer.String.ThemeSystem;
-                            break;
-                    }
+                        Enums.ThemeMode.Dark => Localizer.String.ThemeDark,
+                        Enums.ThemeMode.Light => Localizer.String.ThemeLight,
+                        _ => Localizer.String.ThemeSystem,
+                    };
                 }
 
                 return _themeModes;
@@ -1537,9 +1529,7 @@ namespace WinMemoryCleaner
                 if (App.IsInDesignMode)
                     return System.Windows.Media.Brushes.White;
 
-                var brush = Settings.TrayIconBackgroundColor as System.Drawing.SolidBrush;
-
-                if (brush == null)
+                if (Settings.TrayIconBackgroundColor is not System.Drawing.SolidBrush brush)
                     return Brushes.FirstOrDefault(b => b.Color == Colors.White) ?? Brushes.First();
 
                 return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
@@ -1573,9 +1563,7 @@ namespace WinMemoryCleaner
                 if (App.IsInDesignMode)
                     return System.Windows.Media.Brushes.White;
 
-                var brush = Settings.TrayIconDangerColor as System.Drawing.SolidBrush;
-
-                if (brush == null)
+                if (Settings.TrayIconDangerColor is not System.Drawing.SolidBrush brush)
                     return Brushes.FirstOrDefault(b => b.Color == Colors.DarkRed) ?? Brushes.First();
 
                 return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
@@ -1665,9 +1653,7 @@ namespace WinMemoryCleaner
                 if (App.IsInDesignMode)
                     return System.Windows.Media.Brushes.White;
 
-                var brush = Settings.TrayIconOptimizingColor as System.Drawing.SolidBrush;
-
-                if (brush == null)
+                if (Settings.TrayIconOptimizingColor is not System.Drawing.SolidBrush brush)
                     return Brushes.FirstOrDefault(b => b.Color == Colors.DimGray) ?? Brushes.First();
 
                 return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
@@ -1761,9 +1747,7 @@ namespace WinMemoryCleaner
                 if (App.IsInDesignMode)
                     return System.Windows.Media.Brushes.White;
 
-                var brush = Settings.TrayIconTextColor as System.Drawing.SolidBrush;
-
-                if (brush == null)
+                if (Settings.TrayIconTextColor is not System.Drawing.SolidBrush brush)
                     return Brushes.FirstOrDefault(b => b.Color == Colors.White) ?? Brushes.First();
 
                 return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
@@ -1826,9 +1810,7 @@ namespace WinMemoryCleaner
                 if (App.IsInDesignMode)
                     return System.Windows.Media.Brushes.White;
 
-                var brush = Settings.TrayIconWarningColor as System.Drawing.SolidBrush;
-
-                if (brush == null)
+                if (Settings.TrayIconWarningColor is not System.Drawing.SolidBrush brush)
                     return Brushes.FirstOrDefault(b => b.Color == Colors.DarkRed) ?? Brushes.First();
 
                 return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
@@ -2622,20 +2604,13 @@ namespace WinMemoryCleaner
         /// <returns>The message; <c>null</c> when the name is valid.</returns>
         private static string GetPresetNameError(Enums.PresetNameValidation validation)
         {
-            switch (validation)
+            return validation switch
             {
-                case Enums.PresetNameValidation.Valid:
-                    return null;
-
-                case Enums.PresetNameValidation.Duplicate:
-                    return Localizer.String.PresetNameDuplicate;
-
-                case Enums.PresetNameValidation.Reserved:
-                    return Localizer.String.PresetNameReserved;
-
-                default:
-                    return string.Format(Localizer.Culture, Localizer.String.PresetNameInvalid, OptimizationPreset.MaxNameLength);
-            }
+                Enums.PresetNameValidation.Valid => null,
+                Enums.PresetNameValidation.Duplicate => Localizer.String.PresetNameDuplicate,
+                Enums.PresetNameValidation.Reserved => Localizer.String.PresetNameReserved,
+                _ => string.Format(Localizer.Culture, Localizer.String.PresetNameInvalid, OptimizationPreset.MaxNameLength),
+            };
         }
 
         /// <summary>

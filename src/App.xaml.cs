@@ -576,13 +576,9 @@ namespace WinMemoryCleaner
                             // Focus the Optimize button when restoring from notification area
                             MainWindow.Dispatcher.BeginInvoke((Action)(() =>
                             {
-                                var mainWindow = MainWindow as MainWindow;
-
-                                if (mainWindow != null)
+                                if (MainWindow is MainWindow mainWindow)
                                 {
-                                    var optimizeButton = mainWindow.FindName("Optimize") as UIElement;
-
-                                    if (optimizeButton != null)
+                                    if (mainWindow.FindName("Optimize") is UIElement optimizeButton)
                                     {
                                         Keyboard.Focus(optimizeButton);
                                         FocusManager.SetFocusedElement(mainWindow, optimizeButton);
@@ -809,9 +805,7 @@ namespace WinMemoryCleaner
         /// <param name="e">The <see cref="UnhandledExceptionEventArgs" /> instance containing the event data.</param>
         private void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
         {
-            var exception = e.ExceptionObject as Exception;
-
-            if (exception != null)
+            if (e.ExceptionObject is Exception exception)
                 Logger.Error(exception);
             else
                 Logger.Error(Convert.ToString(e.ExceptionObject, CultureInfo.InvariantCulture));

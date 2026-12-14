@@ -96,9 +96,7 @@ namespace WinMemoryCleaner
             }
 
             // Reopen context menus if needed
-            var helpButton = FindName("HelpButton") as Button;
-
-            if (helpButton != null)
+            if (FindName("HelpButton") is Button helpButton)
             {
                 var contextMenu = helpButton.Resources["HelpContextMenu"] as ContextMenu;
 

@@ -98,9 +98,7 @@ namespace WinMemoryCleaner
             /// <param name="e">A <see cref="T:System.Windows.Forms.ToolStripSeparatorRenderEventArgs" /> that contains the event data.</param>
             protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
             {
-                var toolStripSeparator = e.Item as ToolStripSeparator;
-
-                if (toolStripSeparator == null)
+                if (e.Item is not ToolStripSeparator toolStripSeparator)
                 {
                     base.OnRenderSeparator(e);
                     return;

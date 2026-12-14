@@ -43,23 +43,13 @@ namespace WinMemoryCleaner
         {
             get
             {
-                switch (Name)
+                return Name switch
                 {
-                    case Constants.Windows.Locale.Name.PortugueseBrazil:
-                        return "Portuguese";
-
-                    case Constants.Windows.Locale.Name.PortuguesePortugal:
-                        return "Portuguese";
-
-                    case Constants.Windows.Locale.Name.SimplifiedChinese:
-                        return "Chinese (S)";
-
-                    case Constants.Windows.Locale.Name.TraditionalChinese:
-                        return "Chinese (T)";
-
-                    default:
-                        return EnglishName;
-                }
+                    Constants.Windows.Locale.Name.PortugueseBrazil or Constants.Windows.Locale.Name.PortuguesePortugal => "Portuguese",
+                    Constants.Windows.Locale.Name.SimplifiedChinese => "Chinese (S)",
+                    Constants.Windows.Locale.Name.TraditionalChinese => "Chinese (T)",
+                    _ => EnglishName,
+                };
             }
         }
 
@@ -73,17 +63,12 @@ namespace WinMemoryCleaner
         {
             get
             {
-                switch (Name)
+                return Name switch
                 {
-                    case Constants.Windows.Locale.Name.PortugueseBrazil:
-                        return "Português (BR)";
-
-                    case Constants.Windows.Locale.Name.PortuguesePortugal:
-                        return "Português (PT)";
-
-                    default:
-                        return NativeName;
-                }
+                    Constants.Windows.Locale.Name.PortugueseBrazil => "Português (BR)",
+                    Constants.Windows.Locale.Name.PortuguesePortugal => "Português (PT)",
+                    _ => NativeName,
+                };
             }
         }
 

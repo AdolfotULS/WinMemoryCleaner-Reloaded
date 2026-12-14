@@ -279,9 +279,7 @@ namespace WinMemoryCleaner
             if (expression == null)
                 throw new ArgumentNullException("expression");
 
-            var memberExpression = expression.Body as MemberExpression;
-
-            if (memberExpression == null)
+            if (expression.Body is not MemberExpression memberExpression)
                 throw new ArgumentException("Expression must be a simple member access (e.g., () => myObject.MyProperty).");
 
             return memberExpression.Member.Name;
