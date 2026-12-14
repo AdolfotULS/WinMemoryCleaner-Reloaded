@@ -857,7 +857,12 @@ namespace WinMemoryCleaner
         /// <param name="e">The <see cref="UnhandledExceptionEventArgs" /> instance containing the event data.</param>
         private void OnUnhandledException(object sender, UnhandledExceptionEventArgs e)
         {
-            Logger.Error((Exception)e.ExceptionObject);
+            var exception = e.ExceptionObject as Exception;
+
+            if (exception != null)
+                Logger.Error(exception);
+            else
+                Logger.Error(Convert.ToString(e.ExceptionObject, CultureInfo.InvariantCulture));
         }
 
         /// <summary>
@@ -910,6 +915,8 @@ namespace WinMemoryCleaner
                         userId = identity.User.Value;
                         userName = identity.Name;
                     }
+
+                    string tempXmlFile = null;
 
                     try
                     {
@@ -972,7 +979,7 @@ namespace WinMemoryCleaner
                                 SecurityElement.Escape(userName)
                             );
 
-                                var tempXmlFile = System.IO.Path.GetTempFileName();
+                        tempXmlFile = System.IO.Path.GetTempFileName();
 
                         // The XML declares UTF-16, so it must be written as UTF-16 (Encoding.Unicode), not UTF-8
                         File.WriteAllText(tempXmlFile, taskXml, System.Text.Encoding.Unicode);
@@ -996,12 +1003,15 @@ namespace WinMemoryCleaner
                             else
                                 Logger.Error(string.Format(Localizer.Culture, "XML task creation failed (will attempt fallback). Error: {0}", errorMessage));
                         }
-
-                        Helper.DeleteFile(tempXmlFile);
                     }
                     catch (Exception ex)
                     {
                         Logger.Error(string.Format(Localizer.Culture, "An exception occurred during XML task creation (will attempt fallback): {0}", ex.GetMessage()));
+                    }
+                    finally
+                    {
+                        if (tempXmlFile != null)
+                            Helper.DeleteFile(tempXmlFile);
                     }
 
                     if (!isTaskCreated)
