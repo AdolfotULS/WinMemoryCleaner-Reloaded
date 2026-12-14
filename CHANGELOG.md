@@ -2,6 +2,13 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.19
+
+**2026-12-14**
+
+- Requires **.NET Framework 4.8** (Windows 7 SP1 or later). If it is missing, the app says so and offers the download link; on older systems keep using [3.0.18](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/tag/3.0.18)
+- TLS 1.2 and 1.3 are used for update checks through the standard .NET 4.8 settings
+
 ### 3.0.18
 
 **2026-12-14**
