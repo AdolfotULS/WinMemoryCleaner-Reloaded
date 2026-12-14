@@ -1,4 +1,5 @@
-﻿using Microsoft.Win32.SafeHandles;
+﻿#nullable enable
+using Microsoft.Win32.SafeHandles;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -14,9 +15,9 @@ namespace WinMemoryCleaner
     {
         #region Fields
 
-        private static SafeFileHandle _consoleHandle;
-        private static FileStream _consoleStream;
-        private static StreamWriter _consoleWriter;
+        private static SafeFileHandle? _consoleHandle;
+        private static FileStream? _consoleStream;
+        private static StreamWriter? _consoleWriter;
         private static Enums.Log.Levels _level = Enums.Log.Levels.Debug | Enums.Log.Levels.Information | Enums.Log.Levels.Warning | Enums.Log.Levels.Error;
 
         #endregion Fields
@@ -173,7 +174,7 @@ namespace WinMemoryCleaner
         /// <param name="exception">Exception</param>
         /// <param name="message">Custom message about the Exception</param>
         /// <param name="method">Method</param>
-        public static void Debug(Exception exception, string message = null, [CallerMemberName] string method = null)
+        public static void Debug(Exception? exception, string? message = null, [CallerMemberName] string? method = null)
         {
             Exception(Enums.Log.Levels.Debug, exception, message, method);
         }
@@ -183,7 +184,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="message">Message</param>
         /// <param name="method">Method</param>
-        public static void Debug(string message, [CallerMemberName] string method = null)
+        public static void Debug(string? message, [CallerMemberName] string? method = null)
         {
             Log(new Log(Enums.Log.Levels.Debug, message, null, method));
         }
@@ -229,7 +230,7 @@ namespace WinMemoryCleaner
         /// <param name="exception">Exception</param>
         /// <param name="message">Custom message about the Exception</param>
         /// <param name="method">Method</param>
-        public static void Error(Exception exception, string message = null, [CallerMemberName] string method = null)
+        public static void Error(Exception? exception, string? message = null, [CallerMemberName] string? method = null)
         {
             Exception(Enums.Log.Levels.Error, exception, message, method);
         }
@@ -239,7 +240,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="message">Message</param>
         /// <param name="method">Method</param>
-        public static void Error(string message, [CallerMemberName] string method = null)
+        public static void Error(string? message, [CallerMemberName] string? method = null)
         {
             Log(new Log(Enums.Log.Levels.Error, message, null, method));
         }
@@ -249,7 +250,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="message">Message</param>
         /// <param name="type">Type</param>
-        private static void Event(string message, EventLogEntryType type = EventLogEntryType.Information)
+        private static void Event(string? message, EventLogEntryType type = EventLogEntryType.Information)
         {
             try
             {
@@ -268,7 +269,7 @@ namespace WinMemoryCleaner
         /// <param name="exception">The exception.</param>
         /// <param name="message">The message.</param>
         /// <param name="method">The method.</param>
-        private static void Exception(Enums.Log.Levels level, Exception exception, string message = null, [CallerMemberName] string method = null)
+        private static void Exception(Enums.Log.Levels level, Exception? exception, string? message = null, [CallerMemberName] string? method = null)
         {
             if (IsDebugEnabled)
             {
@@ -323,7 +324,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="message">Message</param>
         /// <param name="method">Method</param>
-        public static void Information(string message, [CallerMemberName] string method = null)
+        public static void Information(string? message, [CallerMemberName] string? method = null)
         {
             Log(new Log(Enums.Log.Levels.Information, message, null, method));
         }
@@ -332,7 +333,7 @@ namespace WinMemoryCleaner
         /// Log
         /// </summary>
         /// <param name="log">The log.</param>
-        public static void Log(Log log)
+        public static void Log(Log? log)
         {
             try
             {
@@ -409,7 +410,7 @@ namespace WinMemoryCleaner
         /// </summary>
         /// <param name="message">Message</param>
         /// <param name="method">Method</param>
-        public static void Warning(string message, [CallerMemberName] string method = null)
+        public static void Warning(string? message, [CallerMemberName] string? method = null)
         {
             Log(new Log(Enums.Log.Levels.Warning, message, null, method));
         }
