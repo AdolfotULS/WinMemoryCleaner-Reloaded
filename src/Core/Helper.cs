@@ -398,13 +398,18 @@ namespace WinMemoryCleaner
                 {
                     var link = (ShellInterop.IShellLink)new ShellInterop.ShellLink();
 
-                    link.SetDescription(Constants.App.Title);
-                    link.SetPath(App.Path);
-                    link.SetWorkingDirectory(Path.GetDirectoryName(App.Path));
+                    try
+                    {
+                        link.SetDescription(Constants.App.Title);
+                        link.SetPath(App.Path);
+                        link.SetWorkingDirectory(Path.GetDirectoryName(App.Path));
 
-                    IPersistFile file = (IPersistFile)link;
-
-                    file.Save(shortcutPath, false);
+                        ((IPersistFile)link).Save(shortcutPath, false);
+                    }
+                    finally
+                    {
+                        System.Runtime.InteropServices.Marshal.ReleaseComObject(link);
+                    }
                 }
                 else
                     DeleteFile(shortcutPath);
