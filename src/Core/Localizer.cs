@@ -38,7 +38,7 @@ namespace WinMemoryCleaner
 
             try
             {
-                Culture = new CultureInfo(Settings.Language);
+                Culture = new CultureInfo(GetSupportedLanguageName(Settings.Language));
             }
             catch
             {
@@ -163,6 +163,17 @@ namespace WinMemoryCleaner
         #endregion
 
         #region Methods
+
+        /// <summary>
+        /// Maps a saved language name whose file was split or renamed to the name of its current file.
+        /// Serbian ("sr") is now Serbian (Cyrillic) ("sr-Cyrl"), next to Serbian (Latin) ("sr-Latn").
+        /// </summary>
+        /// <param name="name">The saved language (culture) name.</param>
+        /// <returns>The supported language name.</returns>
+        internal static string GetSupportedLanguageName(string name)
+        {
+            return string.Equals(name, "sr", StringComparison.OrdinalIgnoreCase) ? "sr-Cyrl" : name;
+        }
 
         private static void Load(Language language)
         {

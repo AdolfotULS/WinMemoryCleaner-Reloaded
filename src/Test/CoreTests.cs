@@ -1398,6 +1398,46 @@ namespace WinMemoryCleaner.Test
             }
 
             [Test]
+            public void Languages_EveryLanguageLoads()
+            {
+                var originalLanguage = Localizer.Language;
+
+                try
+                {
+                    foreach (var language in Localizer.Languages)
+                    {
+                        Localizer.Language = language;
+
+                        Assert.AreEqual(language.Name, Localizer.Language.Name);
+                    }
+                }
+                finally
+                {
+                    Localizer.Language = originalLanguage;
+                }
+            }
+
+            [Test]
+            public void Languages_ContainsSerbianScriptsAndTamil()
+            {
+                var names = Localizer.Languages.Select(language => language.Name).ToList();
+
+                CollectionAssert.Contains(names, "sr-Cyrl");
+                CollectionAssert.Contains(names, "sr-Latn");
+                CollectionAssert.Contains(names, "ta");
+                CollectionAssert.DoesNotContain(names, "sr");
+            }
+
+            [TestCase("sr", "sr-Cyrl")]
+            [TestCase("SR", "sr-Cyrl")]
+            [TestCase("sr-Latn", "sr-Latn")]
+            [TestCase("en", "en")]
+            public void GetSupportedLanguageName_MapsSplitLanguages(string name, string expected)
+            {
+                Assert.AreEqual(expected, Localizer.GetSupportedLanguageName(name));
+            }
+
+            [Test]
             public void String_IsNotNull()
             {
                 var localization = Localizer.String;

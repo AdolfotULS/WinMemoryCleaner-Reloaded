@@ -101,7 +101,7 @@ Each option calls a native Windows function. Availability depends on the Windows
 - **Startup options**: run on Windows startup (scheduled task), start minimized, Start Menu shortcut.
 - **Theme**: dark, light, or follow Windows.
 - **Other**: always on top, close to tray, close after optimizing, low priority mode, font size, virtual memory display.
-- **30 languages**, including right-to-left.
+- **32 languages**, including right-to-left.
 
 [![](./docs/assets/images/main-window-compact.png)](#features)
 
@@ -213,9 +213,10 @@ To include it in the build, add it to `Resources\Localization` with **Build Acti
 | Polish | [Patryk](https://github.com/Fresta56) |
 | Portuguese (Portugal) | AI |
 | Russian | [Ruslan](https://github.com/ruslooob) |
-| Serbian | [Dragoš Milošević](https://github.com/DragorMilos) |
+| Serbian (Cyrillic and Latin) | [Dragoš Milošević](https://github.com/DragorMilos), [Radoš Milićev](https://github.com/rammba) |
 | Slovenian | [Jadran Rudec](https://github.com/JadranR) |
 | Spanish | [Ajneb Al Revés](https://github.com/AjnebAlReves), [Fran](https://github.com/FrannDzs) |
+| Tamil | [Deepak](https://github.com/lavanyadeepak) |
 | Thai | [nongice](https://github.com/21icepril) |
 | Turkish | [Rıza Emet](https://github.com/rizaemet), [Viollje](https://github.com/Viollje) |
 | Ukrainian | [Riebi](https://github.com/RieBi), [Oleksandr](https://github.com/Mariachi1231) |
