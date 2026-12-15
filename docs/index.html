@@ -46,7 +46,6 @@
       "description":"RamSweep is a free, portable RAM cleaner for Windows 7 to 11. It frees the standby list, working set and file cache with native Windows functions. Open source, no installer.",
       "license":"https://github.com/AdolfotULS/ram-sweep/blob/main/LICENSE",
       "author":{"@type":"Person","name":"AdolfotULS"},
-      "isBasedOn":"https://github.com/IgorMundstein/WinMemoryCleaner",
       "downloadUrl":"https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe",
       "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}
     }
@@ -584,7 +583,7 @@
                 RamSweep is free, open-source software licensed under
                 <a class="link" href="https://github.com/AdolfotULS/ram-sweep/blob/main/LICENSE" rel="noopener" target="_blank">GPL-3.0</a>.
             </p>
-            <p class="mt-2" id="copyright">© 2026 AdolfotULS. Based on Windows Memory Cleaner, © 2019 - 2026 Igor Mundstein.</p>
+            <p class="mt-2" id="copyright">© 2026 AdolfotULS.</p>
         </div>
     </footer>
 
@@ -592,7 +591,7 @@
         const copyright = document.getElementById('copyright');
 
         if (copyright) {
-            copyright.textContent = `© ${new Date().getFullYear()} AdolfotULS. Based on Windows Memory Cleaner, © 2019 - ${new Date().getFullYear()} Igor Mundstein.`;
+            copyright.textContent = `© ${new Date().getFullYear()} AdolfotULS.`;
         }
 
         const headerLink = document.querySelector('header a');
