@@ -536,6 +536,16 @@ namespace WinMemoryCleaner.Test
                 }
             }
 
+            [TestCase("")]
+            [TestCase("   ")]
+            public void ToBrush_WithEmptyString_ReturnsFallback(string value)
+            {
+                using var fallback = new System.Drawing.SolidBrush(System.Drawing.Color.DarkGreen);
+                var result = value.ToBrush(fallback);
+
+                Assert.AreSame(fallback, result);
+            }
+
             [Test]
             public void ToBrush_WithNullMediaBrush_ReturnsNull()
             {

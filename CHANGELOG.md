@@ -2,6 +2,12 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.23
+
+**2026-12-14**
+
+- Fix: a tray icon color saved as an empty value was read as transparent instead of falling back to the default color
+
 ### 3.0.22
 
 **2026-12-14**

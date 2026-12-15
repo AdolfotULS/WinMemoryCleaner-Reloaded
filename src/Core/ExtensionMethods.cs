@@ -250,7 +250,9 @@ namespace WinMemoryCleaner
         {
             try
             {
-                return new SolidBrush(ColorTranslator.FromHtml(obj));
+                var color = ColorTranslator.FromHtml(obj);
+
+                return color.IsEmpty ? fallbackValue : new SolidBrush(color);
             }
             catch
             {
