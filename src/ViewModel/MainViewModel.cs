@@ -100,7 +100,6 @@ namespace RamSweep
 
             // Properties
             ApplyFontSize(Settings.FontSize);
-            MemoryUsageThresholds = Enumerable.Range(1, 99).Select(number => (byte)number).ToList();
 
             // Models
             Computer = new Computer();
@@ -781,14 +780,6 @@ namespace RamSweep
 
             return count;
         }
-
-        /// <summary>
-        /// Gets the memory usage thresholds.
-        /// </summary>
-        /// <value>
-        /// The memory usage thresholds.
-        /// </value>
-        public List<byte> MemoryUsageThresholds { get; private set; }
 
         /// <summary>
         /// Gets or sets the optimization key.

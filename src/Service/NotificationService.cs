@@ -6,9 +6,7 @@ using System.Drawing.Text;
 using System.Globalization;
 using System.Reflection;
 using System.Windows.Forms;
-using System.Windows.Input;
 using System.Windows.Threading;
-using Cursors = System.Windows.Input.Cursors;
 using WpfApplication = System.Windows.Application;
 
 namespace RamSweep
@@ -649,9 +647,10 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Shows or hides the loading cursor and enables/disables the context menu
+        /// Enables/disables the context menu while the app is busy.
+        /// No wait cursor: the Windows one ignores the app theme, and the Optimize button already shows the progress.
         /// </summary>
-        /// <param name="running">if set to <c>true</c> shows loading cursor and disables menu</param>
+        /// <param name="running">if set to <c>true</c> disables the menu</param>
         public void Loading(bool running)
         {
             if (UiDispatcher == null)
@@ -661,8 +660,6 @@ namespace RamSweep
             // and a blocking Dispatcher.Invoke from there can deadlock with the UI thread.
             RunOnUiThread(() =>
             {
-                Mouse.OverrideCursor = running ? Cursors.Wait : null;
-
                 lock (_disposeLock)
                 {
                     if (!_disposed && _notifyIcon != null && _notifyIcon.ContextMenuStrip != null)

@@ -1,4 +1,4 @@
-using NUnit.Framework;
+﻿using NUnit.Framework;
 using System;
 using System.Linq;
 using System.Windows.Forms;
@@ -173,15 +173,6 @@ namespace RamSweep.Test
                 Assert.IsNotNull(_viewModel.Computer);
                 Assert.IsNotNull(_viewModel.Computer.Memory);
                 Assert.IsNotNull(_viewModel.Computer.OperatingSystem);
-            }
-
-            [Test]
-            public void Constructor_InitializesMemoryUsageThresholds()
-            {
-                Assert.IsNotNull(_viewModel.MemoryUsageThresholds);
-                Assert.AreEqual(99, _viewModel.MemoryUsageThresholds.Count);
-                Assert.AreEqual(1, _viewModel.MemoryUsageThresholds.First());
-                Assert.AreEqual(99, _viewModel.MemoryUsageThresholds.Last());
             }
 
             #endregion
@@ -447,17 +438,6 @@ namespace RamSweep.Test
                 foreach (var item in items)
                 {
                     Assert.IsFalse(string.IsNullOrEmpty(item.ToolTip));
-                }
-            }
-
-            [Test]
-            public void MemoryUsageThresholds_ContainsAllValues1To99()
-            {
-                var thresholds = _viewModel.MemoryUsageThresholds;
-
-                for (byte i = 1; i <= 99; i++)
-                {
-                    Assert.Contains(i, thresholds);
                 }
             }
 

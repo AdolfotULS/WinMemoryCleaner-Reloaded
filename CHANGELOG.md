@@ -2,6 +2,13 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.30
+
+**2026-12-15**
+
+- The tray icon warning and danger levels use sliders (1–99%) with the value shown next to them, instead of lists of 99 numbers; arrow keys move 1, Page Up and Page Down move 10
+- No more blue Windows wait cursor while the app is busy: the Optimize button already shows the progress in the theme colors
+
 ### 3.0.29
 
 **2026-12-15**

@@ -63,11 +63,6 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <DataTemplate x:Key="ThresholdItemTemplate">
-            <TextBlock FontFamily="{DynamicResource FontFamilyMono}"
-                       Text="{Binding StringFormat={}{0:D2}}"
-                       VerticalAlignment="Center" />
-        </DataTemplate>
         <!-- A check box whose text wraps (long translations) -->
         <DataTemplate x:Key="WrappingCheckBoxTemplate">
             <CheckBox IsChecked="{Binding Value, Mode=TwoWay}"
@@ -753,42 +748,94 @@
                                     </Grid>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <StackPanel Margin="0, 0, 0, 8">
-                                        <TextBlock Margin="0, 0, 0, 4"
-                                                   Text="{Binding Path=(local:Localizer.String).WarningLevel}"
-                                                   TextWrapping="Wrap" />
-                                        <StackPanel Orientation="Horizontal">
-                                            <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).WarningLevel}"
-                                                      ItemTemplate="{StaticResource ThresholdItemTemplate}"
-                                                      ItemsSource="{Binding MemoryUsageThresholds}"
-                                                      SelectedItem="{Binding TrayIconWarningLevel, Mode=TwoWay}"
-                                                      VerticalAlignment="Center" />
-                                            <local:ColorPicker AutomationProperties.Name="{Binding Path=(local:Localizer.String).WarningLevel}"
-                                                               Margin="4, 0, 0, 0"
-                                                               DefaultColor="{x:Static local:MainViewModel.DefaultTrayIconWarningColor}"
-                                                               SelectedColor="{Binding TrayIconWarningColor, Mode=TwoWay}"
-                                                               Swatches="{x:Static local:MainViewModel.TrayIconSwatches}"
-                                                               VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                    <StackPanel>
-                                        <TextBlock Margin="0, 0, 0, 4"
-                                                   Text="{Binding Path=(local:Localizer.String).DangerLevel}"
-                                                   TextWrapping="Wrap" />
-                                        <StackPanel Orientation="Horizontal">
-                                            <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).DangerLevel}"
-                                                      ItemTemplate="{StaticResource ThresholdItemTemplate}"
-                                                      ItemsSource="{Binding MemoryUsageThresholds}"
-                                                      SelectedItem="{Binding TrayIconDangerLevel, Mode=TwoWay}"
-                                                      VerticalAlignment="Center" />
-                                            <local:ColorPicker AutomationProperties.Name="{Binding Path=(local:Localizer.String).DangerLevel}"
-                                                               Margin="4, 0, 0, 0"
-                                                               DefaultColor="{x:Static local:MainViewModel.DefaultTrayIconDangerColor}"
-                                                               SelectedColor="{Binding TrayIconDangerColor, Mode=TwoWay}"
-                                                               Swatches="{x:Static local:MainViewModel.TrayIconSwatches}"
-                                                               VerticalAlignment="Center" />
-                                        </StackPanel>
-                                    </StackPanel>
+                                    <Grid Margin="0, 0, 0, 12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Text="{Binding Path=(local:Localizer.String).WarningLevel}"
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center" />
+                                        <local:ColorPicker AutomationProperties.Name="{Binding Path=(local:Localizer.String).WarningLevel}"
+                                                           Grid.Column="1"
+                                                           Margin="8, 0, 0, 0"
+                                                           DefaultColor="{x:Static local:MainViewModel.DefaultTrayIconWarningColor}"
+                                                           SelectedColor="{Binding TrayIconWarningColor, Mode=TwoWay}"
+                                                           Swatches="{x:Static local:MainViewModel.TrayIconSwatches}"
+                                                           VerticalAlignment="Center" />
+                                        <Grid Grid.ColumnSpan="2"
+                                              Grid.Row="1"
+                                              Margin="0, 4, 0, 0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Slider AutomationProperties.Name="{Binding Path=(local:Localizer.String).WarningLevel}"
+                                                    IsSnapToTickEnabled="True"
+                                                    LargeChange="10"
+                                                    Maximum="99"
+                                                    Minimum="1"
+                                                    SmallChange="1"
+                                                    TickFrequency="1"
+                                                    Value="{Binding TrayIconWarningLevel, Mode=TwoWay}"
+                                                    VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1"
+                                                       FontFamily="{DynamicResource FontFamilyMono}"
+                                                       Margin="8, 0, 0, 0"
+                                                       MinWidth="32"
+                                                       Text="{Binding TrayIconWarningLevel, StringFormat={}{0}%}"
+                                                       TextAlignment="Right"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Text="{Binding Path=(local:Localizer.String).DangerLevel}"
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center" />
+                                        <local:ColorPicker AutomationProperties.Name="{Binding Path=(local:Localizer.String).DangerLevel}"
+                                                           Grid.Column="1"
+                                                           Margin="8, 0, 0, 0"
+                                                           DefaultColor="{x:Static local:MainViewModel.DefaultTrayIconDangerColor}"
+                                                           SelectedColor="{Binding TrayIconDangerColor, Mode=TwoWay}"
+                                                           Swatches="{x:Static local:MainViewModel.TrayIconSwatches}"
+                                                           VerticalAlignment="Center" />
+                                        <Grid Grid.ColumnSpan="2"
+                                              Grid.Row="1"
+                                              Margin="0, 4, 0, 0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <Slider AutomationProperties.Name="{Binding Path=(local:Localizer.String).DangerLevel}"
+                                                    IsSnapToTickEnabled="True"
+                                                    LargeChange="10"
+                                                    Maximum="99"
+                                                    Minimum="1"
+                                                    SmallChange="1"
+                                                    TickFrequency="1"
+                                                    Value="{Binding TrayIconDangerLevel, Mode=TwoWay}"
+                                                    VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1"
+                                                       FontFamily="{DynamicResource FontFamilyMono}"
+                                                       Margin="8, 0, 0, 0"
+                                                       MinWidth="32"
+                                                       Text="{Binding TrayIconDangerLevel, StringFormat={}{0}%}"
+                                                       TextAlignment="Right"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+                                    </Grid>
                                 </StackPanel>
                             </Grid>
                         </GroupBox>
