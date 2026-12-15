@@ -99,6 +99,11 @@ namespace WinMemoryCleaner
 
         public static bool RunOnStartup { get; set; }
 
+        /// <summary>
+        /// Gets or sets the index of the main window tab that was open last.
+        /// </summary>
+        public static int SelectedTab { get; set; }
+
         public static bool ShowOptimizationNotifications { get; set; }
 
         public static bool ShowVirtualMemory { get; set; }
@@ -452,6 +457,7 @@ namespace WinMemoryCleaner
 
             RunOnPriority = Enums.Priority.Low;
             RunOnStartup = false;
+            SelectedTab = 0;
             ShowOptimizationNotifications = true;
             ShowVirtualMemory = false;
             SkipAutoOptimizationOnFullScreen = true;
@@ -508,6 +514,7 @@ namespace WinMemoryCleaner
                     OptimizationModifiers = ReadEnum(key, Helper.NameOf(() => OptimizationModifiers), OptimizationModifiers);
                     RunOnPriority = ReadEnum(key, Helper.NameOf(() => RunOnPriority), RunOnPriority);
                     RunOnStartup = ReadBool(key, Helper.NameOf(() => RunOnStartup), RunOnStartup);
+                    SelectedTab = ReadInt(key, Helper.NameOf(() => SelectedTab), SelectedTab);
                     ShowOptimizationNotifications = ReadBool(key, Helper.NameOf(() => ShowOptimizationNotifications), ShowOptimizationNotifications);
                     ShowVirtualMemory = ReadBool(key, Helper.NameOf(() => ShowVirtualMemory), ShowVirtualMemory);
                     SkipAutoOptimizationOnFullScreen = ReadBool(key, Helper.NameOf(() => SkipAutoOptimizationOnFullScreen), SkipAutoOptimizationOnFullScreen);
@@ -609,6 +616,7 @@ namespace WinMemoryCleaner
                     key.SetValue(Helper.NameOf(() => OptimizationModifiers), (int)OptimizationModifiers);
                     key.SetValue(Helper.NameOf(() => RunOnPriority), (int)RunOnPriority);
                     key.SetValue(Helper.NameOf(() => RunOnStartup), RunOnStartup ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => SelectedTab), SelectedTab);
                     key.SetValue(Helper.NameOf(() => ShowOptimizationNotifications), ShowOptimizationNotifications ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => ShowVirtualMemory), ShowVirtualMemory ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => SkipAutoOptimizationOnFullScreen), SkipAutoOptimizationOnFullScreen ? 1 : 0);

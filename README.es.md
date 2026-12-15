@@ -39,6 +39,7 @@ Todo lo siguiente es nuevo desde la versión original 3.0.8. El detalle completo
 - **Tema claro.** Contraste WCAG AA. Sistema, oscuro o claro, sin reiniciar.
 - **Ejecución sin ventana.** `/Optimize[:áreas]` y `/Silent`.
 - **Registros legibles por máquina.** Las entradas del Visor de eventos son una línea de JSON con Event IDs estables, iguales en todos los idiomas.
+- **Ventana en pestañas.** Memoria, Automatización, Icono de la bandeja y Configuración, con los perfiles arriba y las barras de memoria y el botón Optimizar siempre abajo. Listas de procesos como etiquetas que se quitan con un clic. El modo compacto deja el selector de perfil junto a Optimizar. Las traducciones largas pasan a otra línea en vez de cortarse, y cada control tiene nombre para los lectores de pantalla.
 - **Mejor interfaz.** Descripción emergente por área de memoria (traducida), último resultado en el botón Optimizar, excluir apps eligiendo su `.exe`, la ventana se abre donde la dejaste y texto más nítido en la bandeja con alta densidad de píxeles.
 - **Idiomas.** Se agregaron tamil y serbio en cirílico y latino por separado, y se actualizó el coreano. 32 en total.
 
@@ -49,6 +50,14 @@ Todo lo siguiente es nuevo desde la versión original 3.0.8. El detalle completo
 - CI reforzada: acciones fijadas por versión y permisos mínimos. Analizadores .NET con soporte. Compilación por línea de comandos sin derechos de administrador.
 - Cada versión publica `.sha256` y `checksums.txt`. Este repositorio también es un bucket de Scoop.
 - Se quitaron los avisos de donación.
+
+## Capturas
+
+| Automatización | Icono de la bandeja |
+| :---: | :---: |
+| ![](./docs/assets/images/main-window-automation.png) | ![](./docs/assets/images/main-window-tray.png) |
+| **Configuración** | **Modo compacto** |
+| ![](./docs/assets/images/main-window-settings.png) | ![](./docs/assets/images/main-window-compact.png) |
 
 ## Instalación
 

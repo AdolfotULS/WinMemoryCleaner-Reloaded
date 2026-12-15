@@ -37,6 +37,9 @@ namespace WinMemoryCleaner
             };
 
             IsVisibleChanged += OnWindowVisibleChanged;
+            ContentRendered += (s, e) => LimitContentHeight();
+            LocationChanged += (s, e) => LimitContentHeight();
+            SizeChanged += (s, e) => LimitContentHeight();
 
             _viewModel = DataContext as MainViewModel;
 
@@ -82,6 +85,44 @@ namespace WinMemoryCleaner
                 Hide();
                 ShowInTaskbar = false;
             }
+        }
+
+        /// <summary>
+        /// Keeps the window inside the work area of its monitor: the tab content gets at most the height left by the title bar, tabs, presets and footer, and scrolls beyond it (large font sizes).
+        /// </summary>
+        private void LimitContentHeight()
+        {
+            if (!ContentScrollViewer.IsVisible)
+                return;
+
+            var workAreaHeight = SystemParameters.WorkArea.Height;
+            var source = PresentationSource.FromVisual(this);
+            var handle = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+
+            if (handle != IntPtr.Zero && source?.CompositionTarget != null)
+                workAreaHeight = System.Windows.Forms.Screen.FromHandle(handle).WorkingArea.Height * source.CompositionTarget.TransformFromDevice.M22;
+
+            var available = workAreaHeight - (ActualHeight - ContentScrollViewer.ActualHeight);
+
+            if (available > 0 && !ContentScrollViewer.MaxHeight.Equals(available))
+                ContentScrollViewer.MaxHeight = available;
+        }
+
+        /// <summary>
+        /// Called when another tab is selected: plays the enter animation on its panel.
+        /// </summary>
+        /// <param name="sender">The sender.</param>
+        /// <param name="e">The <see cref="SelectionChangedEventArgs"/> instance containing the event data.</param>
+        private void OnTabsSelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!ReferenceEquals(e.OriginalSource, Tabs) || !IsLoaded)
+                return;
+
+            UIElement[] panels = [MemoryPanel, AutomationPanel, TrayIconPanel, SettingsPanel];
+            var index = Tabs.SelectedIndex;
+
+            if (index >= 0 && index < panels.Length)
+                Motion.PlayTabEnter(panels[index], Motion.TabEnter);
         }
 
         /// <summary>

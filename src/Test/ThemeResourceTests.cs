@@ -2,10 +2,12 @@
 using NUnit.Framework;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Windows;
 using System.Windows.Media;
+using System.Xml.Linq;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
@@ -70,7 +72,7 @@ namespace WinMemoryCleaner.Test
         {
             var dictionary = Load("Themes/" + theme + ".xaml");
 
-            foreach (var background in new[] { "PrimaryBackground", "SecondaryBackground" })
+            foreach (var background in new[] { "PrimaryBackground", "SecondaryBackground", "CardBackground" })
             {
                 var ratio = ContrastRatio((Color)dictionary[foreground + "Color"], (Color)dictionary[background + "Color"]);
 
@@ -192,6 +194,25 @@ namespace WinMemoryCleaner.Test
             };
 
             return 0.2126 * channel(color.R) + 0.7152 * channel(color.G) + 0.0722 * channel(color.B);
+        }
+
+        /// <summary>
+        /// A StaticResource or DynamicResource element as a direct entry of Application.Resources breaks the compiled dictionary at startup
+        /// ("Cannot find resource 'ViewModelLocator'", 3.0.21), while the tests that parse the dictionary on its own still pass.
+        /// </summary>
+        [Test]
+        public void AppResources_HaveNoResourceReferenceEntries()
+        {
+            var path = Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, "..", "..", "..", "App.xaml"));
+            XNamespace presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
+            var dictionary = XDocument.Load(path).Root!.Element(presentation + "Application.Resources")!.Element(presentation + "ResourceDictionary")!;
+
+            var references = dictionary.Elements()
+                .Where(e => e.Name == presentation + "StaticResource" || e.Name == presentation + "DynamicResource")
+                .Select(e => e.ToString())
+                .ToList();
+
+            Assert.That(references, Is.Empty);
         }
     }
 }
