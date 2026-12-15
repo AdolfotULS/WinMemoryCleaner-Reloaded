@@ -2,6 +2,15 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.28
+
+**2026-12-15**
+
+- Fix: releasing the app's own memory (after a tray icon click, an optimization, or a language or theme change) no longer waits for pending finalizers. That wait has no time limit, so one stuck finalizer could freeze the window or the optimization (upstream fix for long-running hangs)
+- The app's own memory release also compacts the large object heap once, so its free space can be returned to Windows
+- Fix: if Windows rejects the main window when it is shown again from the tray icon or by a second launch, for example in Parallels Coherence mode (upstream issue #175), the window is replaced by a new one instead of staying unusable
+- A replaced or closed main window stops listening to the app's events, so it no longer stays in memory
+
 ### 3.0.27
 
 **2026-12-15**
