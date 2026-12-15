@@ -1,11 +1,11 @@
 {
-  "version": "3.0.25",
+  "version": "3.0.26",
   "description": "Free RAM cleaner that uses native Windows functions to clear memory areas. Fork of Windows Memory Cleaner by Igor Mundstein.",
   "homepage": "https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded",
   "license": "GPL-3.0-only",
   "notes": "Turn off Auto Update in the app settings so Scoop manages updates.",
-  "url": "https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/download/3.0.25/WinMemoryCleaner-Reloaded.exe",
-  "hash": "94a81f0a200c7e5cad3a3dfe9ea3f87f5f9a1a72f56b416c218c9b381640956f",
+  "url": "https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/download/3.0.26/WinMemoryCleaner-Reloaded.exe",
+  "hash": "69c3cc0389eebc194face9802ef419915a14738c78c568beb2167baf95e85298",
   "bin": "WinMemoryCleaner-Reloaded.exe",
   "shortcuts": [
     [
