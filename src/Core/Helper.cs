@@ -6,7 +6,11 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.InteropServices.ComTypes;
 using System.Text;
+#if NETFRAMEWORK
 using System.Web.Script.Serialization;
+#else
+using System.Text.Json;
+#endif
 
 namespace RamSweep
 {
@@ -50,7 +54,11 @@ namespace RamSweep
         /// <returns></returns>
         public static T Deserialize<T>(string obj)
         {
+#if NETFRAMEWORK
             return new JavaScriptSerializer().Deserialize<T>(obj);
+#else
+            return JsonSerializer.Deserialize<T>(obj)!;
+#endif
         }
 
         /// <summary>
@@ -309,7 +317,11 @@ namespace RamSweep
             if (obj == null)
                 throw new ArgumentNullException("obj");
 
+#if NETFRAMEWORK
             var json = new JavaScriptSerializer().Serialize(obj.ToJson());
+#else
+            var json = JsonSerializer.Serialize(obj.ToJson());
+#endif
 
             return minified ? json : FormatJson(json);
         }
@@ -323,7 +335,7 @@ namespace RamSweep
         public static bool SetEfficiencyMode(bool enabled)
         {
             // Never re-enable it while an optimization is running (SetPriority runs periodically on other threads)
-            if (enabled && System.Threading.Thread.VolatileRead(ref _efficiencyModeSuspensions) > 0)
+            if (enabled && System.Threading.Volatile.Read(ref _efficiencyModeSuspensions) > 0)
                 return false;
 
             try

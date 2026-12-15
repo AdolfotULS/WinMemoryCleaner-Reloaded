@@ -63,10 +63,11 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 | Método | Cómo |
 | :--- | :--- |
 | Directo | [RamSweep.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe). Portable. Ejecútalo como administrador. |
+| Sin .NET Framework 4.8 | [RamSweep-SelfContained.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-SelfContained.exe). La misma app sobre .NET 10 con el runtime incluido (unos 67 MB). Windows 10 1607 o posterior, x64. Portable. Ejecútalo como administrador. |
 | Scoop | `scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep` y luego `scoop install ramsweep/ramsweep` |
 | WinGet | Aún no publicado. ID previsto: `AdolfotULS.RamSweep`. |
 
-Requiere **Windows 7 SP1 o posterior** y **.NET Framework 4.8** (incluido en Windows 10 1903+ y Windows 11; en sistemas anteriores, [descárgalo de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48)).
+Requiere **Windows 7 SP1 o posterior** y **.NET Framework 4.8** (incluido en Windows 10 1903+ y Windows 11; en sistemas anteriores, [descárgalo de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48) o usa `RamSweep-SelfContained.exe`, que no necesita .NET).
 
 Las compilaciones **no tienen firma de código**, así que SmartScreen puede advertir la primera vez. Compara el hash con el archivo `.sha256` de la versión:
 

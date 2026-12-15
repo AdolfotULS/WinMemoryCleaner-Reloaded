@@ -79,7 +79,7 @@ namespace RamSweep
         public NotificationService(NotifyIcon notifyIcon)
         {
             _currentRotationAngle = 0;
-            _imageIcon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+            _imageIcon = Icon.ExtractAssociatedIcon(Helper.GetExecutablePath());
             _notifyIcon = notifyIcon;
 
             Initialize();

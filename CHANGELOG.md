@@ -2,6 +2,13 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.31
+
+**2026-12-15**
+
+- New `RamSweep-SelfContained.exe` download: the same app on .NET 10 with the runtime built in, for computers without .NET Framework 4.8 (Windows 10 1607 or later, x64, about 67 MB). It updates itself from its own release file. `RamSweep.exe` stays the small .NET Framework 4.8 build for Windows 7 SP1 to 11
+- The project now builds for `net48` and `net10.0-windows`; on .NET 10 the Windows service is registered with `sc.exe`
+
 ### 3.0.30
 
 **2026-12-15**
