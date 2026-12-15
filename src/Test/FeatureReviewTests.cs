@@ -9,7 +9,7 @@ using System.Xml.Linq;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     /// <summary>
     /// Regression tests for bugs that only show up when the app is used (found by reviewing each feature end to end).

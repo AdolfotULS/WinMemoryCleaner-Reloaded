@@ -2,7 +2,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Log Item

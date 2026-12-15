@@ -10,10 +10,10 @@ using System.Security.AccessControl;
 using System.Security.Principal;
 using System.ServiceProcess;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
-    /// Windows Memory Cleaner Service Installer
+    /// RamSweep Service Installer
     /// </summary>
     [RunInstaller(true)]
     public class WinServiceInstaller : Installer
@@ -180,7 +180,7 @@ namespace WinMemoryCleaner
                 using (var currentProcess = Process.GetCurrentProcess())
                     currentProcessId = currentProcess.Id;
 
-                var remainingProcesses = Process.GetProcessesByName(Constants.App.Name);
+                var remainingProcesses = Process.GetProcessesByName(Path.GetFileNameWithoutExtension(Assembly.GetExecutingAssembly().Location));
 
                 try
                 {

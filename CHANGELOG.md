@@ -2,6 +2,15 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.29
+
+**2026-12-15**
+
+- The app is now called RamSweep (until 3.0.28 it was published as WinMemoryCleaner-Reloaded); the repository moved to [AdolfotULS/ram-sweep](https://github.com/AdolfotULS/ram-sweep) and the executable is `RamSweep.exe`
+- Updating from 3.0.28 or earlier works as usual: the first start moves the settings, presets and process lists to `HKEY_LOCAL_MACHINE\Software\RamSweep`, and renames the startup task, the Windows service and the Start Menu shortcut
+- Releases also publish `WinMemoryCleaner-Reloaded.exe` and its `.sha256`, so earlier versions can still update themselves
+- The Scoop manifest is now `ramsweep` (`scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep`)
+
 ### 3.0.28
 
 **2026-12-15**
@@ -84,7 +93,7 @@ Versions up to 3.0.8 come from the [original project](https://github.com/IgorMun
 
 **2026-12-14**
 
-- Requires **.NET Framework 4.8** (Windows 7 SP1 or later). If it is missing, the app says so and offers the download link; on older systems keep using [3.0.18](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/tag/3.0.18)
+- Requires **.NET Framework 4.8** (Windows 7 SP1 or later). If it is missing, the app says so and offers the download link; on older systems keep using [3.0.18](https://github.com/AdolfotULS/ram-sweep/releases/tag/3.0.18)
 - TLS 1.2 and 1.3 are used for update checks through the standard .NET 4.8 settings
 
 ### 3.0.18

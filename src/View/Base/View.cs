@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// View

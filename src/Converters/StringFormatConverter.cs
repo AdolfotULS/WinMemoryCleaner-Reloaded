@@ -2,7 +2,7 @@
 using System.Globalization;
 using System.Windows.Data;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// This class provides a binding converter to display formatted strings

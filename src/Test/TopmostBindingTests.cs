@@ -6,7 +6,7 @@ using System.Windows.Data;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     [TestFixture, Apartment(ApartmentState.STA)]
     public class TopmostBindingTests

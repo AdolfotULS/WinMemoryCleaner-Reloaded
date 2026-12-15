@@ -1,4 +1,4 @@
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Represents an object that can be serialized to JSON.

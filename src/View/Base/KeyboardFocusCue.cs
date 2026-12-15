@@ -3,7 +3,7 @@ using System;
 using System.Windows;
 using System.Windows.Input;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Tells keyboard focus apart from mouse focus. A control that opts in through <see cref="IsEnabledProperty" /> gets

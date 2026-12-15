@@ -6,7 +6,7 @@ using System.Windows.Input;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     /// <summary>
     /// Integration tests based on GitHub issues and real-world usage scenarios

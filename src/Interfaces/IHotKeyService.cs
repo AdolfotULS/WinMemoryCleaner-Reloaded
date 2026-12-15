@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Windows.Input;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// IHotkeyService

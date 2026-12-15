@@ -11,7 +11,7 @@ using System.Xml.Linq;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     /// <summary>
     /// Checks the Carbon &amp; Sky resources: theme tokens and their WCAG AA contrast, the embedded fonts, the icons and the type scale.

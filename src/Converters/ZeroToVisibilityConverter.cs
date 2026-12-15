@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Shows an element only when a count is zero, such as the empty state of a list.

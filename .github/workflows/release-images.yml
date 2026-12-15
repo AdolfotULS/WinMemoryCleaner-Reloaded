@@ -60,18 +60,18 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $TAG = "${{ steps.set_vars.outputs.TAG }}"
-          gh release download $TAG --pattern "WinMemoryCleaner-Reloaded.exe"
-          if (-not (Test-Path ".\WinMemoryCleaner-Reloaded.exe")) {
-            Write-Host "::error::Failed to download WinMemoryCleaner-Reloaded.exe from release $TAG"
+          gh release download $TAG --pattern "RamSweep.exe"
+          if (-not (Test-Path ".\RamSweep.exe")) {
+            Write-Host "::error::Failed to download RamSweep.exe from release $TAG"
             exit 1
           }
-          Write-Host "Downloaded signed WinMemoryCleaner-Reloaded.exe"
+          Write-Host "Downloaded signed RamSweep.exe"
 
       - name: Capture window screenshot from SIGNED exe
         id: capture_screenshot
         run: |
           $ErrorActionPreference = "Stop"
-          $appPath = ".\WinMemoryCleaner-Reloaded.exe"
+          $appPath = ".\RamSweep.exe"
           $windowScreenshotPath = "main-window-raw.png"
           $proc = Start-Process -FilePath $appPath -PassThru
           $maxWaitMs = 30000; $elapsed = 

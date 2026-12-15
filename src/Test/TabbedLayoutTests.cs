@@ -7,7 +7,7 @@ using System.Linq;
 
 #pragma warning disable CS1591
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     /// <summary>
     /// Tests for the state behind the tabbed main window: the tab that was open last and the "N of M selected" memory areas counter.

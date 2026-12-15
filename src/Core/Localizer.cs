@@ -8,7 +8,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.Serialization.Json;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Localizer

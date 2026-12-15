@@ -7,7 +7,7 @@ issue_templates:
     description: "Suggest an enhancement for this project."
     template: "feature_request.yml"
   - name: "❓ Question"
-    description: "Ask a question about Windows Memory Cleaner."
+    description: "Ask a question about RamSweep."
     template: "question.yml"
   - name: "🌐 Translation Request"
     description: "Contribute a new translation or update an existing one."

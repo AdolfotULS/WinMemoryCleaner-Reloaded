@@ -2,7 +2,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Windows Shell API

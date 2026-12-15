@@ -54,7 +54,7 @@ jobs:
             ${{ runner.os }}-nuget-
 
       - name: Restore dependencies and generate lock file
-        run: nuget restore src/WinMemoryCleaner.sln -UseLockFile
+        run: nuget restore src/RamSweep.sln -UseLockFile
 
       - name: Create Pull Request
         id: cpr

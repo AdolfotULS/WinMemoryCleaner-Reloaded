@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Windows.Input;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Relay Command

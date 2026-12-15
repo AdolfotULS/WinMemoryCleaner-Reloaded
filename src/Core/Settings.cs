@@ -9,7 +9,7 @@ using System.Windows.Input;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     public static class Settings
     {
@@ -24,6 +24,16 @@ namespace WinMemoryCleaner
 
         static Settings()
         {
+            // 3.0.29+: move the settings from the Windows Memory Cleaner key before reading them
+            try
+            {
+                Migrator.MigrateRegistryKey(_store);
+            }
+            catch
+            {
+                // ignored: the settings stay in the old key and the migration runs again at the next start
+            }
+
             // Only write the defaults on the first run (no settings key yet).
             // Saving unconditionally would overwrite every stored value with a default whenever one of them failed to load.
             if (!Load(true))

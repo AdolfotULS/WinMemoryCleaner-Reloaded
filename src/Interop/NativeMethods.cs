@@ -4,7 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Security;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Windows API

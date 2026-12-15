@@ -1,4 +1,4 @@
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Option of a list bound to a selector, with a display name that can be translated in place

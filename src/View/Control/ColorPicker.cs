@@ -11,7 +11,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// A color chip (swatch and hex) that opens a picker: a saturation and brightness square, a hue bar, quick swatches, a hex box and a reset button.

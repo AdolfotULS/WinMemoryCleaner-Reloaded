@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Saves, loads, renames and deletes the user optimization presets. Each preset is a key under

@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     [TestFixture]
     public class ProcessStartMonitorTests

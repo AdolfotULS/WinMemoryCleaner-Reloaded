@@ -6,7 +6,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text.RegularExpressions;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Extension Methods

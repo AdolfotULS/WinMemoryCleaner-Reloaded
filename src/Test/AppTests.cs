@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 #pragma warning disable CS1591
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     /// <summary>
     /// Tests for the app memory release and the main window recovery.

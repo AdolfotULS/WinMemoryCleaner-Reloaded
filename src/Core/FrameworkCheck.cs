@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Windows;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Stops the app with a clear message when .NET Framework 4.8 is missing.
@@ -34,7 +34,7 @@ namespace WinMemoryCleaner
         /// <summary>
         /// Last release built for .NET Framework 4.0.
         /// </summary>
-        internal const string LegacyReleaseUrl = "https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/tag/3.0.18";
+        internal const string LegacyReleaseUrl = "https://github.com/AdolfotULS/ram-sweep/releases/tag/3.0.18";
 
         private const string ReleaseKey = @"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full";
         private const string ReleaseValue = "Release";

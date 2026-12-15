@@ -1,20 +1,18 @@
-# WinMemoryCleaner-Reloaded
+# RamSweep
 
 [English](README.md) · **Español**
 
-[![Release](https://img.shields.io/github/v/release/AdolfotULS/WinMemoryCleaner-Reloaded?style=for-the-badge&color=2ea44f)](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/AdolfotULS/WinMemoryCleaner-Reloaded/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/actions/workflows/ci.yml) [![Windows](https://img.shields.io/badge/WINDOWS-XP%20%E2%80%93%2011-blue?style=for-the-badge)](#qué-limpia) [![License](https://img.shields.io/github/license/AdolfotULS/WinMemoryCleaner-Reloaded?style=for-the-badge)](/LICENSE)
+[![Release](https://img.shields.io/github/v/release/AdolfotULS/ram-sweep?style=for-the-badge&color=2ea44f)](https://github.com/AdolfotULS/ram-sweep/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/AdolfotULS/ram-sweep/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/AdolfotULS/ram-sweep/actions/workflows/ci.yml) [![Windows](https://img.shields.io/badge/WINDOWS-7%20SP1%20%E2%80%93%2011-blue?style=for-the-badge)](#qué-limpia) [![License](https://img.shields.io/github/license/AdolfotULS/ram-sweep?style=for-the-badge)](/LICENSE)
 
-**Una continuación mantenida y reforzada de Windows Memory Cleaner.** Libera RAM con llamadas documentadas a la API de Windows. Un solo `.exe` portable, sin instalador y sin dependencias.
+**Limpiador de RAM gratuito y portable para Windows 7 a 11.** RamSweep libera memoria (lista en espera, working set, caché de archivos, páginas modificadas y más) con llamadas documentadas a la API de Windows. Un solo `.exe`, sin instalador, sin dependencias y de código abierto.
 
-Basado en [IgorMundstein/WinMemoryCleaner](https://github.com/IgorMundstein/WinMemoryCleaner) de **Igor Mundstein** (3.0.8). Reloaded continúa desde ahí con correcciones de errores y de seguridad, funciones nuevas, tests y un proceso de publicación verificado.
+[![](./docs/assets/images/main-window.png)](#ramsweep)
 
-[![](./docs/assets/images/main-window.png)](#winmemorycleaner-reloaded)
+**[Descargar la última versión](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe)** · [Changelog](/CHANGELOG.md) · [Línea de comandos](#línea-de-comandos) · [Compilar](#compilar-desde-el-código)
 
-**[Descargar la última versión](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/latest/download/WinMemoryCleaner-Reloaded.exe)** · [Changelog](/CHANGELOG.md) · [Línea de comandos](#línea-de-comandos) · [Compilar](#compilar-desde-el-código)
+## Novedades
 
-## Qué agrega Reloaded
-
-Todo lo siguiente es nuevo desde la versión original 3.0.8. El detalle completo está en el [changelog](/CHANGELOG.md) (en inglés).
+Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se basa RamSweep (ver [Créditos](#créditos)). El detalle completo está en el [changelog](/CHANGELOG.md) (en inglés).
 
 ### Correcciones
 
@@ -64,19 +62,21 @@ Todo lo siguiente es nuevo desde la versión original 3.0.8. El detalle completo
 
 | Método | Cómo |
 | :--- | :--- |
-| Directo | [WinMemoryCleaner-Reloaded.exe](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/latest/download/WinMemoryCleaner-Reloaded.exe). Portable. Ejecútalo como administrador. |
-| Scoop | `scoop bucket add reloaded https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded` y luego `scoop install reloaded/winmemorycleaner-reloaded` |
-| WinGet | Aún no publicado. ID previsto: `AdolfotULS.WinMemoryCleaner-Reloaded`. |
+| Directo | [RamSweep.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe). Portable. Ejecútalo como administrador. |
+| Scoop | `scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep` y luego `scoop install ramsweep/ramsweep` |
+| WinGet | Aún no publicado. ID previsto: `AdolfotULS.RamSweep`. |
 
 Requiere **Windows 7 SP1 o posterior** y **.NET Framework 4.8** (incluido en Windows 10 1903+ y Windows 11; en sistemas anteriores, [descárgalo de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48)).
 
 Las compilaciones **no tienen firma de código**, así que SmartScreen puede advertir la primera vez. Compara el hash con el archivo `.sha256` de la versión:
 
 ```powershell
-(Get-FileHash .\WinMemoryCleaner-Reloaded.exe -Algorithm SHA256).Hash
+(Get-FileHash .\RamSweep.exe -Algorithm SHA256).Hash
 ```
 
-Si instalas con Scoop, desactiva **Actualización automática** en la app para que Scoop gestione las actualizaciones. Los paquetes `winmemorycleaner` de Chocolatey, Scoop y WinGet instalan la app original, no Reloaded.
+Si instalas con Scoop, desactiva **Actualización automática** en la app para que Scoop gestione las actualizaciones. Los paquetes `winmemorycleaner` de Chocolatey, Scoop y WinGet instalan el Windows Memory Cleaner original, no RamSweep.
+
+**¿Vienes de WinMemoryCleaner-Reloaded?** RamSweep es la misma app con otro nombre. La versión 3.0.29 se actualiza como siempre y pasa al nombre nuevo tu configuración, la tarea de inicio, el servicio y el acceso directo del menú Inicio.
 
 ## Qué limpia
 
@@ -93,7 +93,7 @@ Si instalas con Scoop, desactiva **Actualización automática** en la app para q
 
 Para comprobarlo: abre `resmon.exe` > **Memoria**, marca solo **Standby List** y pulsa **Optimizar**. Standby baja y Libre sube en la misma cantidad.
 
-También incluye: atajo global (`CTRL+ALT+M`), icono de bandeja con colores según el uso, modo compacto, lista de procesos excluidos, inicio con Windows, siempre visible y modo de prioridad baja. La configuración se guarda en `HKEY_LOCAL_MACHINE\Software\WinMemoryCleaner`.
+También incluye: atajo global (`CTRL+ALT+M`), icono de bandeja con colores según el uso, modo compacto, lista de procesos excluidos, inicio con Windows, siempre visible y modo de prioridad baja. La configuración se guarda en `HKEY_LOCAL_MACHINE\Software\RamSweep`.
 
 ## Línea de comandos
 
@@ -103,7 +103,7 @@ Ejecuta como administrador.
 | :--- | :--- |
 | `/Optimize:StandbyList,WorkingSet /Silent` | Optimiza las áreas indicadas sin abrir la ventana. |
 | `/StandbyList /WorkingSet ...` | Igual, un modificador por área: `/CombinedPageList`, `/ModifiedFileCache`, `/ModifiedPageList`, `/RegistryCache`, `/StandbyList` o `/StandbyListLowPriority`, `/SystemFileCache`, `/WorkingSet`. |
-| `/Install`, `/Uninstall` | Instala o quita el servicio de Windows. El `.exe` debe estar en una carpeta solo para administradores, como `C:\Program Files\WinMemoryCleaner-Reloaded`. |
+| `/Install`, `/Uninstall` | Instala o quita el servicio de Windows. El `.exe` debe estar en una carpeta solo para administradores, como `C:\Program Files\RamSweep`. |
 | `/Reset` | Cierra ventanas bloqueadas, restablece la configuración salvo el idioma y desactiva la actualización automática. |
 
 <details>
@@ -111,9 +111,9 @@ Ejecuta como administrador.
 
 **El antivirus o SmartScreen bloquea la app.** Necesita derechos de administrador, crea una tarea de inicio y las compilaciones no están firmadas. Compílala tú mismo, agrega una exclusión en [Seguridad de Windows](https://support.microsoft.com/windows/add-an-exclusion-to-windows-security-811816c0-4dfd-af4a-47e4-c301afe13b26) o informa un falso positivo a [Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission).
 
-**La app se cierra o no abre.** Ejecuta `WinMemoryCleaner-Reloaded.exe /Reset` como administrador.
+**La app se cierra o no abre.** Ejecuta `RamSweep.exe /Reset` como administrador.
 
-**Registros.** Visor de eventos (`eventvwr`) > **Registros de Windows > Aplicación**, origen **Windows Memory Cleaner**. Una línea de JSON por evento.
+**Registros.** Visor de eventos (`eventvwr`) > **Registros de Windows > Aplicación**, origen **RamSweep**. Una línea de JSON por evento.
 
 | Event ID | Significado |
 | :--- | :--- |
@@ -134,15 +134,15 @@ Herramientas complementarias: [RAMMap](https://learn.microsoft.com/es-es/sysinte
 WPF sobre .NET Framework 4.8 (proyectos en formato SDK, C# 7.3), MVVM, sin dependencias de terceros en tiempo de ejecución. Requiere el .NET SDK (`dotnet build`), o Visual Studio / Build Tools con la carga de trabajo de herramientas de compilación de escritorio .NET, que incluye el .NET SDK que `msbuild` necesita para resolver `Microsoft.NET.Sdk`. El paquete de destino de .NET Framework 4.8 es opcional: los ensamblados de referencia vienen de NuGet.
 
 ```cmd
-dotnet build src\WinMemoryCleaner.sln -c Release
+dotnet build src\RamSweep.sln -c Release
 ```
 
-o `msbuild src\WinMemoryCleaner.sln /restore /p:Configuration=Release`. No hacen falta derechos de administrador.
+o `msbuild src\RamSweep.sln /restore /p:Configuration=Release`. No hacen falta derechos de administrador.
 
 Tests unitarios (la categoría `Integration` modifica el equipo, así que solo se ejecuta si se pide por nombre):
 
 ```cmd
-%USERPROFILE%\.nuget\packages\nunit.consolerunner\3.22.0\tools\nunit3-console.exe src\Test\bin\Release\WinMemoryCleaner.Tests.dll --where "cat != Integration"
+%USERPROFILE%\.nuget\packages\nunit.consolerunner\3.22.0\tools\nunit3-console.exe src\Test\bin\Release\RamSweep.Tests.dll --where "cat != Integration"
 ```
 
 Regenera las capturas de `docs/assets/images` con `--where "cat == Screenshots"`.
@@ -164,11 +164,13 @@ Para probar sin recompilar: guarda el archivo como `{nombre-de-locale}.json` (UT
 
 **¿Por qué necesita derechos de administrador?** Windows solo permite estas operaciones de memoria desde un proceso elevado.
 
-**¿Es la app oficial?** No. La original es [IgorMundstein/WinMemoryCleaner](https://github.com/IgorMundstein/WinMemoryCleaner). Reloaded es una continuación independiente con sus propias versiones.
+**¿RamSweep tiene relación con Windows Memory Cleaner?** Empezó como un fork y hoy es un proyecto independiente con sus propias versiones. Ver [Créditos](#créditos).
 
 ## Créditos
 
-- **Igor Mundstein**: autor original de [WinMemoryCleaner](https://github.com/IgorMundstein/WinMemoryCleaner). El diseño y las funciones principales vienen del proyecto original.
+RamSweep se basa en [Windows Memory Cleaner](https://github.com/IgorMundstein/WinMemoryCleaner) de **Igor Mundstein** (versión 3.0.8). Hasta la 3.0.28 se publicó como WinMemoryCleaner-Reloaded.
+
+- **Igor Mundstein**: autor original de Windows Memory Cleaner. El diseño y las funciones principales vienen del proyecto original.
 - **Traductores** del proyecto original: ver la lista en el [README en inglés](README.md#credits).
 
 ## Licencia

@@ -5,7 +5,7 @@ using System.Linq;
 
 #pragma warning disable CS1591
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     /// <summary>
     /// Optimization presets: built-in presets, user presets stored through <see cref="ISettingsStore" />, applying them and the "Custom" state.

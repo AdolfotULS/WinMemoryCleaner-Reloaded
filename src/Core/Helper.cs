@@ -8,7 +8,7 @@ using System.Runtime.InteropServices.ComTypes;
 using System.Text;
 using System.Web.Script.Serialization;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Helper

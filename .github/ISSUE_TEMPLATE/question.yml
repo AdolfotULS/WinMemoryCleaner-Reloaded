@@ -1,5 +1,5 @@
 name: "❓ Question"
-description: "Ask a question about Windows Memory Cleaner."
+description: "Ask a question about RamSweep."
 labels: ["question"]
 body:
   - type: textarea
@@ -15,7 +15,7 @@ body:
       label: What have you tried so far?
       description: "Let us know what you've already tried to find the answer."
       options:
-        - label: I have searched the existing [issues](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/issues) for a similar question.
+        - label: I have searched the existing [issues](https://github.com/AdolfotULS/ram-sweep/issues) for a similar question.
           required: true
-        - label: I have read the [README.md](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/blob/main/README.md) file.
+        - label: I have read the [README.md](https://github.com/AdolfotULS/ram-sweep/blob/main/README.md) file.
           required: true

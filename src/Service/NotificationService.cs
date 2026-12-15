@@ -11,7 +11,7 @@ using System.Windows.Threading;
 using Cursors = System.Windows.Input.Cursors;
 using WpfApplication = System.Windows.Application;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Notification Service

@@ -12,7 +12,7 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text.RegularExpressions;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Updater

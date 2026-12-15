@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Detects when a process of <see cref="Settings.ProcessStartList" /> starts, to run an automatic optimization for it.

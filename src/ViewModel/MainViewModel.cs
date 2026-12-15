@@ -10,7 +10,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using WpfApplication = System.Windows.Application;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Main View Model
@@ -1137,7 +1137,7 @@ namespace WinMemoryCleaner
                         // Same normalization as the stored exclusion list (keeps inner spaces, e.g. "Code - Insiders")
                         name = Settings.NormalizeProcessName(name);
 
-                        if (string.IsNullOrEmpty(name) || name.Equals(Constants.App.Name, StringComparison.OrdinalIgnoreCase) || processExclusionList.Contains(name))
+                        if (string.IsNullOrEmpty(name) || name.Equals(System.IO.Path.GetFileNameWithoutExtension(App.Path), StringComparison.OrdinalIgnoreCase) || processExclusionList.Contains(name))
                             continue;
 
                         names.Add(name);

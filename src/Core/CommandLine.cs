@@ -2,7 +2,7 @@
 using System;
 using System.Linq;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Parsed command line arguments.

@@ -22,11 +22,11 @@ permissions:
 env:
   FORK_REPO: ${{ github.repository_owner }}/winget-pkgs
   UPSTREAM_REPO: microsoft/winget-pkgs
-  PACKAGE_ID: ${{ github.repository_owner }}.WinMemoryCleaner-Reloaded
-  DISPLAY_NAME: WinMemoryCleaner-Reloaded
-  BINARY_NAME: WinMemoryCleaner-Reloaded
+  PACKAGE_ID: ${{ github.repository_owner }}.RamSweep
+  DISPLAY_NAME: RamSweep
+  BINARY_NAME: RamSweep
   # winget-pkgs path: manifests/<first letter of the identifier, lowercase>/<publisher>/<package>
-  MANIFEST_BASE: manifests/a/${{ github.repository_owner }}/WinMemoryCleaner-Reloaded
+  MANIFEST_BASE: manifests/a/${{ github.repository_owner }}/RamSweep
   PUBLISHER: ${{ github.repository_owner }}
   AUTHOR: Igor Mundstein
 
@@ -102,7 +102,7 @@ jobs:
               repo: context.repo.repo
             });
             core.setOutput('desc', repo.description?.trim() || "This free RAM cleaner uses native Windows features to optimize memory areas. It's a compact, portable, and smart application.");
-            core.setOutput('homepage', repo.homepage?.trim() || repo.html_url || 'https://github.com/IgorMundstein/WinMemoryCleaner');
+            core.setOutput('homepage', repo.homepage?.trim() || repo.html_url || 'https://github.com/AdolfotULS/ram-sweep');
             core.setOutput('license', repo.license?.spdx_id || 'GPL-3.0');
 
       - name: Build Tags from repo topics

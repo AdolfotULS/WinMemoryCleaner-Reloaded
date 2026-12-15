@@ -4,10 +4,10 @@ using System.Threading;
 using Timer = System.Timers.Timer;
 using ElapsedEventArgs = System.Timers.ElapsedEventArgs;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
-    /// Windows Memory Cleaner Service
+    /// RamSweep Service
     /// </summary>
     public class WinService : ServiceBase
     {

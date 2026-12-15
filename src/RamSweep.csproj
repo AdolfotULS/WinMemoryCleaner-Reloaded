@@ -5,8 +5,8 @@
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <RootNamespace>WinMemoryCleaner</RootNamespace>
-    <AssemblyName>WinMemoryCleaner-Reloaded</AssemblyName>
+    <RootNamespace>RamSweep</RootNamespace>
+    <AssemblyName>RamSweep</AssemblyName>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
     <WarningLevel>4</WarningLevel>
@@ -17,14 +17,14 @@
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <GenerateTargetFrameworkAttribute>true</GenerateTargetFrameworkAttribute>
 
-    <!-- release.yml publishes bin\Release\WinMemoryCleaner-Reloaded.exe -->
+    <!-- release.yml publishes bin\Release\RamSweep.exe -->
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
 
-    <ApplicationIcon>Resources\Images\win-memory-cleaner.ico</ApplicationIcon>
+    <ApplicationIcon>Resources\Images\ramsweep.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <StartupObject>WinMemoryCleaner.App</StartupObject>
+    <StartupObject>RamSweep.App</StartupObject>
     <SignAssembly>true</SignAssembly>
-    <AssemblyOriginatorKeyFile>WinMemoryCleaner.snk</AssemblyOriginatorKeyFile>
+    <AssemblyOriginatorKeyFile>RamSweep.snk</AssemblyOriginatorKeyFile>
     <DelaySign>false</DelaySign>
 
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
@@ -66,7 +66,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Resources\Localization\*.json" />
-    <Resource Include="Resources\Images\win-memory-cleaner.ico" />
+    <Resource Include="Resources\Images\ramsweep.ico" />
     <Resource Include="Resources\Fonts\**\*.ttf" />
   </ItemGroup>
 

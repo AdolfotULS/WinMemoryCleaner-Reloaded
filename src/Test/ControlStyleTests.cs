@@ -16,7 +16,7 @@ using System.Windows.Threading;
 
 #pragma warning disable CS1591
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     /// <summary>
     /// Renders the Carbon &amp; Sky control styles from App.xaml in memory (no window is shown) and checks the helpers behind them.

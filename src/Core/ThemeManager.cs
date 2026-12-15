@@ -10,7 +10,7 @@ using WpfApplication = System.Windows.Application;
 using WpfBrush = System.Windows.Media.SolidColorBrush;
 using WpfColor = System.Windows.Media.Color;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Applies the app theme by swapping the Themes/Dark.xaml or Themes/Light.xaml resource dictionary
