@@ -63,23 +63,6 @@
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
-        <DataTemplate x:Key="BrushItemTemplate">
-            <StackPanel Orientation="Horizontal"
-                        VerticalAlignment="Center">
-                <Rectangle Fill="{Binding}"
-                           Height="16"
-                           RadiusX="3"
-                           RadiusY="3"
-                           Stroke="{DynamicResource SecondaryBorder}"
-                           StrokeThickness="1"
-                           VerticalAlignment="Center"
-                           Width="16" />
-                <TextBlock FontFamily="{DynamicResource FontFamilyMono}"
-                           Margin="6, 0, 0, 0"
-                           Text="{Binding Converter={StaticResource BrushToHexConverter}}"
-                           VerticalAlignment="Center" />
-            </StackPanel>
-        </DataTemplate>
         <DataTemplate x:Key="ThresholdItemTemplate">
             <TextBlock FontFamily="{DynamicResource FontFamilyMono}"
                        Text="{Binding StringFormat={}{0:D2}}"
@@ -732,14 +715,13 @@
                                         <TextBlock IsEnabled="{Binding TrayIconUseTransparentBackground, Converter={StaticResource InverseBooleanConverter}}"
                                                    Style="{StaticResource RowLabel}"
                                                    Text="{Binding Path=(local:Localizer.String).Background}" />
-                                        <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Background}"
-                                                  Grid.Column="1"
-                                                  HorizontalAlignment="Left"
-                                                  IsEnabled="{Binding TrayIconUseTransparentBackground, Converter={StaticResource InverseBooleanConverter}}"
-                                                  ItemTemplate="{StaticResource BrushItemTemplate}"
-                                                  ItemsSource="{Binding Brushes}"
-                                                  SelectedItem="{Binding TrayIconBackgroundColor, Mode=TwoWay}"
-                                                  VerticalAlignment="Center" />
+                                        <local:ColorPicker AutomationProperties.Name="{Binding Path=(local:Localizer.String).Background}"
+                                                           Grid.Column="1"
+                                                           IsEnabled="{Binding TrayIconUseTransparentBackground, Converter={StaticResource InverseBooleanConverter}}"
+                                                           DefaultColor="{x:Static local:MainViewModel.DefaultTrayIconBackgroundColor}"
+                                                           SelectedColor="{Binding TrayIconBackgroundColor, Mode=TwoWay}"
+                                                           Swatches="{x:Static local:MainViewModel.TrayIconSwatches}"
+                                                           VerticalAlignment="Center" />
                                     </Grid>
                                     <Grid Margin="0, 0, 0, 6">
                                         <Grid.ColumnDefinitions>
@@ -748,13 +730,12 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Style="{StaticResource RowLabel}"
                                                    Text="{Binding Path=(local:Localizer.String).Text}" />
-                                        <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Text}"
-                                                  Grid.Column="1"
-                                                  HorizontalAlignment="Left"
-                                                  ItemTemplate="{StaticResource BrushItemTemplate}"
-                                                  ItemsSource="{Binding Brushes}"
-                                                  SelectedItem="{Binding TrayIconTextColor, Mode=TwoWay}"
-                                                  VerticalAlignment="Center" />
+                                        <local:ColorPicker AutomationProperties.Name="{Binding Path=(local:Localizer.String).Text}"
+                                                           Grid.Column="1"
+                                                           DefaultColor="{x:Static local:MainViewModel.DefaultTrayIconTextColor}"
+                                                           SelectedColor="{Binding TrayIconTextColor, Mode=TwoWay}"
+                                                           Swatches="{x:Static local:MainViewModel.TrayIconSwatches}"
+                                                           VerticalAlignment="Center" />
                                     </Grid>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -763,13 +744,12 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Style="{StaticResource RowLabel}"
                                                    Text="{Binding Path=(local:Localizer.String).Optimizing}" />
-                                        <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).Optimizing}"
-                                                  Grid.Column="1"
-                                                  HorizontalAlignment="Left"
-                                                  ItemTemplate="{StaticResource BrushItemTemplate}"
-                                                  ItemsSource="{Binding Brushes}"
-                                                  SelectedItem="{Binding TrayIconOptimizingColor, Mode=TwoWay}"
-                                                  VerticalAlignment="Center" />
+                                        <local:ColorPicker AutomationProperties.Name="{Binding Path=(local:Localizer.String).Optimizing}"
+                                                           Grid.Column="1"
+                                                           DefaultColor="{x:Static local:MainViewModel.DefaultTrayIconOptimizingColor}"
+                                                           SelectedColor="{Binding TrayIconOptimizingColor, Mode=TwoWay}"
+                                                           Swatches="{x:Static local:MainViewModel.TrayIconSwatches}"
+                                                           VerticalAlignment="Center" />
                                     </Grid>
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
@@ -783,12 +763,12 @@
                                                       ItemsSource="{Binding MemoryUsageThresholds}"
                                                       SelectedItem="{Binding TrayIconWarningLevel, Mode=TwoWay}"
                                                       VerticalAlignment="Center" />
-                                            <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).WarningLevel}"
-                                                      ItemTemplate="{StaticResource BrushItemTemplate}"
-                                                      ItemsSource="{Binding Brushes}"
-                                                      Margin="4, 0, 0, 0"
-                                                      SelectedItem="{Binding TrayIconWarningColor, Mode=TwoWay}"
-                                                      VerticalAlignment="Center" />
+                                            <local:ColorPicker AutomationProperties.Name="{Binding Path=(local:Localizer.String).WarningLevel}"
+                                                               Margin="4, 0, 0, 0"
+                                                               DefaultColor="{x:Static local:MainViewModel.DefaultTrayIconWarningColor}"
+                                                               SelectedColor="{Binding TrayIconWarningColor, Mode=TwoWay}"
+                                                               Swatches="{x:Static local:MainViewModel.TrayIconSwatches}"
+                                                               VerticalAlignment="Center" />
                                         </StackPanel>
                                     </StackPanel>
                                     <StackPanel>
@@ -801,12 +781,12 @@
                                                       ItemsSource="{Binding MemoryUsageThresholds}"
                                                       SelectedItem="{Binding TrayIconDangerLevel, Mode=TwoWay}"
                                                       VerticalAlignment="Center" />
-                                            <ComboBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).DangerLevel}"
-                                                      ItemTemplate="{StaticResource BrushItemTemplate}"
-                                                      ItemsSource="{Binding Brushes}"
-                                                      Margin="4, 0, 0, 0"
-                                                      SelectedItem="{Binding TrayIconDangerColor, Mode=TwoWay}"
-                                                      VerticalAlignment="Center" />
+                                            <local:ColorPicker AutomationProperties.Name="{Binding Path=(local:Localizer.String).DangerLevel}"
+                                                               Margin="4, 0, 0, 0"
+                                                               DefaultColor="{x:Static local:MainViewModel.DefaultTrayIconDangerColor}"
+                                                               SelectedColor="{Binding TrayIconDangerColor, Mode=TwoWay}"
+                                                               Swatches="{x:Static local:MainViewModel.TrayIconSwatches}"
+                                                               VerticalAlignment="Center" />
                                         </StackPanel>
                                     </StackPanel>
                                 </StackPanel>

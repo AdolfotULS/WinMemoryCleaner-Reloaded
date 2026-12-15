@@ -292,15 +292,6 @@ namespace WinMemoryCleaner.Test
             }
 
             [Test]
-            public void Brushes_ReturnsNonEmptyCollection()
-            {
-                var brushes = _viewModel.Brushes;
-
-                Assert.IsNotNull(brushes);
-                Assert.IsTrue(brushes.Count > 0);
-            }
-
-            [Test]
             public void CanOptimize_WithValidMemoryAreas_ReturnsTrue()
             {
                 Settings.MemoryAreas = Enums.Memory.Areas.WorkingSet;

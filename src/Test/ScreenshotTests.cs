@@ -140,6 +140,112 @@ namespace WinMemoryCleaner.Test
             }
         }
 
+        /// <summary>
+        /// Renders the Tray icon tab with the background color picker open: the popup is drawn under its chip, as on screen. Dark goes to the documentation, light to the work directory.
+        /// </summary>
+        [TestCase(Enums.ThemeMode.Dark)]
+        [TestCase(Enums.ThemeMode.Light)]
+        public void RenderColorPickerOpen(Enums.ThemeMode theme)
+        {
+            var previousStore = Settings.Store;
+            Settings.Store = new MemorySettingsStore();
+
+            try
+            {
+                Settings.Reset();
+                Settings.ThemeMode = theme;
+                Settings.Save();
+
+                PrepareApplication(theme);
+
+                var directory = Environment.GetEnvironmentVariable("WMC_SCREENSHOT_DIR");
+
+                if (string.IsNullOrEmpty(directory))
+                    directory = theme == Enums.ThemeMode.Dark ? Path.Combine(SourceDirectory, "..", "docs", "assets", "images") : TestContext.CurrentContext.WorkDirectory;
+
+                var suffix = theme == Enums.ThemeMode.Dark ? string.Empty : "-" + theme.ToString().ToLowerInvariant();
+                var window = new MainWindow();
+                var viewModel = (MainViewModel)window.DataContext;
+
+                try
+                {
+                    viewModel.SelectedProcess = string.Empty;
+                    viewModel.SelectedTab = 2;
+                    viewModel.TrayIconShowMemoryUsage = true;
+
+                    var content = (FrameworkElement)window.Content;
+                    Layout(content);
+
+                    var picker = Descendants((DependencyObject)window.FindName("TrayIconPanel")).OfType<ColorPicker>().First();
+                    var popup = (System.Windows.Controls.Primitives.Popup)picker.Template.FindName(ColorPicker.PartPopup, picker);
+                    var toggle = (FrameworkElement)picker.Template.FindName(ColorPicker.PartToggle, picker);
+
+                    System.Windows.Data.BindingOperations.ClearBinding(popup, System.Windows.Controls.Primitives.Popup.IsOpenProperty);
+                    picker.IsOpen = true;
+                    Layout(content);
+
+                    var panel = (FrameworkElement)popup.Child;
+                    panel.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    panel.Arrange(new Rect(panel.DesiredSize));
+                    panel.UpdateLayout();
+
+                    var origin = toggle.TranslatePoint(new Point(0, toggle.ActualHeight), content);
+                    var width = Math.Max(content.ActualWidth, origin.X + panel.ActualWidth);
+                    var height = Math.Max(content.ActualHeight, origin.Y + panel.ActualHeight);
+                    var visual = new DrawingVisual();
+
+                    using (var context = visual.RenderOpen())
+                    {
+                        context.DrawRectangle(new VisualBrush(content) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top }, null, new Rect(0, 0, content.ActualWidth, content.ActualHeight));
+                        context.DrawRectangle(new VisualBrush(panel) { Stretch = Stretch.None }, null, new Rect(origin.X, origin.Y, panel.ActualWidth, panel.ActualHeight));
+                    }
+
+                    var bitmap = new RenderTargetBitmap((int)Math.Ceiling(width), (int)Math.Ceiling(height), 96, 96, PixelFormats.Pbgra32);
+                    bitmap.Render(visual);
+
+                    var encoder = new PngBitmapEncoder();
+                    encoder.Frames.Add(BitmapFrame.Create(bitmap));
+
+                    using (var stream = File.Create(Path.GetFullPath(Path.Combine(directory, "color-picker" + suffix + ".png"))))
+                        encoder.Save(stream);
+                }
+                finally
+                {
+                    viewModel.Dispose();
+                    window.Close();
+                }
+            }
+            finally
+            {
+                Settings.Store = previousStore;
+                Settings.Load();
+            }
+        }
+
+        private static System.Collections.Generic.IEnumerable<DependencyObject> Descendants(DependencyObject parent)
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+
+                yield return child;
+
+                foreach (var descendant in Descendants(child))
+                    yield return descendant;
+            }
+        }
+
+        private static void Layout(FrameworkElement content)
+        {
+            for (var i = 0; i < 40; i++)
+            {
+                DoEvents();
+                content.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                content.Arrange(new Rect(content.DesiredSize));
+                content.UpdateLayout();
+            }
+        }
+
         private static readonly string[] TabNames = ["memory", "automation", "tray", "settings"];
 
         private static void PrepareApplication(Enums.ThemeMode theme)

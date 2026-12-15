@@ -36,6 +36,7 @@ namespace WinMemoryCleaner
         private string _combinedPageListDescription, _modifiedFileCacheDescription, _modifiedPageListDescription, _registryCacheDescription, _standbyListDescription, _standbyListLowPriorityDescription, _systemFileCacheDescription, _workingSetDescription;
         private string _automation, _behaviorAndStartup, _colorsAndThresholds, _memory, _memoryAreasSelected, _noAppsConfigured, _noExcludedProcesses, _optimizationHotkeyDescription, _trayBehavior;
         private string _deletePreset, _presetAggressive, _presetAggressiveDescription, _presetBalanced, _presetBalancedDescription, _presetCustom, _presetCustomDescription, _presetLight, _presetLightDescription, _presetName, _presetNameDuplicate, _presetNameInvalid, _presetNameReserved, _presets, _renamePreset, _savePreset;
+        private string _defaultColors, _hexColor, _hue, _invalidHexColor, _saturationAndBrightness;
 
         #endregion
 
@@ -830,6 +831,41 @@ namespace WinMemoryCleaner
         {
             get { return _savePreset; }
             private set { _savePreset = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string DefaultColors
+        {
+            get { return _defaultColors; }
+            private set { _defaultColors = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string HexColor
+        {
+            get { return _hexColor; }
+            private set { _hexColor = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string Hue
+        {
+            get { return _hue; }
+            private set { _hue = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string InvalidHexColor
+        {
+            get { return _invalidHexColor; }
+            private set { _invalidHexColor = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string SaturationAndBrightness
+        {
+            get { return _saturationAndBrightness; }
+            private set { _saturationAndBrightness = value.Capitalize(); }
         }
 
         [DataMember]

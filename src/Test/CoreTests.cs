@@ -2136,14 +2136,6 @@ namespace WinMemoryCleaner.Test
         public class ThemeManagerTests
         {
             [Test]
-            public void Brushes_IsNotNull()
-            {
-                var brushes = ThemeManager.Brushes;
-
-                Assert.IsNotNull(brushes);
-            }
-
-            [Test]
             public void Cleanup_DoesNotThrow()
             {
                 Assert.DoesNotThrow(() => ThemeManager.Cleanup());

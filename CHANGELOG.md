@@ -2,6 +2,15 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.24
+
+**2026-12-14**
+
+- The tray icon colors use a color picker instead of a list of named colors: a saturation and brightness square, a hue bar, the five default tray colors as swatches, a `#RRGGBB` field and a Reset button that goes back to that color's default
+- Any color can be picked and is kept exactly; colors saved by earlier versions, including named colors, read the same
+- The picker works with the keyboard: arrows (Shift for bigger steps) move on the square and the hue bar, Enter confirms, Escape cancels; an invalid hex code is not applied and the field says which format to use
+- New texts in all 32 languages
+
 ### 3.0.23
 
 **2026-12-14**

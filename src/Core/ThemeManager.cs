@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Reflection;
 using System.Windows;
 using WinFormsColor = System.Drawing.Color;
 using WpfApplication = System.Windows.Application;
@@ -25,7 +24,6 @@ namespace WinMemoryCleaner
         private const string SystemUsesLightThemeRegistryValue = "SystemUsesLightTheme";
         private const string ThemesFolder = "Themes/";
 
-        private static readonly Lazy<List<WpfBrush>> _brushes = new Lazy<List<WpfBrush>>(CreateBrushes);
         private static readonly object _lock = new object();
         private static bool _isFollowingSystem;
         private static Enums.ThemeMode _mode = Enums.ThemeMode.Dark;
@@ -42,14 +40,6 @@ namespace WinMemoryCleaner
         public static WinFormsColor AccentColor
         {
             get { return GetColor("Accent", WinFormsColor.FromArgb(0x8E, 0xD5, 0xFF)); }
-        }
-
-        /// <summary>
-        /// Gets the named colors (opaque, sorted by hue) offered for the tray icon.
-        /// </summary>
-        public static List<WpfBrush> Brushes
-        {
-            get { return new List<WpfBrush>(_brushes.Value); }
         }
 
         /// <summary>
@@ -229,32 +219,6 @@ namespace WinMemoryCleaner
             {
                 Logger.Error("Theme changed handler failed: " + e.Message);
             }
-        }
-
-        private static List<WpfBrush> CreateBrushes()
-        {
-            var brushes = new List<WpfBrush>();
-
-            foreach (var property in typeof(WinFormsColor).GetProperties(BindingFlags.Public | BindingFlags.Static))
-            {
-                if (property.PropertyType != typeof(WinFormsColor))
-                    continue;
-
-                var color = (WinFormsColor)property.GetValue(null, null);
-
-                if (color.A != 255)
-                    continue;
-
-                var brush = new WpfBrush(WpfColor.FromArgb(color.A, color.R, color.G, color.B));
-                brush.Freeze();
-                brushes.Add(brush);
-            }
-
-            return brushes
-                .OrderBy(brush => ToWinFormsColor(brush.Color).GetHue())
-                .ThenBy(brush => ToWinFormsColor(brush.Color).GetSaturation())
-                .ThenBy(brush => ToWinFormsColor(brush.Color).GetBrightness())
-                .ToList();
         }
 
         private static void FollowSystem()
