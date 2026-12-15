@@ -40,6 +40,7 @@ Todo lo siguiente es nuevo desde la versión original 3.0.8. El detalle completo
 - **Ejecución sin ventana.** `/Optimize[:áreas]` y `/Silent`.
 - **Registros legibles por máquina.** Las entradas del Visor de eventos son una línea de JSON con Event IDs estables, iguales en todos los idiomas.
 - **Ventana en pestañas.** Memoria, Automatización, Icono de la bandeja y Configuración, con los perfiles arriba y las barras de memoria y el botón Optimizar siempre abajo. Listas de procesos como etiquetas que se quitan con un clic. El modo compacto deja el selector de perfil junto a Optimizar. Las traducciones largas pasan a otra línea en vez de cortarse, y cada control tiene nombre para los lectores de pantalla.
+- **Selector de color de la bandeja.** Elige cualquier color del icono de la bandeja con un cuadrado de saturación y brillo, una barra de tono, las cinco muestras por defecto o un código `#RRGGBB`. Funciona con el teclado (flechas, Enter, Escape), y Restablecer vuelve al color por defecto. Los colores guardados por versiones anteriores se leen igual.
 - **Mejor interfaz.** Descripción emergente por área de memoria (traducida), último resultado en el botón Optimizar, excluir apps eligiendo su `.exe`, la ventana se abre donde la dejaste y texto más nítido en la bandeja con alta densidad de píxeles.
 - **Idiomas.** Se agregaron tamil y serbio en cirílico y latino por separado, y se actualizó el coreano. 32 en total.
 
@@ -53,9 +54,9 @@ Todo lo siguiente es nuevo desde la versión original 3.0.8. El detalle completo
 
 ## Capturas
 
-| Automatización | Icono de la bandeja |
+| Automatización | Colores del icono de la bandeja |
 | :---: | :---: |
-| ![](./docs/assets/images/main-window-automation.png) | ![](./docs/assets/images/main-window-tray.png) |
+| ![](./docs/assets/images/main-window-automation.png) | ![](./docs/assets/images/color-picker.png) |
 | **Configuración** | **Modo compacto** |
 | ![](./docs/assets/images/main-window-settings.png) | ![](./docs/assets/images/main-window-compact.png) |
 

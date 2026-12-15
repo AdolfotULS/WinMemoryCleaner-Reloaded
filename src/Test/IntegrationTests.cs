@@ -302,18 +302,6 @@ namespace WinMemoryCleaner.Test
             }
 
             [Test]
-            public void Theme_AllBrushes_AreAvailable()
-            {
-                var brushes = ThemeManager.Brushes;
-                
-                Assert.IsNotNull(brushes);
-                Assert.IsTrue(brushes.Count > 0);
-                
-                // Brushes is a List<SolidColorBrush>
-                Assert.IsTrue(brushes.Count > 0);
-            }
-
-            [Test]
             public void Theme_Cleanup_ResetsCorrectly()
             {
                 var originalTheme = ThemeManager.Theme;
@@ -322,9 +310,7 @@ namespace WinMemoryCleaner.Test
                     ThemeManager.Theme = Enums.Theme.Dark;
                     ThemeManager.Cleanup();
                     
-                    // After cleanup, brushes should still be accessible
-                    var brushes = ThemeManager.Brushes;
-                    Assert.IsNotNull(brushes);
+                    Assert.AreEqual(Enums.Theme.Dark, ThemeManager.Theme);
                 }
                 finally
                 {

@@ -14,53 +14,40 @@ namespace WinMemoryCleaner.Test
     [TestFixture]
     public sealed class ConverterTests
     {
-        #region BrushToHexConverter Tests
+        #region ColorToHexConverter Tests
 
-        
         [TestFixture]
-        public class BrushToHexConverterTests
+        public class ColorToHexConverterTests
         {
-            [Test]
-            public void Convert_WithSolidColorBrush_ReturnsHexString()
+            [TestCase(0x00, 0x64, 0x00, "#006400")]
+            [TestCase(0xFF, 0xFF, 0xFF, "#FFFFFF")]
+            [TestCase(0xB8, 0x86, 0x0B, "#B8860B")]
+            public void Convert_Color_ReturnsRrggbb(byte r, byte g, byte b, string expected)
             {
-                // Arrange
-                var converter = new BrushToHexConverter();
-                var brush = new SolidColorBrush(Colors.White);
+                var result = new ColorToHexConverter().Convert(Color.FromRgb(r, g, b), typeof(string), null, CultureInfo.InvariantCulture);
 
-                // Act
-                var result = converter.Convert(brush, typeof(string), null, CultureInfo.InvariantCulture);
-
-                // Assert
-                Assert.IsNotNull(result);
-                Assert.IsInstanceOf<string>(result);
+                Assert.AreEqual(expected, result);
             }
 
             [Test]
-            public void Convert_WithNullBrush_ReturnsNull()
+            public void Convert_IgnoresTheAlphaChannel()
             {
-                var converter = new BrushToHexConverter();
-                var result = converter.Convert(null, typeof(string), null, CultureInfo.InvariantCulture);
-                
-                Assert.IsNull(result);
+                var result = new ColorToHexConverter().Convert(Color.FromArgb(0x80, 0x12, 0x34, 0x56), typeof(string), null, CultureInfo.InvariantCulture);
+
+                Assert.AreEqual("#123456", result);
+            }
+
+            [TestCase(null)]
+            [TestCase("not a color")]
+            public void Convert_NotAColor_ReturnsNull(object value)
+            {
+                Assert.IsNull(new ColorToHexConverter().Convert(value, typeof(string), null, CultureInfo.InvariantCulture));
             }
 
             [Test]
-            public void Convert_WithNonBrush_ReturnsNull()
+            public void ConvertBack_DoesNothing()
             {
-                var converter = new BrushToHexConverter();
-                var result = converter.Convert("not a brush", typeof(string), null, CultureInfo.InvariantCulture);
-                
-                Assert.IsNull(result);
-            }
-
-            [Test]
-            public void ConvertBack_ThrowsNotImplementedException()
-            {
-                // Arrange
-                var converter = new BrushToHexConverter();
-
-                // Act & Assert
-                Assert.Throws<NotImplementedException>(() => converter.ConvertBack(null, typeof(Brush), null, CultureInfo.InvariantCulture));
+                Assert.AreSame(System.Windows.Data.Binding.DoNothing, new ColorToHexConverter().ConvertBack("#006400", typeof(Color), null, CultureInfo.InvariantCulture));
             }
         }
 

@@ -10,7 +10,7 @@
             </ResourceDictionary.MergedDictionaries>
             <!-- Converters -->
             <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
-            <local:BrushToHexConverter x:Key="BrushToHexConverter" />
+            <local:ColorToHexConverter x:Key="ColorToHexConverter" />
             <local:EnumToBooleanConverter x:Key="EnumToBooleanConverter" />
             <local:InverseBooleanConverter x:Key="InverseBooleanConverter" />
             <local:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter" />
@@ -455,6 +455,275 @@
                 </Setter>
             </Style>
             <!-- ComboBox (END) -->
+            <!-- ColorPicker: a chip (swatch and hex) that opens a popup with a saturation and brightness square, a hue bar, quick swatches, a hex box and a reset button (color_selector_opened_state) -->
+            <Style x:Key="ColorSwatchButton" TargetType="{x:Type Button}">
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="Height" Value="28" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type Button}">
+                            <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource OutlineVariant}" BorderThickness="1" CornerRadius="{StaticResource SmallCornerRadius}" />
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Primary}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Primary}" />
+                                    <Setter TargetName="Chrome" Property="BorderThickness" Value="2" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style TargetType="{x:Type local:ColorPicker}" BasedOn="{StaticResource FrameworkElementBase}">
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Foreground" Value="{DynamicResource SecondaryForeground}" />
+                <Setter Property="HorizontalAlignment" Value="Left" />
+                <Setter Property="IsTabStop" Value="False" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="{x:Type local:ColorPicker}">
+                            <Grid>
+                                <ToggleButton x:Name="PART_Toggle"
+                                              AutomationProperties.HelpText="{Binding SelectedHex, RelativeSource={RelativeSource TemplatedParent}}"
+                                              AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}"
+                                              Cursor="Hand"
+                                              FocusVisualStyle="{x:Null}"
+                                              Foreground="{TemplateBinding Foreground}"
+                                              IsChecked="{Binding IsOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                              IsHitTestVisible="{Binding IsOpen, ElementName=PART_Popup, Converter={StaticResource InverseBooleanConverter}}">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="{x:Type ToggleButton}">
+                                            <Grid>
+                                                <Border x:Name="Chrome" Background="{DynamicResource SecondaryBackground}" BorderBrush="{DynamicResource OutlineVariant}" BorderThickness="1" CornerRadius="{StaticResource ControlCornerRadius}" />
+                                                <Border x:Name="StateLayer" Background="{DynamicResource OnSurface}" CornerRadius="{StaticResource ControlCornerRadius}" IsHitTestVisible="False" Opacity="0" />
+                                                <StackPanel Margin="8, 3, 6, 3" Orientation="Horizontal">
+                                                    <Border x:Name="Swatch" BorderBrush="{DynamicResource OutlineVariant}" BorderThickness="1" CornerRadius="{StaticResource SmallCornerRadius}" Height="16" VerticalAlignment="Center" Width="16">
+                                                        <Border.Background>
+                                                            <SolidColorBrush Color="{Binding SelectedColor, RelativeSource={RelativeSource AncestorType={x:Type local:ColorPicker}}}" />
+                                                        </Border.Background>
+                                                    </Border>
+                                                    <TextBlock FontFamily="{DynamicResource FontFamilyMono}"
+                                                               FontSize="{DynamicResource FontSizeMonoMd}"
+                                                               Foreground="{TemplateBinding Foreground}"
+                                                               Margin="8, 0, 6, 0"
+                                                               Text="{Binding SelectedHex, RelativeSource={RelativeSource AncestorType={x:Type local:ColorPicker}}}"
+                                                               VerticalAlignment="Center" />
+                                                    <Viewbox Height="16" VerticalAlignment="Center" Width="16">
+                                                        <Grid Height="24" Width="24">
+                                                            <Path x:Name="Chevron" Data="{StaticResource IconExpandMore}" Fill="{TemplateBinding Foreground}" />
+                                                        </Grid>
+                                                    </Viewbox>
+                                                </StackPanel>
+                                            </Grid>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="StateLayer" Property="Opacity" Value="0.06" />
+                                                </Trigger>
+                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                    <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Primary}" />
+                                                    <Setter TargetName="Chrome" Property="BorderThickness" Value="2" />
+                                                </Trigger>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="Chevron" Property="Data" Value="{StaticResource IconExpandLess}" />
+                                                    <Setter TargetName="Chevron" Property="Fill" Value="{DynamicResource Primary}" />
+                                                    <Setter TargetName="Chrome" Property="BorderBrush" Value="{DynamicResource Primary}" />
+                                                </Trigger>
+                                                <Trigger Property="IsEnabled" Value="False">
+                                                    <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource CardBackground}" />
+                                                    <Setter TargetName="Swatch" Property="Opacity" Value="0.38" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource SecondaryDisabled}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+                                <Popup x:Name="PART_Popup"
+                                       AllowsTransparency="True"
+                                       IsOpen="{Binding IsOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                       Placement="Bottom"
+                                       PlacementTarget="{Binding ElementName=PART_Toggle}"
+                                       PopupAnimation="{DynamicResource {x:Static SystemParameters.ComboBoxPopupAnimationKey}}"
+                                       StaysOpen="False">
+                                    <Border AutomationProperties.Name="{TemplateBinding AutomationProperties.Name}"
+                                            Background="{DynamicResource SurfaceContainerHigh}"
+                                            BorderBrush="{DynamicResource OutlineVariant}"
+                                            BorderThickness="1"
+                                            CornerRadius="{StaticResource CardCornerRadius}"
+                                            KeyboardNavigation.TabNavigation="Cycle"
+                                            Margin="0, 4, 0, 0"
+                                            Padding="12"
+                                            TextElement.Foreground="{DynamicResource OnSurface}"
+                                            Width="264">
+                                        <StackPanel>
+                                            <!-- Saturation (left to right) and brightness (bottom to top) of the current hue -->
+                                            <Border x:Name="SpectrumFrame" BorderBrush="{DynamicResource OutlineVariant}" BorderThickness="1" CornerRadius="{StaticResource SmallCornerRadius}" Height="128">
+                                                <Grid x:Name="PART_Spectrum"
+                                                      AutomationProperties.Name="{Binding Path=(local:Localizer.String).SaturationAndBrightness}"
+                                                      Background="Transparent"
+                                                      Cursor="Cross"
+                                                      Focusable="True"
+                                                      FocusVisualStyle="{x:Null}">
+                                                    <Border CornerRadius="{StaticResource SmallCornerRadius}">
+                                                        <Border.Background>
+                                                            <SolidColorBrush Color="{Binding HueColor, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                        </Border.Background>
+                                                    </Border>
+                                                    <Border CornerRadius="{StaticResource SmallCornerRadius}">
+                                                        <Border.Background>
+                                                            <LinearGradientBrush EndPoint="1,0" StartPoint="0,0">
+                                                                <GradientStop Color="#FFFFFFFF" Offset="0" />
+                                                                <GradientStop Color="#00FFFFFF" Offset="1" />
+                                                            </LinearGradientBrush>
+                                                        </Border.Background>
+                                                    </Border>
+                                                    <Border CornerRadius="{StaticResource SmallCornerRadius}">
+                                                        <Border.Background>
+                                                            <LinearGradientBrush EndPoint="0,1" StartPoint="0,0">
+                                                                <GradientStop Color="#00000000" Offset="0" />
+                                                                <GradientStop Color="#FF000000" Offset="1" />
+                                                            </LinearGradientBrush>
+                                                        </Border.Background>
+                                                    </Border>
+                                                    <Canvas IsHitTestVisible="False">
+                                                        <Ellipse x:Name="PART_SpectrumThumb" Height="14" Stroke="White" StrokeThickness="2" Width="14">
+                                                            <Ellipse.Fill>
+                                                                <SolidColorBrush Color="{Binding PendingColor, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                            </Ellipse.Fill>
+                                                            <Ellipse.Effect>
+                                                                <DropShadowEffect BlurRadius="3" Opacity="0.6" ShadowDepth="0" />
+                                                            </Ellipse.Effect>
+                                                        </Ellipse>
+                                                    </Canvas>
+                                                </Grid>
+                                            </Border>
+                                            <!-- Hue -->
+                                            <DockPanel Margin="0, 12, 0, 4">
+                                                <TextBlock DockPanel.Dock="Right"
+                                                           FontFamily="{DynamicResource FontFamilyMono}"
+                                                           FontSize="{DynamicResource FontSizeMonoSm}"
+                                                           Foreground="{DynamicResource OnSurfaceVariant}"
+                                                           Text="{Binding Value, ElementName=PART_HueSlider, StringFormat={}{0:0}°}" />
+                                                <TextBlock Foreground="{DynamicResource OnSurfaceVariant}"
+                                                           Style="{StaticResource TextLabelSm}"
+                                                           Text="{Binding Path=(local:Localizer.String).Hue}" />
+                                            </DockPanel>
+                                            <Slider x:Name="PART_HueSlider"
+                                                    AutomationProperties.Name="{Binding Path=(local:Localizer.String).Hue}"
+                                                    IsSelectionRangeEnabled="False"
+                                                    LargeChange="10"
+                                                    Maximum="360"
+                                                    Minimum="0"
+                                                    SmallChange="1">
+                                                <Slider.Background>
+                                                    <LinearGradientBrush EndPoint="1,0" StartPoint="0,0">
+                                                        <GradientStop Color="#FFFF0000" Offset="0" />
+                                                        <GradientStop Color="#FFFFFF00" Offset="0.1667" />
+                                                        <GradientStop Color="#FF00FF00" Offset="0.3333" />
+                                                        <GradientStop Color="#FF00FFFF" Offset="0.5" />
+                                                        <GradientStop Color="#FF0000FF" Offset="0.6667" />
+                                                        <GradientStop Color="#FFFF00FF" Offset="0.8333" />
+                                                        <GradientStop Color="#FFFF0000" Offset="1" />
+                                                    </LinearGradientBrush>
+                                                </Slider.Background>
+                                                <Slider.Foreground>
+                                                    <SolidColorBrush Color="{Binding HueColor, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                </Slider.Foreground>
+                                            </Slider>
+                                            <!-- Quick swatches -->
+                                            <TextBlock Foreground="{DynamicResource OnSurfaceVariant}"
+                                                       Margin="0, 12, 0, 4"
+                                                       Style="{StaticResource TextLabelSm}"
+                                                       Text="{Binding Path=(local:Localizer.String).DefaultColors}" />
+                                            <ItemsControl x:Name="PART_Swatches" Focusable="False" ItemsSource="{TemplateBinding Swatches}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Columns="5" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Button AutomationProperties.Name="{Binding Converter={StaticResource ColorToHexConverter}}" Margin="0, 0, 6, 0" Style="{StaticResource ColorSwatchButton}" ToolTip="{Binding Converter={StaticResource ColorToHexConverter}}">
+                                                            <Button.Background>
+                                                                <SolidColorBrush Color="{Binding}" />
+                                                            </Button.Background>
+                                                        </Button>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <!-- Hex code and reset -->
+                                            <Border BorderBrush="{DynamicResource OutlineVariant}" BorderThickness="0, 1, 0, 0" Margin="0, 12, 0, 0" Padding="0, 12, 0, 0">
+                                                <StackPanel>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border x:Name="HexFrame" Background="{DynamicResource SurfaceContainer}" BorderBrush="{DynamicResource OutlineVariant}" BorderThickness="1" CornerRadius="{StaticResource ControlCornerRadius}" Padding="8, 0, 8, 0">
+                                                            <DockPanel>
+                                                                <Border BorderBrush="{DynamicResource OutlineVariant}" BorderThickness="1" CornerRadius="{StaticResource SmallCornerRadius}" Height="14" Margin="0, 0, 8, 0" VerticalAlignment="Center" Width="14">
+                                                                    <Border.Background>
+                                                                        <SolidColorBrush Color="{Binding PendingColor, RelativeSource={RelativeSource TemplatedParent}}" />
+                                                                    </Border.Background>
+                                                                </Border>
+                                                                <TextBox x:Name="PART_HexBox"
+                                                                         AutomationProperties.Name="{Binding Path=(local:Localizer.String).HexColor}"
+                                                                         Background="Transparent"
+                                                                         BorderThickness="0"
+                                                                         CaretBrush="{DynamicResource OnSurface}"
+                                                                         CharacterCasing="Upper"
+                                                                         FontFamily="{DynamicResource FontFamilyMono}"
+                                                                         FontSize="{DynamicResource FontSizeMonoMd}"
+                                                                         Foreground="{DynamicResource OnSurface}"
+                                                                         MaxLength="7"
+                                                                         Padding="0, 4, 0, 4"
+                                                                         SelectionBrush="{DynamicResource Primary}"
+                                                                         Style="{x:Null}"
+                                                                         VerticalAlignment="Center" />
+                                                            </DockPanel>
+                                                        </Border>
+                                                        <Button x:Name="PART_Reset"
+                                                                Background="{DynamicResource SurfaceContainer}"
+                                                                BorderBrush="{DynamicResource OutlineVariant}"
+                                                                BorderThickness="1"
+                                                                Content="{Binding Path=(local:Localizer.String).Reset}"
+                                                                Grid.Column="1"
+                                                                Foreground="{DynamicResource OnSurfaceVariant}"
+                                                                Margin="8, 0, 0, 0" />
+                                                    </Grid>
+                                                    <TextBlock x:Name="HexError"
+                                                               Foreground="{DynamicResource Danger}"
+                                                               Margin="0, 4, 0, 0"
+                                                               Style="{StaticResource TextLabelSm}"
+                                                               Text="{Binding Path=(local:Localizer.String).InvalidHexColor}"
+                                                               TextWrapping="Wrap"
+                                                               Visibility="Collapsed" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+                                </Popup>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger SourceName="PART_Spectrum" Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="SpectrumFrame" Property="BorderBrush" Value="{DynamicResource Primary}" />
+                                    <Setter TargetName="SpectrumFrame" Property="BorderThickness" Value="2" />
+                                </Trigger>
+                                <Trigger SourceName="PART_HexBox" Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="HexFrame" Property="BorderBrush" Value="{DynamicResource Primary}" />
+                                </Trigger>
+                                <Trigger Property="IsHexValid" Value="False">
+                                    <Setter TargetName="HexFrame" Property="BorderBrush" Value="{DynamicResource Danger}" />
+                                    <Setter TargetName="HexError" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <!-- ColorPicker (END) -->
             <!-- TextBox: a 2 px primary border shows keyboard focus -->
             <Style x:Key="TextBoxStyle" TargetType="{x:Type TextBox}" BasedOn="{StaticResource ControlBase}">
                 <Setter Property="CaretBrush" Value="{DynamicResource SecondaryForeground}" />

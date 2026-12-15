@@ -40,6 +40,7 @@ Everything below is new since the original 3.0.8. Full detail in the [changelog]
 - **Headless runs.** `/Optimize[:areas]` and `/Silent`.
 - **Machine-readable logs.** Event Log entries are one line of JSON with stable Event IDs, identical in every language.
 - **Tabbed window.** Memory, Automation, Tray icon and Settings tabs, with presets on top and the memory bars and Optimize button always at the bottom. Process lists as removable chips. Compact mode keeps the preset selector next to Optimize. Long translations wrap instead of being cut, and every control has a name for screen readers.
+- **Tray color picker.** Pick any tray icon color with a saturation and brightness square, a hue bar, the five default swatches or a `#RRGGBB` code. Works with the keyboard (arrows, Enter, Escape), and Reset goes back to the default. Colors saved by earlier versions read the same.
 - **Better UI.** Tooltips per memory area (translated), last result on the Optimize button, add excluded apps by `.exe`, the window reopens where you left it, sharper tray text on high-DPI.
 - **Languages.** Added Tamil, Serbian split into Cyrillic and Latin, Korean updated. 32 in total.
 
@@ -53,9 +54,9 @@ Everything below is new since the original 3.0.8. Full detail in the [changelog]
 
 ## Screenshots
 
-| Automation | Tray icon |
+| Automation | Tray icon colors |
 | :---: | :---: |
-| ![](./docs/assets/images/main-window-automation.png) | ![](./docs/assets/images/main-window-tray.png) |
+| ![](./docs/assets/images/main-window-automation.png) | ![](./docs/assets/images/color-picker.png) |
 | **Settings** | **Compact mode** |
 | ![](./docs/assets/images/main-window-settings.png) | ![](./docs/assets/images/main-window-compact.png) |
 

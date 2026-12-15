@@ -286,18 +286,34 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
-        /// Gets the brushes.
+        /// Gets the default tray icon background color.
         /// </summary>
-        /// <value>
-        /// The brushes.
-        /// </value>
-        public ObservableCollection<SolidColorBrush> Brushes
-        {
-            get
-            {
-                return new ObservableCollection<SolidColorBrush>(App.IsInDesignMode ? new List<SolidColorBrush> { System.Windows.Media.Brushes.White } : ThemeManager.Brushes);
-            }
-        }
+        public static Color DefaultTrayIconBackgroundColor => Colors.DarkGreen;
+
+        /// <summary>
+        /// Gets the default tray icon color on the danger level.
+        /// </summary>
+        public static Color DefaultTrayIconDangerColor => Colors.DarkRed;
+
+        /// <summary>
+        /// Gets the default tray icon color while optimizing.
+        /// </summary>
+        public static Color DefaultTrayIconOptimizingColor => Colors.DimGray;
+
+        /// <summary>
+        /// Gets the default tray icon text color.
+        /// </summary>
+        public static Color DefaultTrayIconTextColor => Colors.White;
+
+        /// <summary>
+        /// Gets the default tray icon color on the warning level.
+        /// </summary>
+        public static Color DefaultTrayIconWarningColor => Colors.DarkGoldenrod;
+
+        /// <summary>
+        /// Gets the quick swatches of the tray color pickers: the five tray icon defaults.
+        /// </summary>
+        public static IReadOnlyList<Color> TrayIconSwatches { get; } = Array.AsReadOnly(new[] { DefaultTrayIconBackgroundColor, DefaultTrayIconTextColor, DefaultTrayIconOptimizingColor, DefaultTrayIconWarningColor, DefaultTrayIconDangerColor });
 
         /// <summary>
         /// Gets a value indicating whether this instance can add process to exclusion list.
@@ -1572,26 +1588,15 @@ namespace WinMemoryCleaner
         /// <value>
         /// The color of the tray icon background.
         /// </value>
-        public Brush TrayIconBackgroundColor
+        public Color TrayIconBackgroundColor
         {
-            get
-            {
-                if (App.IsInDesignMode)
-                    return System.Windows.Media.Brushes.White;
-
-                if (Settings.TrayIconBackgroundColor is not System.Drawing.SolidBrush brush)
-                    return Brushes.FirstOrDefault(b => b.Color == Colors.White) ?? Brushes.First();
-
-                return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
-                    ?? Brushes.FirstOrDefault(b => b.Color == Colors.White)
-                    ?? Brushes.First();
-            }
+            get { return ToMediaColor(Settings.TrayIconBackgroundColor, DefaultTrayIconBackgroundColor); }
             set
             {
-                if (value == null)
+                if (value == TrayIconBackgroundColor)
                     return;
 
-                Settings.TrayIconBackgroundColor = value.ToBrush();
+                Settings.TrayIconBackgroundColor = ToDrawingBrush(value);
                 Settings.Save();
 
                 NotificationService.Update(Computer.Memory, IsOptimizationRunning);
@@ -1606,26 +1611,15 @@ namespace WinMemoryCleaner
         /// <value>
         /// The color of the tray icon on the danger level.
         /// </value>
-        public Brush TrayIconDangerColor
+        public Color TrayIconDangerColor
         {
-            get
-            {
-                if (App.IsInDesignMode)
-                    return System.Windows.Media.Brushes.White;
-
-                if (Settings.TrayIconDangerColor is not System.Drawing.SolidBrush brush)
-                    return Brushes.FirstOrDefault(b => b.Color == Colors.DarkRed) ?? Brushes.First();
-
-                return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
-                    ?? Brushes.FirstOrDefault(b => b.Color == Colors.DarkRed)
-                    ?? Brushes.First();
-            }
+            get { return ToMediaColor(Settings.TrayIconDangerColor, DefaultTrayIconDangerColor); }
             set
             {
-                if (value == null)
+                if (value == TrayIconDangerColor)
                     return;
 
-                Settings.TrayIconDangerColor = value.ToBrush();
+                Settings.TrayIconDangerColor = ToDrawingBrush(value);
                 Settings.Save();
 
                 NotificationService.Update(Computer.Memory, IsOptimizationRunning);
@@ -1696,26 +1690,15 @@ namespace WinMemoryCleaner
         /// <value>
         /// The color of the tray icon optimizing.
         /// </value>
-        public Brush TrayIconOptimizingColor
+        public Color TrayIconOptimizingColor
         {
-            get
-            {
-                if (App.IsInDesignMode)
-                    return System.Windows.Media.Brushes.White;
-
-                if (Settings.TrayIconOptimizingColor is not System.Drawing.SolidBrush brush)
-                    return Brushes.FirstOrDefault(b => b.Color == Colors.DimGray) ?? Brushes.First();
-
-                return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
-                    ?? Brushes.FirstOrDefault(b => b.Color == Colors.DimGray)
-                    ?? Brushes.First();
-            }
+            get { return ToMediaColor(Settings.TrayIconOptimizingColor, DefaultTrayIconOptimizingColor); }
             set
             {
-                if (value == null)
+                if (value == TrayIconOptimizingColor)
                     return;
 
-                Settings.TrayIconOptimizingColor = value.ToBrush();
+                Settings.TrayIconOptimizingColor = ToDrawingBrush(value);
                 Settings.Save();
 
                 NotificationService.Update(Computer.Memory, IsOptimizationRunning);
@@ -1790,26 +1773,15 @@ namespace WinMemoryCleaner
         /// <value>
         /// The color of the tray icon text.
         /// </value>
-        public Brush TrayIconTextColor
+        public Color TrayIconTextColor
         {
-            get
-            {
-                if (App.IsInDesignMode)
-                    return System.Windows.Media.Brushes.White;
-
-                if (Settings.TrayIconTextColor is not System.Drawing.SolidBrush brush)
-                    return Brushes.FirstOrDefault(b => b.Color == Colors.White) ?? Brushes.First();
-
-                return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
-                    ?? Brushes.FirstOrDefault(b => b.Color == Colors.White)
-                    ?? Brushes.First();
-            }
+            get { return ToMediaColor(Settings.TrayIconTextColor, DefaultTrayIconTextColor); }
             set
             {
-                if (value == null)
+                if (value == TrayIconTextColor)
                     return;
 
-                Settings.TrayIconTextColor = value.ToBrush();
+                Settings.TrayIconTextColor = ToDrawingBrush(value);
                 Settings.Save();
 
                 NotificationService.Update(Computer.Memory, IsOptimizationRunning);
@@ -1853,32 +1825,42 @@ namespace WinMemoryCleaner
         /// <value>
         /// The color of the tray icon on the warning level.
         /// </value>
-        public Brush TrayIconWarningColor
+        public Color TrayIconWarningColor
         {
-            get
-            {
-                if (App.IsInDesignMode)
-                    return System.Windows.Media.Brushes.White;
-
-                if (Settings.TrayIconWarningColor is not System.Drawing.SolidBrush brush)
-                    return Brushes.FirstOrDefault(b => b.Color == Colors.DarkRed) ?? Brushes.First();
-
-                return Brushes.FirstOrDefault(mediaBrush => mediaBrush.Color.IsEquals(brush.Color))
-                  ?? Brushes.FirstOrDefault(b => b.Color == Colors.DarkRed)
-                  ?? Brushes.First();
-            }
+            get { return ToMediaColor(Settings.TrayIconWarningColor, DefaultTrayIconWarningColor); }
             set
             {
-                if (value == null)
+                if (value == TrayIconWarningColor)
                     return;
 
-                Settings.TrayIconWarningColor = value.ToBrush();
+                Settings.TrayIconWarningColor = ToDrawingBrush(value);
                 Settings.Save();
 
                 NotificationService.Update(Computer.Memory, IsOptimizationRunning);
 
                 RaisePropertyChanged();
             }
+        }
+
+        /// <summary>
+        /// Converts a WPF color to the opaque brush the settings and the tray icon use.
+        /// </summary>
+        /// <param name="color">The color; its alpha channel is ignored.</param>
+        /// <returns>An opaque solid brush.</returns>
+        private static System.Drawing.Brush ToDrawingBrush(Color color)
+        {
+            return new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255, color.R, color.G, color.B));
+        }
+
+        /// <summary>
+        /// Converts a stored tray icon brush to an opaque WPF color.
+        /// </summary>
+        /// <param name="brush">The stored brush.</param>
+        /// <param name="fallback">The color used when the brush is not a solid color.</param>
+        /// <returns>The opaque color.</returns>
+        private static Color ToMediaColor(System.Drawing.Brush brush, Color fallback)
+        {
+            return brush is System.Drawing.SolidBrush solid ? Color.FromRgb(solid.Color.R, solid.Color.G, solid.Color.B) : fallback;
         }
 
         /// <summary>
