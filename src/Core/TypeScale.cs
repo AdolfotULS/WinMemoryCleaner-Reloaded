@@ -3,7 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Windows;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Scales the Carbon &amp; Sky type ramp (Resources/Typography.xaml) with the font size slider.

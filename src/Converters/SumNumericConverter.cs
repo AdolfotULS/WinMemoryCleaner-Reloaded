@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// A generic WPF IMultiValueConverter that sums numeric values or a specified numeric property of its input array.

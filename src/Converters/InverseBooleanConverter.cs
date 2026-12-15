@@ -2,7 +2,7 @@
 using System.Globalization;
 using System.Windows.Data;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Value converter that applies NOT operator to a <see cref="bool" /> value.

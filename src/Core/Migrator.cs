@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>  
     /// Migrator  
@@ -33,6 +33,13 @@ namespace WinMemoryCleaner
             if (App.Version >= new Version(3, 0, 8))
             {
                 CleanupOrphanedOldUpdateFiles();
+            }
+            // 3.0.29+ (Windows Memory Cleaner renamed to RamSweep)
+            if (App.Version >= new Version(3, 0, 29))
+            {
+                MigrateStartupTaskToNewName();
+                RemoveLegacyStartMenuShortcut();
+                MigrateServiceToNewName();
             }
         }
 
@@ -69,6 +76,15 @@ namespace WinMemoryCleaner
             {
                 internal const string Path = "Path";
             }
+        }
+
+        /// <summary>
+        /// Registry keys used up to 3.0.28, before the app was renamed to RamSweep.
+        /// </summary>
+        internal static class V3028
+        {
+            internal const string ProcessExclusionList = Constants.App.Legacy.RegistryKey + @"\ProcessExclusionList";
+            internal const string Settings = Constants.App.Legacy.RegistryKey;
         }
 
         #endregion
@@ -155,7 +171,7 @@ namespace WinMemoryCleaner
         /// <returns><c>true</c> if there were user settings to migrate; otherwise, <c>false</c>.</returns>
         internal static bool MigrateSettings(ISettingsStore userStore, ISettingsStore machineStore)
         {
-            using (var userKey = userStore.OpenKey(Constants.App.Registry.Key.Settings))
+            using (var userKey = userStore.OpenKey(V3028.Settings))
             {
                 if (userKey == null)
                     return false;
@@ -189,7 +205,7 @@ namespace WinMemoryCleaner
                 }
             }
 
-            using (var userKey = userStore.OpenKey(Constants.App.Registry.Key.ProcessExclusionList))
+            using (var userKey = userStore.OpenKey(V3028.ProcessExclusionList))
             {
                 if (userKey != null)
                 {
@@ -201,8 +217,8 @@ namespace WinMemoryCleaner
                 }
             }
 
-            userStore.DeleteKey(Constants.App.Registry.Key.ProcessExclusionList);
-            userStore.DeleteKey(Constants.App.Registry.Key.Settings);
+            userStore.DeleteKey(V3028.ProcessExclusionList);
+            userStore.DeleteKey(V3028.Settings);
 
             return true;
         }
@@ -274,7 +290,7 @@ namespace WinMemoryCleaner
         {
             try
             {
-                using var key = Registry.LocalMachine.OpenSubKey(Constants.App.Registry.Key.Settings, true);
+                using var key = Registry.LocalMachine.OpenSubKey(V3028.Settings, true);
                 if (key != null && key.GetValue(V30.Registry.Path, null) != null)
                 {
                     key.DeleteValue(V30.Registry.Path, false);
@@ -296,9 +312,9 @@ namespace WinMemoryCleaner
             try
             {
                 using var key = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run", true);
-                if (key != null && key.GetValue(Constants.App.Title, null) != null)
+                if (key != null && key.GetValue(Constants.App.Legacy.Title, null) != null)
                 {
-                    key.DeleteValue(Constants.App.Title);
+                    key.DeleteValue(Constants.App.Legacy.Title);
 
                     Logger.Information("Migration version update: Removed startup registry entry to avoid UAC warnings.");
                 }
@@ -307,6 +323,166 @@ namespace WinMemoryCleaner
             {
                 Logger.Error(e);
             }
+        }
+
+        /// <summary>
+        /// From version 3.0.29 the app is called RamSweep: copies the old registry key, with its values and subkeys, to the new one and then deletes the old key.
+        /// When the new key already exists, it is kept as it is and only the old key is deleted.
+        /// <see cref="Settings" /> calls it before loading, so the settings are never read (and saved as defaults) from the empty new key.
+        /// </summary>
+        /// <param name="store">The settings store.</param>
+        /// <returns><c>true</c> if there was an old key; otherwise, <c>false</c>.</returns>
+        internal static bool MigrateRegistryKey(ISettingsStore store)
+        {
+            var legacy = Constants.App.Legacy.RegistryKey;
+            var current = Constants.App.Registry.Key.Settings;
+
+            if (!KeyExists(store, legacy))
+                return false;
+
+            if (!KeyExists(store, current))
+                CopyKey(store, legacy, current);
+
+            DeleteKeyTree(store, legacy);
+
+            return true;
+        }
+
+        private static bool KeyExists(ISettingsStore store, string name)
+        {
+            using (var key = store.OpenKey(name))
+            {
+                if (key != null)
+                    return true;
+            }
+
+            return store.GetSubKeyNames(name).Length > 0;
+        }
+
+        private static void CopyKey(ISettingsStore store, string source, string destination)
+        {
+            using (var sourceKey = store.OpenKey(source))
+            {
+                using var destinationKey = CreateMachineKey(store, destination);
+
+                if (sourceKey != null)
+                {
+                    foreach (var name in sourceKey.GetValueNames())
+                    {
+                        var value = sourceKey.GetValue(name);
+
+                        // A value deleted since GetValueNames listed it has nothing to copy
+                        if (value != null)
+                            destinationKey.SetValue(name, value);
+                    }
+                }
+            }
+
+            foreach (var subKey in store.GetSubKeyNames(source))
+                CopyKey(store, source + @"\" + subKey, destination + @"\" + subKey);
+        }
+
+        private static void DeleteKeyTree(ISettingsStore store, string name)
+        {
+            foreach (var subKey in store.GetSubKeyNames(name))
+                DeleteKeyTree(store, name + @"\" + subKey);
+
+            store.DeleteKey(name);
+        }
+
+        /// <summary>
+        /// Deletes the startup task created with the old name and, if it existed, creates it again with the new one.
+        /// </summary>
+        private static void MigrateStartupTaskToNewName()
+        {
+            try
+            {
+                if (StartupTask.Delete(Constants.App.Legacy.Title))
+                {
+                    StartupTask.Set(true);
+
+                    Logger.Information("Migration version update: Startup task renamed to RamSweep.");
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e);
+            }
+        }
+
+        /// <summary>
+        /// Deletes the Start Menu shortcut created with the old name. The app creates the new one at startup when the setting is on.
+        /// </summary>
+        private static void RemoveLegacyStartMenuShortcut()
+        {
+            try
+            {
+                var shortcutPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), Constants.App.Legacy.Shortcut);
+
+                if (File.Exists(shortcutPath) && Helper.DeleteFile(shortcutPath))
+                    Logger.Information("Migration version update: Removed the Windows Memory Cleaner Start Menu shortcut.");
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e);
+            }
+        }
+
+        /// <summary>
+        /// Replaces the service installed with the old name by one with the new name.
+        /// Runs only from the interactive app: the service process must not delete itself.
+        /// </summary>
+        private static void MigrateServiceToNewName()
+        {
+            try
+            {
+                if (!Environment.UserInteractive)
+                    return;
+
+                using (var legacyService = new System.ServiceProcess.ServiceController(Constants.App.Legacy.Name))
+                {
+                    try
+                    {
+                        // Reading Status throws InvalidOperationException when the service does not exist
+                        if (legacyService.Status != System.ServiceProcess.ServiceControllerStatus.Stopped)
+                        {
+                            legacyService.Stop();
+                            legacyService.WaitForStatus(System.ServiceProcess.ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(30));
+                        }
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        return;
+                    }
+                }
+
+                if (RunScDelete(Constants.App.Legacy.Name) != 0)
+                    throw new InvalidOperationException(string.Format(System.Globalization.CultureInfo.InvariantCulture, "The service {0} could not be deleted.", Constants.App.Legacy.Name));
+
+                WinServiceInstaller.Install();
+
+                Logger.Information("Migration version update: Service renamed to RamSweep.");
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e);
+            }
+        }
+
+        private static int RunScDelete(string serviceName)
+        {
+            var startInfo = new System.Diagnostics.ProcessStartInfo(Helper.GetSystemExecutablePath("sc.exe"))
+            {
+                Arguments = string.Format(System.Globalization.CultureInfo.InvariantCulture, @"delete ""{0}""", serviceName),
+                CreateNoWindow = true,
+                UseShellExecute = false,
+                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden
+            };
+
+            using var process = System.Diagnostics.Process.Start(startInfo);
+            process.WaitForExit();
+
+            return process.ExitCode;
         }
 
         #endregion

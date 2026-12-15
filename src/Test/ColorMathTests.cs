@@ -5,7 +5,7 @@ using System.Drawing;
 
 #pragma warning disable CS1591
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     /// <summary>
     /// Tests for the pure HSV/RGB/hex math behind the color picker.

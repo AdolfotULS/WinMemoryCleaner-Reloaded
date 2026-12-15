@@ -1,5 +1,5 @@
 ﻿<?xml version="1.0" encoding="UTF-8"?>
-<Application xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:System="clr-namespace:System;assembly=mscorlib" xmlns:local="clr-namespace:WinMemoryCleaner" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="WinMemoryCleaner.App">
+<Application xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:System="clr-namespace:System;assembly=mscorlib" xmlns:local="clr-namespace:RamSweep" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="RamSweep.App">
     <Application.Resources>
         <ResourceDictionary>
             <!-- Theme colors: ThemeManager swaps this dictionary for Themes/Light.xaml at runtime -->
@@ -22,7 +22,7 @@
             <local:ZeroToVisibilityConverter x:Key="ZeroToVisibilityConverter" />
             <local:ViewModelLocator x:Key="ViewModelLocator" />
             <!-- Font -->
-            <FontFamily x:Key="FontFamily">pack://application:,,,/WinMemoryCleaner-Reloaded;component/Resources/Fonts/CascadiaMono/#Cascadia Mono, Segoe UI</FontFamily>
+            <FontFamily x:Key="FontFamily">pack://application:,,,/RamSweep;component/Resources/Fonts/CascadiaMono/#Cascadia Mono, Segoe UI</FontFamily>
             <System:Double x:Key="FontSize">15</System:Double>
             <FontWeight x:Key="FontWeight">Normal</FontWeight>
             <!-- Shapes (Carbon & Sky: 8 px controls, 12 px cards, pills for tracks and thumbs) -->

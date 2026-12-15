@@ -1,7 +1,7 @@
 ﻿#nullable enable
 using System;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Automatic optimization policy shared by the app (<see cref="MainViewModel" />) and the Windows service (<see cref="WinService" />)

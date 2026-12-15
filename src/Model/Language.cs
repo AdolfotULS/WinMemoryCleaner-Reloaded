@@ -2,7 +2,7 @@
 using System.Globalization;
 using System.Windows;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Language

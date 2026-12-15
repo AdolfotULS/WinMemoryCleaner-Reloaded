@@ -1,2 +1,2 @@
 User-agent: *
-Sitemap: https://adolfotuls.github.io/WinMemoryCleaner-Reloaded/sitemap.xml
+Sitemap: https://adolfotuls.github.io/ram-sweep/sitemap.xml

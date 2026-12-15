@@ -2,7 +2,7 @@ using NUnit.Framework;
 
 #pragma warning disable CS1591
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     [TestFixture]
     public class FrameworkCheckTests

@@ -12,13 +12,13 @@ using System.Windows.Threading;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     /// <summary>
     /// Renders the documentation screenshots (docs/assets/images) with the default settings and the dark theme, and the light theme ones in the test work directory.
     /// WMC_SCREENSHOT_DIR, when set, is the output directory for both themes.
     /// The window is rendered in memory and never shown, the app does not start, no tray icon is created and settings live in an in-memory store.
-    /// Run on demand: nunit3-console WinMemoryCleaner.Tests.dll --where "cat == Screenshots"
+    /// Run on demand: nunit3-console RamSweep.Tests.dll --where "cat == Screenshots"
     /// </summary>
     [TestFixture, Category("Screenshots"), Explicit("Writes the documentation screenshots."), Apartment(ApartmentState.STA)]
     public class ScreenshotTests
@@ -277,13 +277,13 @@ namespace WinMemoryCleaner.Test
                 resources = Regex.Replace(resources, @"\s*<local:ViewModelLocator [^>]*/>", string.Empty);
 
             resources = resources
-                .Replace("<ResourceDictionary>", "<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:System=\"clr-namespace:System;assembly=mscorlib\" xmlns:local=\"clr-namespace:WinMemoryCleaner;assembly=" + assembly + "\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">")
+                .Replace("<ResourceDictionary>", "<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:System=\"clr-namespace:System;assembly=mscorlib\" xmlns:local=\"clr-namespace:RamSweep;assembly=" + assembly + "\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">")
                 .Replace("Source=\"Themes/", "Source=\"pack://application:,,,/" + assembly + ";component/Themes/")
                 .Replace("Source=\"Resources/", "Source=\"pack://application:,,,/" + assembly + ";component/Resources/");
 
             var startTag = resources.IndexOf("<ResourceDictionary xmlns=", StringComparison.Ordinal);
             var firstEnd = resources.IndexOf('>', startTag) + 1;
-            resources = resources.Substring(0, firstEnd) + resources.Substring(firstEnd).Replace("<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:System=\"clr-namespace:System;assembly=mscorlib\" xmlns:local=\"clr-namespace:WinMemoryCleaner;assembly=" + assembly + "\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">", "<ResourceDictionary>");
+            resources = resources.Substring(0, firstEnd) + resources.Substring(firstEnd).Replace("<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:System=\"clr-namespace:System;assembly=mscorlib\" xmlns:local=\"clr-namespace:RamSweep;assembly=" + assembly + "\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">", "<ResourceDictionary>");
 
             return (ResourceDictionary)XamlReader.Parse(resources);
         }

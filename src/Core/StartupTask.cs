@@ -6,7 +6,7 @@ using System.IO;
 using System.Security;
 using System.Security.Principal;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Creates and deletes the scheduled task that starts the app at logon.
@@ -34,7 +34,7 @@ namespace WinMemoryCleaner
 
         /// <summary>
         /// Checks that the startup task can point to a path: an .exe file outside the temporary folder.
-        /// A task that points to a leftover update file (such as WinMemoryCleaner.exe.3.0.8.0.new) makes Windows ask, at every sign-in, which app opens it.
+        /// A task that points to a leftover update file (such as RamSweep.exe.3.0.8.0.new) makes Windows ask, at every sign-in, which app opens it.
         /// </summary>
         /// <param name="path">The executable path.</param>
         /// <param name="tempPath">The temporary folder.</param>
@@ -198,9 +198,19 @@ namespace WinMemoryCleaner
         /// </summary>
         private static void Delete()
         {
+            Delete(Constants.App.Title);
+        }
+
+        /// <summary>
+        /// Deletes the task with the given name.
+        /// </summary>
+        /// <param name="title">The task name.</param>
+        /// <returns><c>true</c> if the task existed and was deleted; otherwise, <c>false</c>.</returns>
+        internal static bool Delete(string title)
+        {
             var deleteStartInfo = new ProcessStartInfo(Helper.GetSystemExecutablePath("schtasks.exe"))
             {
-                Arguments = string.Format(CultureInfo.InvariantCulture, @"/DELETE /F /TN ""{0}""", Constants.App.Title),
+                Arguments = string.Format(CultureInfo.InvariantCulture, @"/DELETE /F /TN ""{0}""", title),
                 CreateNoWindow = true,
                 UseShellExecute = false,
                 WindowStyle = ProcessWindowStyle.Hidden
@@ -208,6 +218,8 @@ namespace WinMemoryCleaner
 
             using var deleteProcess = Process.Start(deleteStartInfo);
             deleteProcess.WaitForExit();
+
+            return deleteProcess.ExitCode == 0;
         }
 
         /// <summary>

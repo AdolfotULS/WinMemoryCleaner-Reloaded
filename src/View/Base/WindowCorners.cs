@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Rounds the corners of a borderless window that uses <see cref="System.Windows.Shell.WindowChrome" /> (no AllowsTransparency).

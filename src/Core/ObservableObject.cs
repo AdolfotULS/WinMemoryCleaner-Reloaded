@@ -5,7 +5,7 @@ using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// A base class for objects of which the properties must be observable.

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// A named snapshot of the optimization policy: memory areas, automatic optimization interval and memory usage threshold,

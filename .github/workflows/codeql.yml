@@ -36,11 +36,11 @@ jobs:
 
       - name: Restore NuGet packages
         shell: pwsh
-        run: msbuild src\WinMemoryCleaner.sln /t:Restore
+        run: msbuild src\RamSweep.sln /t:Restore
 
       - name: Build solution
         shell: pwsh
-        run: msbuild src\WinMemoryCleaner.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:UseSharedCompilation=false /p:CI=true
+        run: msbuild src\RamSweep.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:UseSharedCompilation=false /p:CI=true
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5

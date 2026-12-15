@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
 
     public static class ViewModelTests
@@ -544,7 +544,7 @@ namespace WinMemoryCleaner.Test
 
                 Assert.IsNotNull(title);
                 Assert.IsNotEmpty(title);
-                StringAssert.Contains("Windows Memory Cleaner", title);
+                StringAssert.Contains("RamSweep", title);
             }
 
             [Test]

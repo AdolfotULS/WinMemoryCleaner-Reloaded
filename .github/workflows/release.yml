@@ -149,16 +149,16 @@ jobs:
 
       - name: Restore NuGet packages
         shell: pwsh
-        run: msbuild src\WinMemoryCleaner.sln /t:Restore
+        run: msbuild src\RamSweep.sln /t:Restore
 
       - name: Build solution
         shell: pwsh
-        run: msbuild src\WinMemoryCleaner.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:CI=true
+        run: msbuild src\RamSweep.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:CI=true
 
       - name: Run Unit Tests (Release Gate)
         shell: pwsh
         run: |
-          $testAssembly = "src\Test\bin\Release\WinMemoryCleaner.Tests.dll"
+          $testAssembly = "src\Test\bin\Release\RamSweep.Tests.dll"
           $testRunner = Join-Path $env:USERPROFILE ".nuget\packages\nunit.consolerunner\3.22.0\tools\nunit3-console.exe"
           
           if (-Not (Test-Path $testRunner)) {
@@ -184,8 +184,8 @@ jobs:
         id: upload-for-signing
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: winmemorycleaner-${{ steps.version.outputs.new_tag }}
-          path: src\bin\Release\WinMemoryCleaner-Reloaded.exe
+          name: ramsweep-${{ steps.version.outputs.new_tag }}
+          path: src\bin\Release\RamSweep.exe
           if-no-files-found: error
 
       - name: Submit to SignPath (release cert)
@@ -206,20 +206,20 @@ jobs:
         shell: pwsh
         run: |
           Write-Host "::warning::SignPath signing skipped for ${{ github.repository }}; releasing the unsigned build."
-          Copy-Item -Path "src\bin\Release\WinMemoryCleaner-Reloaded.exe" -Destination "WinMemoryCleaner-Reloaded.exe" -Force
+          Copy-Item -Path "src\bin\Release\RamSweep.exe" -Destination "RamSweep.exe" -Force
 
       - name: Create ZIP archive
         shell: pwsh
         run: |
-          Compress-Archive -Path "WinMemoryCleaner-Reloaded.exe", "README.md", "CHANGELOG.md" -DestinationPath WinMemoryCleaner-Reloaded.zip
+          Compress-Archive -Path "RamSweep.exe", "README.md", "CHANGELOG.md" -DestinationPath RamSweep.zip
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: winmemorycleaner-release-${{ steps.version.outputs.new_tag }}
+          name: ramsweep-release-${{ steps.version.outputs.new_tag }}
           path: |
-            WinMemoryCleaner-Reloaded.exe
-            WinMemoryCleaner-Reloaded.zip
+            RamSweep.exe
+            RamSweep.zip
           retention-days: 30
 
   release:
@@ -237,21 +237,24 @@ jobs:
       - name: Download release artifacts
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: winmemorycleaner-release-${{ needs.build.outputs.new_tag }}
+          name: ramsweep-release-${{ needs.build.outputs.new_tag }}
           path: release_artifacts
       - name: Create Checksums
         shell: pwsh
         working-directory: release_artifacts
         run: |
-          Get-FileHash -Algorithm SHA256 -Path "WinMemoryCleaner-Reloaded.exe", "WinMemoryCleaner-Reloaded.zip" | ForEach-Object {
+          Get-FileHash -Algorithm SHA256 -Path "RamSweep.exe", "RamSweep.zip" | ForEach-Object {
             $_.Hash.ToLower() + "  " + (Split-Path -Leaf $_.Path)
           } | Out-File -FilePath "checksums.txt" -Encoding utf8
           Write-Host "Generated checksums.txt:"; cat checksums.txt
           # Single-line lowercase hex SHA256 of the EXE, consumed by the in-app updater
-          # (releases/latest/download/WinMemoryCleaner-Reloaded.exe.sha256).
-          $exeHash = (Get-FileHash -Algorithm SHA256 -Path "WinMemoryCleaner-Reloaded.exe").Hash.ToLowerInvariant()
-          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "WinMemoryCleaner-Reloaded.exe.sha256"), $exeHash, (New-Object System.Text.UTF8Encoding($false)))
-          Write-Host "WinMemoryCleaner-Reloaded.exe.sha256: $exeHash"
+          # (releases/latest/download/RamSweep.exe.sha256).
+          $exeHash = (Get-FileHash -Algorithm SHA256 -Path "RamSweep.exe").Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "RamSweep.exe.sha256"), $exeHash, (New-Object System.Text.UTF8Encoding($false)))
+          Write-Host "RamSweep.exe.sha256: $exeHash"
+          # Copies under the old name: 3.0.27 and earlier update from releases/latest/download/WinMemoryCleaner-Reloaded.exe(.sha256)
+          Copy-Item -Path "RamSweep.exe" -Destination "WinMemoryCleaner-Reloaded.exe" -Force
+          Copy-Item -Path "RamSweep.exe.sha256" -Destination "WinMemoryCleaner-Reloaded.exe.sha256" -Force
       - name: Create or reuse version tag
         shell: pwsh
         run: |
@@ -313,8 +316,10 @@ jobs:
             **${{ steps.commit_date.outputs.date }}**
             ${{ steps.formatted_message.outputs.body }}
           files: |
+            release_artifacts/RamSweep.exe
+            release_artifacts/RamSweep.zip
+            release_artifacts/RamSweep.exe.sha256
             release_artifacts/WinMemoryCleaner-Reloaded.exe
-            release_artifacts/WinMemoryCleaner-Reloaded.zip
             release_artifacts/WinMemoryCleaner-Reloaded.exe.sha256
             release_artifacts/checksums.txt
           # Publish right away as the latest release (no draft)
@@ -323,15 +328,15 @@ jobs:
           generate_release_notes: false
       
       - name: Update Scoop manifest
-        if: steps.check_release.outputs.skip == 'false' && github.repository == 'AdolfotULS/WinMemoryCleaner-Reloaded'
+        if: steps.check_release.outputs.skip == 'false' && github.repository == 'AdolfotULS/ram-sweep'
         shell: pwsh
         run: |
           $tag = "${{ needs.build.outputs.new_tag }}"
-          $hash = (Get-Content "release_artifacts/WinMemoryCleaner-Reloaded.exe.sha256" -Raw).Trim()
-          $path = "bucket/winmemorycleaner-reloaded.json"
+          $hash = (Get-Content "release_artifacts/RamSweep.exe.sha256" -Raw).Trim()
+          $path = "bucket/ramsweep.json"
           $manifest = Get-Content $path -Raw | ConvertFrom-Json
           $manifest.version = $tag
-          $manifest.url = "https://github.com/${{ github.repository }}/releases/download/$tag/WinMemoryCleaner-Reloaded.exe"
+          $manifest.url = "https://github.com/${{ github.repository }}/releases/download/$tag/RamSweep.exe"
           $manifest.hash = $hash
           [System.IO.File]::WriteAllText((Join-Path (Get-Location) $path), ($manifest | ConvertTo-Json -Depth 10) + "`n", (New-Object System.Text.UTF8Encoding($false)))
           git config user.name "github-actions[bot]"

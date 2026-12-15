@@ -2,7 +2,7 @@
 using Microsoft.Win32;
 using System;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Storage for the app settings, so they can be read and written without touching the registry in tests.

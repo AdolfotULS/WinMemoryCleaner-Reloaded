@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Message View Model

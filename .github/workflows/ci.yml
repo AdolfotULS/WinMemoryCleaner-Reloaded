@@ -33,7 +33,7 @@ jobs:
       pull-requests: read
     outputs:
       app_version: ${{ steps.version.outputs.app_version }}
-      unsigned_artifact_name: winmemorycleaner-${{ steps.version.outputs.app_version }}
+      unsigned_artifact_name: ramsweep-${{ steps.version.outputs.app_version }}
       test_artifact_name: ${{ steps.determine_artifact.outputs.name }}
 
     steps:
@@ -53,16 +53,16 @@ jobs:
 
       - name: Restore NuGet packages
         shell: pwsh
-        run: msbuild src\WinMemoryCleaner.sln /t:Restore
+        run: msbuild src\RamSweep.sln /t:Restore
 
       - name: Build solution
         shell: pwsh
-        run: msbuild src\WinMemoryCleaner.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:CI=true
+        run: msbuild src\RamSweep.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:CI=true
 
       - name: Run Tests
         shell: pwsh
         run: |
-          $testAssembly = "src\Test\bin\Release\WinMemoryCleaner.Tests.dll"
+          $testAssembly = "src\Test\bin\Release\RamSweep.Tests.dll"
           $testRunner = Join-Path $env:USERPROFILE ".nuget\packages\nunit.consolerunner\3.22.0\tools\nunit3-console.exe"
           
           if (-Not (Test-Path $testRunner)) {
@@ -131,8 +131,8 @@ jobs:
         id: upload-unsigned
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: winmemorycleaner-${{ steps.version.outputs.app_version }}
-          path: src\bin\Release\WinMemoryCleaner-Reloaded.exe
+          name: ramsweep-${{ steps.version.outputs.app_version }}
+          path: src\bin\Release\RamSweep.exe
           if-no-files-found: error
 
       - name: Submit to SignPath (Develop CI Signing)
@@ -152,8 +152,8 @@ jobs:
         if: steps.signpath.conclusion == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: winmemorycleaner-${{ steps.version.outputs.app_version }}-signed
-          path: WinMemoryCleaner-Reloaded.exe
+          name: ramsweep-${{ steps.version.outputs.app_version }}-signed
+          path: RamSweep.exe
           retention-days: 30
 
       - name: Determine Test Artifact
@@ -161,9 +161,9 @@ jobs:
         shell: pwsh
         run: |
           if ('${{ steps.signpath.conclusion }}' -eq 'success') {
-            echo "name=winmemorycleaner-${{ steps.version.outputs.app_version }}-signed" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            echo "name=ramsweep-${{ steps.version.outputs.app_version }}-signed" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           } else {
-            echo "name=winmemorycleaner-${{ steps.version.outputs.app_version }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            echo "name=ramsweep-${{ steps.version.outputs.app_version }}" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           }
 
   test-ui:
@@ -184,8 +184,8 @@ jobs:
       - name: Run UI Test
         shell: pwsh
         run: |
-          $appPath = ".\WinMemoryCleaner-Reloaded.exe"
-          $appName = "WinMemoryCleaner-Reloaded"
+          $appPath = ".\RamSweep.exe"
+          $appName = "RamSweep"
           $screenshotPath = ".\screenshot-${{ matrix.os }}.png"
           
           $process = Start-Process -FilePath $appPath -PassThru

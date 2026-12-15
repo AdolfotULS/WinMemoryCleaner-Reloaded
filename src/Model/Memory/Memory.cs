@@ -1,6 +1,6 @@
 ﻿using System;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Memory (RAM)

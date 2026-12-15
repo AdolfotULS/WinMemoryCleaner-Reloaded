@@ -1,7 +1,7 @@
 ﻿using System.Drawing;
 using System.Windows.Forms;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Tray Icon Context Menu Control

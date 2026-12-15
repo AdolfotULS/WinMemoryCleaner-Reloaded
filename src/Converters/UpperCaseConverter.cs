@@ -3,7 +3,7 @@ using System;
 using System.Globalization;
 using System.Windows.Data;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Converts a text to upper case with the app language rules (for example the Turkish dotted I), for the card titles.

@@ -1,7 +1,7 @@
 {
-  "name": "winmemorycleaner-website",
+  "name": "ramsweep-website",
   "version": "1.0.0",
-  "description": "Website for WinMemoryCleaner",
+  "description": "Website for RamSweep",
   "main": "index.js",
   "scripts": {
     "build:css": "npx tailwindcss -i ./assets/css/input.css -o ./assets/css/style.css --minify"

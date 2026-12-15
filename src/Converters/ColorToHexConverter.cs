@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Windows.Data;
 using System.Windows.Media;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Shows a <see cref="Color" /> as its #RRGGBB code, such as the name and tooltip of a color swatch.

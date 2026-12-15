@@ -5,12 +5,12 @@
     <TargetFramework>net48</TargetFramework>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
-    <RootNamespace>WinMemoryCleaner.Test</RootNamespace>
-    <AssemblyName>WinMemoryCleaner.Tests</AssemblyName>
+    <RootNamespace>RamSweep.Test</RootNamespace>
+    <AssemblyName>RamSweep.Tests</AssemblyName>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
     <SignAssembly>true</SignAssembly>
-    <AssemblyOriginatorKeyFile>..\WinMemoryCleaner.snk</AssemblyOriginatorKeyFile>
+    <AssemblyOriginatorKeyFile>..\RamSweep.snk</AssemblyOriginatorKeyFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <GenerateTargetFrameworkAttribute>true</GenerateTargetFrameworkAttribute>
@@ -41,7 +41,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\WinMemoryCleaner.csproj" />
+    <ProjectReference Include="..\RamSweep.csproj" />
   </ItemGroup>
 
 </Project>

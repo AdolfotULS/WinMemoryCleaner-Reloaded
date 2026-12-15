@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Pure HSV, RGB and hex color math. It has no WPF or System.Drawing dependency.

@@ -4,7 +4,7 @@ using System;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Lays out the segments of the tab strip in one row that fills the width, so that long translations still fit:

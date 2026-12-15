@@ -1,6 +1,6 @@
 <Project>
 
-  <!-- Shared by WinMemoryCleaner.csproj and Test\WinMemoryCleaner.Tests.csproj -->
+  <!-- Shared by RamSweep.csproj and Test\RamSweep.Tests.csproj -->
   <PropertyGroup>
     <!-- C# 14 on .NET Framework 4.8: language features that need no runtime support.
          Attribute/type polyfills (init, required, records, Index/Range...) come from PolySharp. -->

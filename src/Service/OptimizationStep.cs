@@ -1,7 +1,7 @@
 ﻿#nullable enable
 using System;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// A memory area optimization: its memory area, display name and the action that optimizes it.

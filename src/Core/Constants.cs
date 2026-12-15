@@ -3,7 +3,7 @@ using System;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Constants
@@ -14,16 +14,27 @@ namespace WinMemoryCleaner
         {
             public const int AutoOptimizationMemoryUsageInterval = 5; // Minute
             public const int AutoUpdateInterval = 24; // Hour
-            public const string EmbeddedResourcePath = "WinMemoryCleaner.Resources.";
+            public const string EmbeddedResourcePath = "RamSweep.Resources.";
             public const string EmbeddedResourcePathExtension = ".json";
             public const string Id = "C7F29A45-8B3E-4D2F-9A1C-5E7B2D4F8C6A";
-            public const string KeyFile = "WinMemoryCleaner.snk";
+            public const string KeyFile = "RamSweep.snk";
             public const string License = "GPL-3.0";
             public const string LocalizationResourcePath = EmbeddedResourcePath + "Localization.";
-            public const string Name = "WinMemoryCleaner-Reloaded";
-            public const string Shortcut = "Windows Memory Cleaner.lnk";
-            public const string Title = "Windows Memory Cleaner";
+            public const string Name = "RamSweep";
+            public const string Shortcut = "RamSweep.lnk";
+            public const string Title = "RamSweep";
             public const string VersionFormat = "{0}.{1}.{2}";
+
+            /// <summary>
+            /// Names used up to 3.0.28, when the app was called Windows Memory Cleaner (WinMemoryCleaner-Reloaded). The migrator moves them to the current names.
+            /// </summary>
+            public static class Legacy
+            {
+                public const string Name = "WinMemoryCleaner-Reloaded";
+                public const string RegistryKey = @"SOFTWARE\WinMemoryCleaner";
+                public const string Shortcut = "Windows Memory Cleaner.lnk";
+                public const string Title = "Windows Memory Cleaner";
+            }
 
             public static class Author
             {
@@ -141,23 +152,23 @@ namespace WinMemoryCleaner
             {
                 public static class Key
                 {
-                    public const string Presets = @"SOFTWARE\WinMemoryCleaner\Presets";
-                    public const string ProcessExclusionList = @"SOFTWARE\WinMemoryCleaner\ProcessExclusionList";
-                    public const string ProcessStartList = @"SOFTWARE\WinMemoryCleaner\ProcessStartList";
-                    public const string Settings = @"SOFTWARE\WinMemoryCleaner";
+                    public const string Presets = @"SOFTWARE\RamSweep\Presets";
+                    public const string ProcessExclusionList = @"SOFTWARE\RamSweep\ProcessExclusionList";
+                    public const string ProcessStartList = @"SOFTWARE\RamSweep\ProcessStartList";
+                    public const string Settings = @"SOFTWARE\RamSweep";
                 }
             }
 
             public static class Repository
             {
-                private const string GitHub = "https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded";
-                private const string GitHubRaw = "https://raw.githubusercontent.com/AdolfotULS/WinMemoryCleaner-Reloaded/main";
+                private const string GitHub = "https://github.com/AdolfotULS/ram-sweep";
+                private const string GitHubRaw = "https://raw.githubusercontent.com/AdolfotULS/ram-sweep/main";
 
-                public static readonly Uri AboutUri = new Uri(GitHub + "?tab=readme-ov-file#windows-memory-cleaner-fork");
+                public static readonly Uri AboutUri = new Uri(GitHub + "?tab=readme-ov-file#ramsweep");
                 public static readonly Uri AssemblyInfoUri = new Uri(GitHubRaw + "/src/Properties/AssemblyInfo.cs");
                 public static readonly Uri DownloadUri = new Uri(GitHub + "?tab=readme-ov-file#get-the-app");
-                public static readonly Uri LatestExeUri = new Uri(GitHub + "/releases/latest/download/WinMemoryCleaner-Reloaded.exe");
-                public static readonly Uri LatestSha256Uri = new Uri(GitHub + "/releases/latest/download/WinMemoryCleaner-Reloaded.exe.sha256");
+                public static readonly Uri LatestExeUri = new Uri(GitHub + "/releases/latest/download/RamSweep.exe");
+                public static readonly Uri LatestSha256Uri = new Uri(GitHub + "/releases/latest/download/RamSweep.exe.sha256");
                 public static readonly Uri Uri = new Uri(GitHub);
             }
         }

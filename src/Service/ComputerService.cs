@@ -11,7 +11,7 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Computer Service

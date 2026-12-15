@@ -9,7 +9,7 @@ using System.Security.Principal;
 
 #pragma warning disable CS1591 // Missing XML comment for publicly visible type or member
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     
     public static class CoreTests
@@ -83,7 +83,7 @@ namespace WinMemoryCleaner.Test
             {
                 Assert.IsNotNull(Constants.App.Name);
                 Assert.IsFalse(string.IsNullOrEmpty(Constants.App.Name));
-                Assert.AreEqual("WinMemoryCleaner-Reloaded", Constants.App.Name);
+                Assert.AreEqual("RamSweep", Constants.App.Name);
             }
 
             [Test]
@@ -121,7 +121,7 @@ namespace WinMemoryCleaner.Test
             {
                 Assert.IsNotNull(Constants.App.Title);
                 Assert.IsFalse(string.IsNullOrEmpty(Constants.App.Title));
-                Assert.AreEqual("Windows Memory Cleaner", Constants.App.Title);
+                Assert.AreEqual("RamSweep", Constants.App.Title);
             }
 
             [Test]
@@ -1214,11 +1214,11 @@ namespace WinMemoryCleaner.Test
         [TestFixture]
         public class StartupTaskTests
         {
-            [TestCase(@"C:\Program Files\WinMemoryCleaner-Reloaded\WinMemoryCleaner-Reloaded.exe", true)]
+            [TestCase(@"C:\Program Files\RamSweep\RamSweep.exe", true)]
             [TestCase(@"D:\Tools\app.EXE", true)]
-            [TestCase(@"C:\Users\me\AppData\Local\Temp\WinMemoryCleaner.exe.3.0.8.0.new", false)]
-            [TestCase(@"C:\Users\me\AppData\Local\Temp\sub\WinMemoryCleaner-Reloaded.exe", false)]
-            [TestCase(@"C:\Users\me\AppData\Local\TempTools\WinMemoryCleaner-Reloaded.exe", true)]
+            [TestCase(@"C:\Users\me\AppData\Local\Temp\RamSweep.exe.3.0.8.0.new", false)]
+            [TestCase(@"C:\Users\me\AppData\Local\Temp\sub\RamSweep.exe", false)]
+            [TestCase(@"C:\Users\me\AppData\Local\TempTools\RamSweep.exe", true)]
             [TestCase(@"C:\Tools\app.exe.download", false)]
             [TestCase("", false)]
             [TestCase(null, false)]
@@ -1292,11 +1292,11 @@ namespace WinMemoryCleaner.Test
             {
                 var userStore = new MemorySettingsStore();
                 var machineStore = new MemorySettingsStore();
-                userStore.SetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop", 1);
-                userStore.SetValue(Constants.App.Registry.Key.Settings, "MemoryAreas", 8);
-                userStore.SetValue(Constants.App.Registry.Key.Settings, "TrayIcon", 1);
-                userStore.SetValue(Constants.App.Registry.Key.Settings, "Debugger", "C:\\evil.exe");
-                userStore.SetValue(Constants.App.Registry.Key.ProcessExclusionList, "chrome", string.Empty);
+                userStore.SetValue(Migrator.V3028.Settings, "AlwaysOnTop", 1);
+                userStore.SetValue(Migrator.V3028.Settings, "MemoryAreas", 8);
+                userStore.SetValue(Migrator.V3028.Settings, "TrayIcon", 1);
+                userStore.SetValue(Migrator.V3028.Settings, "Debugger", "C:\\evil.exe");
+                userStore.SetValue(Migrator.V3028.ProcessExclusionList, "chrome", string.Empty);
                 machineStore.SetValue(Constants.App.Registry.Key.ProcessExclusionList, "stale", string.Empty);
 
                 Assert.IsTrue(Migrator.MigrateSettings(userStore, machineStore));
@@ -1306,8 +1306,8 @@ namespace WinMemoryCleaner.Test
                 Assert.AreEqual(1, machineStore.GetValue(Constants.App.Registry.Key.Settings, "TrayIconShowMemoryUsage"));
                 Assert.IsNull(machineStore.GetValue(Constants.App.Registry.Key.Settings, "Debugger"));
                 CollectionAssert.AreEquivalent(new[] { "chrome" }, machineStore.GetValueNames(Constants.App.Registry.Key.ProcessExclusionList));
-                Assert.IsNull(userStore.OpenKey(Constants.App.Registry.Key.Settings));
-                Assert.IsNull(userStore.OpenKey(Constants.App.Registry.Key.ProcessExclusionList));
+                Assert.IsNull(userStore.OpenKey(Migrator.V3028.Settings));
+                Assert.IsNull(userStore.OpenKey(Migrator.V3028.ProcessExclusionList));
             }
 
             [Test]
@@ -1316,16 +1316,16 @@ namespace WinMemoryCleaner.Test
                 var userStore = new MemorySettingsStore();
                 var machineStore = new MemorySettingsStore();
                 // Listed by GetValueNames but already gone when read (null), as when another process deletes it in between
-                userStore.SetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop", null);
-                userStore.SetValue(Constants.App.Registry.Key.Settings, "MemoryAreas", null);
-                userStore.SetValue(Constants.App.Registry.Key.Settings, "TrayIcon", null);
-                userStore.SetValue(Constants.App.Registry.Key.Settings, "CompactMode", 1);
+                userStore.SetValue(Migrator.V3028.Settings, "AlwaysOnTop", null);
+                userStore.SetValue(Migrator.V3028.Settings, "MemoryAreas", null);
+                userStore.SetValue(Migrator.V3028.Settings, "TrayIcon", null);
+                userStore.SetValue(Migrator.V3028.Settings, "CompactMode", 1);
 
                 Assert.IsTrue(Migrator.MigrateSettings(userStore, machineStore));
 
                 CollectionAssert.AreEquivalent(new[] { "CompactMode" }, machineStore.GetValueNames(Constants.App.Registry.Key.Settings));
                 Assert.AreEqual(1, machineStore.GetValue(Constants.App.Registry.Key.Settings, "CompactMode"));
-                Assert.IsNull(userStore.OpenKey(Constants.App.Registry.Key.Settings));
+                Assert.IsNull(userStore.OpenKey(Migrator.V3028.Settings));
             }
 
             [Test]
@@ -1333,13 +1333,55 @@ namespace WinMemoryCleaner.Test
             {
                 var userStore = new MemorySettingsStore();
                 var machineStore = new MemorySettingsStore { FailCreateKey = true };
-                userStore.SetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop", 1);
+                userStore.SetValue(Migrator.V3028.Settings, "AlwaysOnTop", 1);
 
                 var exception = Assert.Throws<InvalidOperationException>(() => Migrator.MigrateSettings(userStore, machineStore));
 
                 StringAssert.Contains(Constants.App.Registry.Key.Settings, exception.Message);
-                Assert.AreEqual(1, userStore.GetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop"));
+                Assert.AreEqual(1, userStore.GetValue(Migrator.V3028.Settings, "AlwaysOnTop"));
                 Assert.AreEqual(0, userStore.DeletedKeys);
+            }
+
+            [Test]
+            public void MigrateRegistryKey_NoLegacyKey_DoesNothing()
+            {
+                var store = new MemorySettingsStore();
+
+                Assert.IsFalse(Migrator.MigrateRegistryKey(store));
+                Assert.IsNull(store.OpenKey(Constants.App.Registry.Key.Settings));
+            }
+
+            [Test]
+            public void MigrateRegistryKey_MovesValuesAndNestedSubkeys()
+            {
+                var store = new MemorySettingsStore();
+                var legacy = Constants.App.Legacy.RegistryKey;
+                store.SetValue(legacy, "AlwaysOnTop", 1);
+                store.SetValue(legacy + @"\ProcessExclusionList", "chrome", string.Empty);
+                store.CreateKey(legacy + @"\Presets").Dispose(); // The registry always has the parent key; the memory store needs it created
+                store.SetValue(legacy + @"\Presets\Gaming", "MemoryAreas", 8);
+
+                Assert.IsTrue(Migrator.MigrateRegistryKey(store));
+
+                Assert.AreEqual(1, store.GetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop"));
+                CollectionAssert.AreEquivalent(new[] { "chrome" }, store.GetValueNames(Constants.App.Registry.Key.ProcessExclusionList));
+                Assert.AreEqual(8, store.GetValue(Constants.App.Registry.Key.Presets + @"\Gaming", "MemoryAreas"));
+                Assert.IsNull(store.OpenKey(legacy));
+                Assert.IsNull(store.OpenKey(legacy + @"\ProcessExclusionList"));
+                Assert.IsNull(store.OpenKey(legacy + @"\Presets\Gaming"));
+            }
+
+            [Test]
+            public void MigrateRegistryKey_NewKeyExists_KeepsItAndDeletesLegacy()
+            {
+                var store = new MemorySettingsStore();
+                store.SetValue(Constants.App.Legacy.RegistryKey, "AlwaysOnTop", 1);
+                store.SetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop", 0);
+
+                Assert.IsTrue(Migrator.MigrateRegistryKey(store));
+
+                Assert.AreEqual(0, store.GetValue(Constants.App.Registry.Key.Settings, "AlwaysOnTop"));
+                Assert.IsNull(store.OpenKey(Constants.App.Legacy.RegistryKey));
             }
         }
 
@@ -1353,8 +1395,8 @@ namespace WinMemoryCleaner.Test
             private const string Hash = "0123456789abcdef0123456789ABCDEF0123456789abcdef0123456789ABCDEF";
 
             [TestCase(Hash)]
-            [TestCase(Hash + "  WinMemoryCleaner-Reloaded.exe")]
-            [TestCase(Hash + " *WinMemoryCleaner-Reloaded.exe\r\n")]
+            [TestCase(Hash + "  RamSweep.exe")]
+            [TestCase(Hash + " *RamSweep.exe\r\n")]
             [TestCase("\n" + Hash + "\t")]
             public void ParseSha256_ValidFormats_ReturnsHash(string content)
             {

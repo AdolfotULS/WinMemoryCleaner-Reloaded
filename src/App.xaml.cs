@@ -16,10 +16,10 @@ using System.Windows.Forms;
 using System.Windows.Input;
 using System.Windows.Threading;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
-    /// Windows Memory Cleaner
+    /// RamSweep
     /// </summary>
     public partial class App : IDisposable
     {
@@ -41,7 +41,7 @@ namespace WinMemoryCleaner
         private static int _processExitHandled;
         private static EventWaitHandle _showEvent;
         private static RegisteredWaitHandle _showEventRegistration;
-        private const string ShowEventName = @"Local\WinMemoryCleaner.Show"; // Signaled by a second instance to show the main window
+        private const string ShowEventName = @"Local\RamSweep.Show"; // Signaled by a second instance to show the main window
 
         #endregion
 

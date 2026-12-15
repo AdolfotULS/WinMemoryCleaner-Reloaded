@@ -1,4 +1,4 @@
-﻿namespace WinMemoryCleaner
+﻿namespace RamSweep
 {
     /// <summary>
     /// Operating System

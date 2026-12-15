@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Windows.Input;
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     /// <summary>
     /// Mocker - Helper class for creating test data and mock objects

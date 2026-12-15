@@ -6,7 +6,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Motion tokens of the Carbon &amp; Sky design system. When Windows turns off client area animations

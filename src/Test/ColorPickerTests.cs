@@ -12,7 +12,7 @@ using System.Windows.Media;
 
 #pragma warning disable CS1591
 
-namespace WinMemoryCleaner.Test
+namespace RamSweep.Test
 {
     /// <summary>
     /// Tests for the color picker control: pending edits, keyboard, hex validation and reset.

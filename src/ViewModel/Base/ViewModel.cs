@@ -2,7 +2,7 @@
 using System.Threading;
 using System.Windows.Input;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// View Model

@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please report security problems privately through [GitHub security advisories](https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/security/advisories/new) for this fork.
+Please report security problems privately through [GitHub security advisories](https://github.com/AdolfotULS/ram-sweep/security/advisories/new) for this project.
 
 Do **not** post sensitive details in public issues.
 
@@ -10,7 +10,7 @@ If the problem also affects the original project, report it to [IgorMundstein/Wi
 
 ## Supported versions
 
-Only the latest code on the `main` branch of this fork gets fixes.
+Only the latest code on the `main` branch of this repository gets fixes.
 
 ## Safe downloads
 

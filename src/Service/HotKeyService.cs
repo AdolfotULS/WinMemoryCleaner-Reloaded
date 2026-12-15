@@ -7,7 +7,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 
-namespace WinMemoryCleaner
+namespace RamSweep
 {
     /// <summary>
     /// Hotkey Service
