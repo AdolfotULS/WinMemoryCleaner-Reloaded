@@ -109,6 +109,7 @@
   "ThemeSystem": "النظام",
   "TrayBehavior": "سلوك منطقة الإشعارات",
   "TrayIcon": "أيقونة منطقة الإشعارات",
+  "UpdateFailed": "الإصدار {0} متاح لكن تعذر تثبيته تلقائيًا. انقر هنا لتنزيله",
   "UpdatedToVersion": "تم التحديث إلى الإصدار {0}",
   "Used": "مستخدمة",
   "UseTransparentBackground": "استخدم خلفية شفافة",

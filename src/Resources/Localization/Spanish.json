@@ -109,6 +109,7 @@
   "ThemeSystem": "sistema",
   "TrayBehavior": "comportamiento del icono",
   "TrayIcon": "icono de la bandeja",
+  "UpdateFailed": "la versión {0} está disponible pero no se pudo instalar automáticamente. haz clic aquí para descargarla",
   "UpdatedToVersion": "actualizado a la versión {0}",
   "Used": "en uso",
   "UseTransparentBackground": "usar fondo transparente",

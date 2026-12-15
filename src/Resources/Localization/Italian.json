@@ -109,6 +109,7 @@
   "ThemeSystem": "sistema",
   "TrayBehavior": "comportamento dell'area di notifica",
   "TrayIcon": "icona del vassoio",
+  "UpdateFailed": "la versione {0} è disponibile ma non è stato possibile installarla automaticamente. fai clic qui per scaricarla",
   "UpdatedToVersion": "aggiornato alla versione {0}",
   "Used": "utilizzata",
   "UseTransparentBackground": "usa sfondo trasparente",

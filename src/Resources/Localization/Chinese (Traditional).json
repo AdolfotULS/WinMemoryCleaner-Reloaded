@@ -109,6 +109,7 @@
   "ThemeSystem": "跟隨系統",
   "TrayBehavior": "系統匣行為",
   "TrayIcon": "工作列圖示",
+  "UpdateFailed": "版本{0}已發布，但無法自動安裝。按一下此處下載",
   "UpdatedToVersion": "已更新至版本{0}",
   "Used": "使用中",
   "UseTransparentBackground": "使用透明背景",

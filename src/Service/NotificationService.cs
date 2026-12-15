@@ -32,6 +32,7 @@ namespace RamSweep
         private bool _disposed;
         private readonly Icon _imageIcon;
         private readonly NotifyIcon _notifyIcon;
+        private Uri? _notificationLink;
         // Guards the tray icon state. It is only taken for short, non-blocking work and is never
         // held while waiting on the UI dispatcher, so it cannot take part in a lock-ordering deadlock.
         private readonly object _disposeLock = new object();
@@ -81,6 +82,9 @@ namespace RamSweep
             _currentRotationAngle = 0;
             _imageIcon = Icon.ExtractAssociatedIcon(Helper.GetExecutablePath());
             _notifyIcon = notifyIcon;
+
+            _notifyIcon.BalloonTipClicked += OnBalloonTipClicked;
+            _notifyIcon.BalloonTipClosed += OnBalloonTipClosed;
 
             Initialize();
         }
@@ -675,7 +679,8 @@ namespace RamSweep
         /// <param name="title">The notification title</param>
         /// <param name="timeout">The time period in seconds to display the notification</param>
         /// <param name="icon">The notification icon type</param>
-        public void Notify(string message, string? title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None)
+        /// <param name="link">The page opened when the notification is clicked</param>
+        public void Notify(string message, string? title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None, Uri? link = null)
         {
             if (_notifyIcon == null)
                 return;
@@ -696,9 +701,38 @@ namespace RamSweep
                     if (!_notifyIcon.Visible)
                         _notifyIcon.Visible = true;
 
+                    _notificationLink = link;
                     _notifyIcon.ShowBalloonTip(timeout * 1000, title, message, (ToolTipIcon)icon);
                 }
             });
+        }
+
+        /// <summary>
+        /// Opens the link of the clicked notification, if it has one
+        /// </summary>
+        private void OnBalloonTipClicked(object sender, EventArgs e)
+        {
+            var link = _notificationLink;
+
+            _notificationLink = null;
+
+            try
+            {
+                if (link != null)
+                    App.Navigate(link);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex);
+            }
+        }
+
+        /// <summary>
+        /// A closed notification no longer has a link to open
+        /// </summary>
+        private void OnBalloonTipClosed(object sender, EventArgs e)
+        {
+            _notificationLink = null;
         }
 
         /// <summary>

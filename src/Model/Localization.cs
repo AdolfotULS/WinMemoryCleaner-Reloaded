@@ -29,7 +29,7 @@ namespace RamSweep
         private string _reason, _registryCache, _remove, _reset, _resetCommand, _resetConfirmation, _runOnLowPriority, _runOnStartup;
         private string _schedule, _seconds, _settings, _showMemoryUsage, _showOptimizationNotifications, _showVirtualMemory, _skipAutoOptimizationOnFullScreen, _standbyList, _standbyListLowPriority, _standbyListThreshold, _startMinimized, _systemFileCache;
         private string _text, _theme, _themeDark, _themeLight, _themeSystem, _trayIcon;
-        private string _updatedToVersion, _used, _useTransparentBackground;
+        private string _updateFailed, _updatedToVersion, _used, _useTransparentBackground;
         private string _virtualMemory;
         private string _warningLevel, _whenFreePhysicalMemoryIsBelow, _workingSet;
         private string _yes;
@@ -663,6 +663,13 @@ namespace RamSweep
         {
             get { return _trayIcon; }
             private set { _trayIcon = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string UpdateFailed
+        {
+            get { return _updateFailed; }
+            private set { _updateFailed = value.Capitalize(); }
         }
 
         [DataMember]

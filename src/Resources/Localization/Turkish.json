@@ -109,6 +109,7 @@
   "ThemeSystem": "sistem",
   "TrayBehavior": "tepsi davranışı",
   "TrayIcon": "tepsi simgesi",
+  "UpdateFailed": "{0} sürümü mevcut ancak otomatik olarak yüklenemedi. indirmek için buraya tıklayın",
   "UpdatedToVersion": "{0} sürümüne güncellendi",
   "Used": "kullanıldı",
   "UseTransparentBackground": "şeffaf arka plan kullan",

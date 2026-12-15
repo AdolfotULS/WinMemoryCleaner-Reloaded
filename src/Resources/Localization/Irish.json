@@ -109,6 +109,7 @@
   "ThemeSystem": "córas",
   "TrayBehavior": "iompar an tráidire córais",
   "TrayIcon": "deilbhín tráidire",
+  "UpdateFailed": "tá leagan {0} ar fáil ach níorbh fhéidir é a shuiteáil go huathoibríoch. cliceáil anseo chun é a íoslódáil",
   "UpdatedToVersion": "nuashonraithe go leagan {0}",
   "Used": "úsáidte",
   "UseTransparentBackground": "úsáid cúlra trédhearcach",

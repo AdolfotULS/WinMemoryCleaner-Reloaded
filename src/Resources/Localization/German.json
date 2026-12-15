@@ -109,6 +109,7 @@
   "ThemeSystem": "system",
   "TrayBehavior": "tray-Verhalten",
   "TrayIcon": "tray-Symbol",
+  "UpdateFailed": "Version {0} ist verfügbar, konnte aber nicht automatisch installiert werden. Hier klicken, um sie herunterzuladen",
   "UpdatedToVersion": "aktualisiert auf Version {0}",
   "Used": "verwendet",
   "UseTransparentBackground": "transparenten Hintergrund verwenden",

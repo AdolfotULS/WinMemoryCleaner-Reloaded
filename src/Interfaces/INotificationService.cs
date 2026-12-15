@@ -30,7 +30,8 @@ namespace RamSweep
         /// <param name="title">The title</param>
         /// <param name="timeout">The time period, in seconds</param>
         /// <param name="icon">The icon</param>
-        void Notify(string message, string title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None);
+        /// <param name="link">The page opened when the notification is clicked</param>
+        void Notify(string message, string title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None, Uri link = null);
 
         /// <summary>
         /// Re-applies the current theme colors to the tray icon menu (call after the theme changes)

@@ -109,6 +109,7 @@
   "ThemeSystem": "sistemska",
   "TrayBehavior": "ponašanje ikone u traci",
   "TrayIcon": "ikonica trake",
+  "UpdateFailed": "verzija {0} je dostupna, ali nije mogla da se instalira automatski. kliknite ovde da biste je preuzeli",
   "UpdatedToVersion": "ažurirano na verziju {0}",
   "Used": "korišćeno",
   "UseTransparentBackground": "koristi transparentnu pozadinu",

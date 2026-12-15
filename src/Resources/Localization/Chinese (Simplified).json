@@ -109,6 +109,7 @@
   "ThemeSystem": "跟随系统",
   "TrayBehavior": "托盘行为",
   "TrayIcon": "任务栏图标",
+  "UpdateFailed": "版本{0}已发布，但无法自动安装。点击此处下载",
   "UpdatedToVersion": "已更新到版本{0}",
   "Used": "使用中",
   "UseTransparentBackground": "使用透明背景",
