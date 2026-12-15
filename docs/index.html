@@ -68,6 +68,10 @@
             --color-text-secondary: #A8B2BF;
         }
 
+        html {
+            scroll-padding-top: 5rem;
+        }
+
         a {
             color: var(--color-text-primary);
             text-decoration: none;
@@ -85,10 +89,6 @@
             color: var(--color-accent);
         }
 
-        .badge-img {
-            color: transparent;
-            min-height: 20px;
-        }
 
         body {
             background-color: var(--color-bg);
@@ -126,7 +126,8 @@
         }
 
         .btn-hero {
-            width: 200px;
+            min-height: 3.25rem;
+            min-width: 220px;
         }
 
         @media (max-width: 639px) {
@@ -140,7 +141,6 @@
             background: var(--color-bg-raised);
             border: 1px solid var(--color-border);
             border-radius: 0.375rem;
-            cursor: pointer;
             display: flex;
             font-family: "Cascadia Mono", Consolas, monospace;
             font-size: 0.875rem;
@@ -149,13 +149,11 @@
             padding: 0.5rem 1rem;
             position: relative;
             transition: border-color 0.2s ease;
-            user-select: none;
         }
 
         .code-block code {
             overflow-wrap: anywhere;
             padding-bottom: 2px;
-            pointer-events: none;
             white-space: pre-wrap;
             word-break: normal;
         }
@@ -176,8 +174,13 @@
             border-radius: 0.375rem;
             color: var(--color-text-primary);
             cursor: pointer;
+            align-items: center;
+            display: inline-flex;
+            flex-shrink: 0;
+            justify-content: center;
             margin-left: 0.5rem;
-            padding: 0.375rem;
+            min-height: 2.75rem;
+            min-width: 2.75rem;
             position: relative;
             transition: background-color .2s, color .2s;
             z-index: 20;
@@ -223,6 +226,131 @@
             background-size: 40px 40px;
         }
 
+        .btn-sm {
+            font-size: 0.875rem;
+            min-height: 2.75rem;
+            padding: 0.5rem 0.875rem;
+        }
+
+        .eyebrow {
+            color: var(--color-accent);
+            font-size: 0.875rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+        }
+
+        .feature-card {
+            background: var(--color-bg-raised);
+            border: 1px solid var(--color-border);
+            border-radius: 0.75rem;
+            display: flex;
+            gap: 1rem;
+            padding: 1.25rem;
+        }
+
+        .feature-card .feature-desc {
+            margin-top: 0.25rem;
+        }
+
+        .hero-shot {
+            justify-self: center;
+            max-width: 560px;
+            width: 100%;
+        }
+
+        .inline-code {
+            background: var(--color-bg-secondary);
+            border-radius: 0.25rem;
+            padding: 0 0.3rem;
+        }
+
+        .lead {
+            color: var(--color-text-secondary);
+            font-size: 1.125rem;
+            line-height: 1.6;
+            margin: 0 auto 2rem;
+            max-width: 38rem;
+        }
+
+        @media (min-width: 1024px) {
+            .lead { margin-left: 0; }
+        }
+
+        .link {
+            color: var(--color-accent);
+            font-weight: 500;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .nav-link {
+            align-items: center;
+            border-radius: 0.5rem;
+            color: var(--color-text-secondary);
+            min-height: 2.75rem;
+            min-width: 2.75rem;
+            justify-content: center;
+            padding: 0.5rem 0.75rem;
+        }
+
+        .section {
+            padding: 3rem 0;
+        }
+
+        .section-title {
+            font-size: 1.875rem;
+            font-weight: 700;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        @media (min-width: 768px) {
+            .section-title { font-size: 2.25rem; }
+        }
+
+        .shot {
+            aspect-ratio: 640 / 689;
+            border: 1px solid var(--color-border);
+            border-radius: 0.75rem;
+            box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.7);
+            display: block;
+            height: auto;
+            width: 100%;
+        }
+
+        .shot-card figcaption {
+            margin-top: 0.75rem;
+        }
+
+        .skip-link {
+            background: var(--color-accent);
+            border-radius: 0.5rem;
+            color: var(--color-on-accent);
+            font-weight: 700;
+            left: 1rem;
+            padding: 0.5rem 1rem;
+            position: absolute;
+            top: -4rem;
+            z-index: 100;
+        }
+
+        .skip-link:focus {
+            top: 1rem;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                scroll-behavior: auto !important;
+                transition: none !important;
+            }
+
+            .btn:hover {
+                transform: none;
+            }
+        }
+
         /* Colors of the page, in place of the Tailwind grays and blues */
         .bg-ink { background-color: var(--color-bg); }
         .bg-ink-raised { background-color: var(--color-bg-raised); }
@@ -264,233 +392,203 @@
 
 <body class="bg-ink text-body" id="top">
 
-    <header class="bg-ink border-b border-ink sticky top-0 z-50">
-        <div class="flex items-center justify-between max-w-screen-xl mx-auto px-4 py-4">
-            <a class="flex items-center space-x-3" href="#top">
-                <img alt="RamSweep logo" class="h-8 w-8" height="32" src="./assets/images/ramsweep.png" width="32">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="bg-ink/90 backdrop-blur border-b border-ink sticky top-0 z-50">
+        <div class="flex gap-4 items-center justify-between max-w-screen-xl mx-auto px-4 py-3">
+            <a class="flex gap-3 items-center" href="#top">
+                <img alt="" class="size-8" height="32" src="./assets/images/ramsweep.png" width="32">
                 <span class="font-bold text-body text-xl">RamSweep</span>
             </a>
+            <nav aria-label="Main" class="flex gap-1 items-center sm:gap-2">
+                <a class="hidden nav-link sm:inline-flex" href="#screenshots">Screenshots</a>
+                <a class="hidden nav-link sm:inline-flex" href="#features">Features</a>
+                <a aria-label="RamSweep on GitHub" class="nav-link" href="https://github.com/AdolfotULS/ram-sweep" rel="noopener" target="_blank">
+                    <svg aria-hidden="true" class="size-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 00-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 015.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0012 .5z"></path></svg>
+                </a>
+                <a class="btn btn-accent btn-sm" href="#download">Download</a>
+            </nav>
         </div>
     </header>
 
-    <section class="hero-bg md:py-8 py-8 relative text-body">
-        <div class="max-w-screen-xl mx-auto px-4 relative text-center z-10">
-            <h1 class="font-black leading-tight md:text-6xl text-4xl text-accent">
-                Optimize your computer's memory
-            </h1>
-            <p class="mb-8 md:text-xl text-body text-lg">
-                This free RAM cleaner uses native Windows features to efficiently clear memory areas, helping to resolve slow performance caused by programs that fail to release allocated memory.
-            </p>
-            <div class="flex flex-col gap-4 items-center justify-center">
-                <div class="flex flex-col gap-4 justify-center sm:flex-row sm:gap-6 w-full">
-                    <a class="btn btn-accent btn-hero text-lg" href="#download">
-                        Download
+    <section class="hero-bg relative text-body">
+        <div class="gap-10 grid items-center lg:grid-cols-2 lg:gap-12 lg:py-16 max-w-screen-xl mx-auto px-4 py-10">
+            <div class="lg:text-left text-center">
+                <p class="eyebrow">Free · Open source · Portable</p>
+                <h1 class="font-black leading-tight md:text-5xl text-4xl text-body">
+                    Free <span class="text-accent">RAM cleaner</span> for Windows
+                </h1>
+                <p class="lead">
+                    RamSweep frees memory held by the standby list, working sets and file caches with documented Windows API calls. One small <code class="inline-code">.exe</code>, no installer, no ads.
+                </p>
+                <div class="flex flex-col gap-3 justify-center lg:justify-start sm:flex-row">
+                    <a class="btn btn-accent btn-hero flex-col" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe">
+                        <span>Download for Windows</span>
+                        <span class="font-medium hidden text-sm" data-latest-version></span>
                     </a>
-                    <a class="btn btn-gray btn-hero text-lg" href="https://github.com/AdolfotULS/ram-sweep?tab=readme-ov-file" rel="noopener" target="_blank">
-                        Documentation
+                    <a class="btn btn-gray btn-hero" href="https://github.com/AdolfotULS/ram-sweep" rel="noopener" target="_blank">
+                        View on GitHub
                     </a>
                 </div>
-                <div class="flex items-center justify-center mt-4 space-x-4">
-                    <img alt="GitHub stars"
-                         class="badge-img"
-                         decoding="async"
-                         fetchpriority="high"
-                         height="20"
-                         src="https://img.shields.io/github/stars/AdolfotULS/ram-sweep?style=social"
-                         width="91">
-                    <img alt="GitHub downloads"
-                         class="badge-img"
-                         decoding="async"
-                         fetchpriority="high"
-                         height="20"
-                         src="https://img.shields.io/github/downloads/AdolfotULS/ram-sweep/total?style=social"
-                         width="111">
-                </div>
+                <p class="mt-4 text-muted text-sm">Windows 7 SP1 to 11 · .NET Framework 4.8 · 1.8 MB</p>
             </div>
+            <figure class="hero-shot">
+                <img alt="RamSweep main window: memory areas, presets and the Optimize button" class="shot" decoding="async" fetchpriority="high" height="689" src="./assets/images/main-window.png?v=3.0.30" width="640">
+            </figure>
         </div>
     </section>
 
-    <main class="max-w-screen-xl mx-auto px-4">
+    <main class="max-w-screen-xl mx-auto px-4" id="main">
 
-        <section class="my-8" id="features">
-            <h2 class="font-bold mb-8 md:text-4xl text-3xl text-center text-body">Features</h2>
-            <div class="gap-8 grid lg:grid-cols-3 md:grid-cols-2">
-                <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                    </svg>
-                    <div>
-                        <h3 class="feature-title">Auto Optimization</h3>
-                        <p class="feature-desc">Schedule cleaning by interval, free RAM threshold or when an app starts. Skips full-screen apps and games.</p>
-                    </div>
-                </div>
-                <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <section class="section" id="screenshots">
+            <h2 class="section-title">A closer look</h2>
+            <div class="gap-6 grid md:grid-cols-3">
+                <figure class="shot-card">
+                    <img alt="RamSweep Automation tab" class="shot" decoding="async" height="689" loading="lazy" src="./assets/images/main-window-automation.png?v=3.0.30" width="640">
+                    <figcaption><span class="feature-title">Automation</span><span class="feature-desc block">Schedules, free-memory threshold and per-app triggers.</span></figcaption>
+                </figure>
+                <figure class="shot-card">
+                    <img alt="RamSweep Tray icon tab" class="shot" decoding="async" height="689" loading="lazy" src="./assets/images/main-window-tray.png?v=3.0.30" width="640">
+                    <figcaption><span class="feature-title">Tray icon</span><span class="feature-desc block">Usage colors and warning levels for the tray icon.</span></figcaption>
+                </figure>
+                <figure class="shot-card">
+                    <img alt="RamSweep Settings tab" class="shot" decoding="async" height="689" loading="lazy" src="./assets/images/main-window-settings.png?v=3.0.30" width="640">
+                    <figcaption><span class="feature-title">Settings</span><span class="feature-desc block">Language, theme, startup and priority.</span></figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section class="section" id="features">
+            <h2 class="section-title">Features</h2>
+            <div class="gap-4 grid lg:grid-cols-3 md:grid-cols-2">
+                <div class="feature-card">
+                    <svg aria-hidden="true" class="mt-0.5 shrink-0 size-7 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M12 6V3m0 18v-3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                         <path d="M12 18a6 6 0 100-12 6 6 0 000 12z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
-                        <h3 class="feature-title">Cleans 7 Memory Areas</h3>
-                        <p class="feature-desc">Targets specific Windows caches to reclaim memory efficiently.</p>
+                        <h3 class="feature-title">Cleans 8 memory areas</h3>
+                        <p class="feature-desc">Standby list, working set, file caches, modified pages, registry cache and combined page list.</p>
                     </div>
                 </div>
-                <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5v4m0 0h4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                <div class="feature-card">
+                    <svg aria-hidden="true" class="mt-0.5 shrink-0 size-7 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
-                        <h3 class="feature-title">Compact Mode</h3>
-                        <p class="feature-desc">Minimal UI for unobtrusive monitoring, in a dark or light theme.</p>
+                        <h3 class="feature-title">Auto optimization</h3>
+                        <p class="feature-desc">Run by interval, when free RAM drops below a threshold, or when an app starts. Skips full-screen games.</p>
                     </div>
                 </div>
-                <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                <div class="feature-card">
+                    <svg aria-hidden="true" class="mt-0.5 shrink-0 size-7 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
-                        <h3 class="feature-title">Console & Service Modes</h3>
-                        <p class="feature-desc">Run silently for automation or as a Windows service.</p>
+                        <h3 class="feature-title">Leaves your app alone</h3>
+                        <p class="feature-desc">Automatic runs skip the app in the foreground, and an exclusion list protects the apps you choose.</p>
                     </div>
                 </div>
-                <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="feature-card">
+                    <svg aria-hidden="true" class="mt-0.5 shrink-0 size-7 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
-                        <h3 class="feature-title">Display Memory Usage</h3>
-                        <p class="feature-desc">Real-time physical & virtual memory usage in UI and tray.</p>
+                        <h3 class="feature-title">Live memory usage</h3>
+                        <p class="feature-desc">Physical and virtual memory in the window and in a tray icon with colors you pick.</p>
                     </div>
                 </div>
-                <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="feature-card">
+                    <svg aria-hidden="true" class="mt-0.5 shrink-0 size-7 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M19 7H5a2 2 0 00-2 2v6a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                         <path d="M7 15v-2m4 2v-2m4 2v-2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
-                        <h3 class="feature-title">Global Hotkey</h3>
-                        <p class="feature-desc">Trigger cleaning instantly from anywhere (default Ctrl+Alt+M).</p>
+                        <h3 class="feature-title">Global hotkey</h3>
+                        <p class="feature-desc">Free memory from anywhere with one shortcut (Ctrl+Alt+M by default).</p>
                     </div>
                 </div>
-                <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2h10a2 2 0 002-2v-1a2 2 0 012-2h1.945M7.724 7.724a2 2 0 012.828 0l2.122 2.121a2 2 0 002.828 0l2.121-2.121a2 2 0 012.828 0" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                <div class="feature-card">
+                    <svg aria-hidden="true" class="mt-0.5 shrink-0 size-7 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
-                        <h3 class="feature-title">Multi-Language Support</h3>
-                        <p class="feature-desc">30+ languages; community contributions welcome.</p>
+                        <h3 class="feature-title">Command line & service</h3>
+                        <p class="feature-desc">Headless runs with /Optimize and /Silent, or a Windows service for unattended machines.</p>
                     </div>
                 </div>
-                <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                <div class="feature-card">
+                    <svg aria-hidden="true" class="mt-0.5 shrink-0 size-7 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5v4m0 0h4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
-                        <h3 class="feature-title">Process Exclusion List</h3>
-                        <p class="feature-desc">Protect critical apps by excluding them from cleaning.</p>
+                        <h3 class="feature-title">Compact mode & themes</h3>
+                        <p class="feature-desc">A small window with the presets next to Optimize, in a dark or light theme, optionally always on top.</p>
                     </div>
                 </div>
-                <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path d="M4 4v5h5M20 20v-5h-5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                        <path d="M4 12a8 8 0 018-8h8M20 12a8 8 0 01-8 8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                    </svg>
-                    <div>
-                        <h3 class="feature-title">Run on Startup</h3>
-                        <p class="feature-desc">Optional Task Scheduler integration for auto launch.</p>
-                    </div>
-                </div>
-                <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                        <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
-                    </svg>
-                    <div>
-                        <h3 class="feature-title">System Tray Customization</h3>
-                        <p class="feature-desc">Configurable tray text, colors, and update cadence.</p>
-                    </div>
-                </div>
-                <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <div class="feature-card">
+                    <svg aria-hidden="true" class="mt-0.5 shrink-0 size-7 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
-                        <h3 class="feature-title">Trust & Integrity</h3>
-                        <p class="feature-desc">Signed builds, reproducible workflow artifacts.</p>
+                        <h3 class="feature-title">Verified updates</h3>
+                        <p class="feature-desc">The updater checks the version, the strong-name signature and a SHA256 before replacing the app.</p>
                     </div>
                 </div>
-                <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m-1 4h1m6-12h1m-1 4h1m-1 4h1m-1 4h1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
+                <div class="feature-card">
+                    <svg aria-hidden="true" class="mt-0.5 shrink-0 size-7 text-accent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2h10a2 2 0 002-2v-1a2 2 0 012-2h1.945M7.724 7.724a2 2 0 012.828 0l2.122 2.121a2 2 0 002.828 0l2.121-2.121a2 2 0 012.828 0" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
-                        <h3 class="feature-title">Wide Windows Support</h3>
-                        <p class="feature-desc">From Windows XP / Server 2003 to the latest Windows 11 / Server 2025.</p>
+                        <h3 class="feature-title">32 languages</h3>
+                        <p class="feature-desc">Translated by the community. Add yours with a single JSON file.</p>
                     </div>
                 </div>
             </div>
         </section>
 
-        <section class="my-8 text-center" id="contribute">
-            <h2 class="font-bold mb-8 md:text-4xl text-3xl text-center text-body">Feedback</h2>
-            <p class="mb-8 mt-2 text-muted text-lg">
-                Report bugs, request features, ask questions, or submit translations.
-            </p>
-            <div class="flex flex-wrap gap-4 items-center justify-center">
-                <a class="btn btn-gray" href="https://github.com/AdolfotULS/ram-sweep" rel="noopener" target="_blank">
-                    Provide Feedback
+        <section class="section text-center" id="download">
+            <h2 class="section-title">Get RamSweep</h2>
+            <div class="bg-ink-raised border border-ink code-box-fixed-width mx-auto p-4 rounded-xl md:p-8 text-left">
+                <a class="btn btn-accent flex-col py-4 w-full" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe">
+                    <span class="text-xl">Download RamSweep.exe</span>
+                    <span class="font-medium hidden mt-1 text-sm" data-latest-version></span>
                 </a>
-            </div>
-        </section>
+                <p class="feature-desc mt-3">Portable: run it as administrator, no installation needed.</p>
 
-        <section class="my-8 text-center" id="download">
-            <h2 class="font-bold mb-8 md:text-4xl text-3xl text-center text-body">Get Started</h2>
-            <p class="mb-8 mt-2 text-muted text-lg">
-                Download the portable executable from the RamSweep GitHub releases or install it with Scoop.
-            </p>
-            <div class="bg-ink-raised border border-ink code-box-fixed-width mx-auto p-4 rounded-xl md:p-8">
-                
-                <div class="flex justify-center">
-                    <a class="btn btn-accent flex-col py-4 w-full" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe">
-                        <span class="text-xl">Download</span>
-                        <span class="font-medium hidden mt-1 text-sm" id="latest-version"></span>
-                    </a>
-                </div>
-
-                <div class="flex flex-col gap-4 md:gap-8 mt-4 md:mt-8 text-left">
-                    <div class="flex flex-col items-start w-full">
-                        <a class="block font-bold hover:text-accent mb-2 text-md" href="https://github.com/AdolfotULS/ram-sweep/tree/main/bucket" rel="noopener" target="_blank">Scoop</a>
-                        <div class="flex flex-col gap-y-2 w-full">
-                            <div class="code-block" title="Copy command">
-                                <code>scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep</code>
-                                <button class="copy-btn" data-copy="scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep" title="Copy command"></button>
-                            </div>
-                            <div class="code-block" title="Copy command">
-                                <code>scoop install ramsweep/ramsweep</code>
-                                <button class="copy-btn" data-copy="scoop install ramsweep/ramsweep" title="Copy command"></button>
-                            </div>
-                        </div>
+                <h3 class="feature-title mb-2 mt-6">Or install with Scoop</h3>
+                <div class="flex flex-col gap-y-2 w-full">
+                    <div class="code-block">
+                        <code>scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep</code>
+                        <button aria-label="Copy command" class="copy-btn" data-copy="scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep" type="button"></button>
+                    </div>
+                    <div class="code-block">
+                        <code>scoop install ramsweep/ramsweep</code>
+                        <button aria-label="Copy command" class="copy-btn" data-copy="scoop install ramsweep/ramsweep" type="button"></button>
                     </div>
                 </div>
+
+                <h3 class="feature-title mb-2 mt-6">Requirements</h3>
+                <ul class="feature-desc list-disc pl-5 space-y-1">
+                    <li>Windows 7 SP1 or later, including Windows 11 and Windows Server.</li>
+                    <li>.NET Framework 4.8, already included in Windows 10 (1903+) and 11.</li>
+                    <li>Builds are not code-signed, so SmartScreen may warn on first run. Each release lists the SHA256 of the file.</li>
+                </ul>
             </div>
-            <figure class="mt-8 mx-auto">
-            <img alt="App Main Window"
-                 class="bg-ink-raised block h-auto max-w-full mx-auto rounded-md"
-                 decoding="async"
-                 loading="lazy"
-                 src="./assets/images/main-window.png?v=3.0.15">
-                <figcaption class="sr-only">Screenshot of the RamSweep main window.</figcaption>
-            </figure>
+            <p class="mt-8 text-muted">
+                Found a bug or want a feature? <a class="link" href="https://github.com/AdolfotULS/ram-sweep/issues" rel="noopener" target="_blank">Open an issue on GitHub</a>.
+            </p>
         </section>
 
     </main>
 
     <footer class="bg-ink-raised border-ink border-t">
-        <div class="max-w-screen-xl mx-auto px-4 py-4 text-center text-muted text-sm">
+        <div class="max-w-screen-xl mx-auto px-4 py-6 text-center text-muted text-sm">
             <p>
-                WMC is a free, open-source project licensed under
-                <a class="font-medium hover:text-body text-accent" href="https://github.com/AdolfotULS/ram-sweep/blob/main/LICENSE" rel="noopener" target="_blank">GPL-3.0</a>
+                RamSweep is free, open-source software licensed under
+                <a class="link" href="https://github.com/AdolfotULS/ram-sweep/blob/main/LICENSE" rel="noopener" target="_blank">GPL-3.0</a>.
             </p>
-            <p class="mt-2 text-sm" id="copyright">© 2026 AdolfotULS. Based on Windows Memory Cleaner, © 2019 - 2026 Igor Mundstein.</p>
+            <p class="mt-2" id="copyright">© 2026 AdolfotULS. Based on Windows Memory Cleaner, © 2019 - 2026 Igor Mundstein.</p>
         </div>
     </footer>
 
@@ -515,14 +613,11 @@
         }
 
         document.querySelectorAll('.copy-btn').forEach(btn => {
-            btn.innerHTML = `<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>`;
+            btn.innerHTML = `<svg aria-hidden="true" class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>`;
         });
 
         document.addEventListener('click', async (event) => {
-            const codeBlock = event.target.closest('.code-block');
-            if (!codeBlock) return;
-
-            const copyBtn = codeBlock.querySelector('.copy-btn');
+            const copyBtn = event.target.closest('.copy-btn');
             if (!copyBtn || copyBtn.dataset.state === 'copied') return;
 
             const commandText = copyBtn.dataset.copy;
@@ -536,11 +631,13 @@
                 }
 
                 copyBtn.dataset.state = 'copied';
-                copyBtn.innerHTML = `<svg class="h-4 w-4 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>`;
+                copyBtn.setAttribute('aria-label', 'Copied');
+                copyBtn.innerHTML = `<svg aria-hidden="true" class="h-4 w-4 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>`;
 
                 setTimeout(() => {
                     copyBtn.innerHTML = copyBtn.dataset.originalHtml; 
                     copyBtn.dataset.state = 'idle';
+                    copyBtn.setAttribute('aria-label', 'Copy command');
                 }, 2000);
 
             } catch (err) {
@@ -551,11 +648,10 @@
         fetch('https://api.github.com/repos/AdolfotULS/ram-sweep/releases/latest')
             .then(response => response.ok ? response.json() : Promise.reject())
             .then(data => {
-                const element = document.getElementById('latest-version');
-                if (element) {
-                    element.textContent = data.tag_name;
+                document.querySelectorAll('[data-latest-version]').forEach(element => {
+                    element.textContent = 'Version ' + data.tag_name;
                     element.classList.remove('hidden');
-                }
+                });
             })
             .catch(() => {});
     </script>
