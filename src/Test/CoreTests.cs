@@ -2197,7 +2197,7 @@ namespace WinMemoryCleaner.Test
                     var dark = ((System.Windows.Media.SolidColorBrush)resources["PrimaryBackground"]).Color;
 
                     Assert.AreEqual(System.Windows.Media.Color.FromRgb(0xFF, 0xFF, 0xFF), light);
-                    Assert.AreEqual(System.Windows.Media.Color.FromRgb(0x18, 0x1C, 0x20), dark);
+                    Assert.AreEqual(System.Windows.Media.Color.FromRgb(0x0F, 0x17, 0x20), dark);
                     Assert.AreEqual(1, System.Linq.Enumerable.Count(resources.MergedDictionaries, dictionary => dictionary.Source != null && dictionary.Source.OriginalString.Contains("Themes/")));
                 }
                 finally

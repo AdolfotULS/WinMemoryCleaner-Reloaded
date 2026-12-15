@@ -2,6 +2,15 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.25
+
+**2026-12-15**
+
+- New Ink & Signal colors in both themes: ink-blue backgrounds and a signal-yellow accent, replacing the sky-blue palette; the memory bar shows used memory in the accent over a neutral track instead of red and green
+- The whole interface uses the embedded Cascadia Mono font (Regular and SemiBold), replacing Instrument Sans, Wix Madefor Display and Red Hat Mono
+- New logo: a memory grid whose cells are swept free, in the new colors; used for the app, the tray icon, the window and the website
+- German: the optimization notification setting has a shorter label that wraps cleanly
+
 ### 3.0.24
 
 **2026-12-14**

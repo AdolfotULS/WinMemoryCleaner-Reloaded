@@ -21,7 +21,7 @@ namespace WinMemoryCleaner.Test
     {
         private static readonly string[] Tokens =
         {
-            "Primary", "PrimaryContainer", "OnPrimary", "Surface", "SurfaceContainerLowest", "SurfaceContainerLow", "SurfaceContainer",
+            "Primary", "PrimaryContainer", "OnPrimary", "OnPrimaryContainer", "Surface", "SurfaceContainerLowest", "SurfaceContainerLow", "SurfaceContainer",
             "SurfaceContainerHigh", "SurfaceContainerHighest", "OnSurface", "OnSurfaceVariant", "Outline", "OutlineVariant", "Success", "Warning", "Danger"
         };
 
@@ -89,9 +89,18 @@ namespace WinMemoryCleaner.Test
             Assert.GreaterOrEqual(ContrastRatio((Color)dictionary["OnPrimaryColor"], (Color)dictionary["PrimaryColor"]), 4.5);
         }
 
-        [TestCase("FontFamilyText", "Instrument Sans", new[] { 400, 500, 600 })]
-        [TestCase("FontFamilyDisplay", "Wix Madefor Display", new[] { 600 })]
-        [TestCase("FontFamilyMono", "Red Hat Mono", new[] { 400, 500 })]
+        [TestCase(Enums.Theme.Dark)]
+        [TestCase(Enums.Theme.Light)]
+        public void Theme_OnPrimaryContainerMeetsWcagAaOnPrimaryContainer(Enums.Theme theme)
+        {
+            var dictionary = Load("Themes/" + theme + ".xaml");
+
+            Assert.GreaterOrEqual(ContrastRatio((Color)dictionary["OnPrimaryContainerColor"], (Color)dictionary["PrimaryContainerColor"]), 4.5);
+        }
+
+        [TestCase("FontFamilyText", "Cascadia Mono", new[] { 400, 600 })]
+        [TestCase("FontFamilyDisplay", "Cascadia Mono", new[] { 600 })]
+        [TestCase("FontFamilyMono", "Cascadia Mono", new[] { 400, 600 })]
         public void Font_ResolvesToTheEmbeddedFamily(string key, string family, int[] weights)
         {
             var fontFamily = (FontFamily)Load("Resources/Typography.xaml")[key];

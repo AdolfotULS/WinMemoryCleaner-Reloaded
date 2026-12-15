@@ -22,7 +22,7 @@
             <local:ZeroToVisibilityConverter x:Key="ZeroToVisibilityConverter" />
             <local:ViewModelLocator x:Key="ViewModelLocator" />
             <!-- Font -->
-            <FontFamily x:Key="FontFamily">pack://application:,,,/WinMemoryCleaner-Reloaded;component/Resources/Fonts/InstrumentSans/#Instrument Sans, Segoe UI</FontFamily>
+            <FontFamily x:Key="FontFamily">pack://application:,,,/WinMemoryCleaner-Reloaded;component/Resources/Fonts/CascadiaMono/#Cascadia Mono, Segoe UI</FontFamily>
             <System:Double x:Key="FontSize">15</System:Double>
             <FontWeight x:Key="FontWeight">Normal</FontWeight>
             <!-- Shapes (Carbon & Sky: 8 px controls, 12 px cards, pills for tracks and thumbs) -->
@@ -98,10 +98,11 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+            <!-- Filled with PrimaryContainer: the signal yellow in both themes (in Light, Primary is a dark ochre for text and lines) -->
             <Style x:Key="PrimaryButton" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
-                <Setter Property="Background" Value="{DynamicResource Primary}" />
-                <Setter Property="BorderBrush" Value="{DynamicResource Primary}" />
-                <Setter Property="Foreground" Value="{DynamicResource OnPrimary}" />
+                <Setter Property="Background" Value="{DynamicResource PrimaryContainer}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource PrimaryContainer}" />
+                <Setter Property="Foreground" Value="{DynamicResource OnPrimaryContainer}" />
                 <Setter Property="Padding" Value="16, 6, 16, 6" />
                 <Setter Property="Template">
                     <Setter.Value>
@@ -1028,7 +1029,7 @@
                                 <Canvas HorizontalAlignment="Center" IsHitTestVisible="False" VerticalAlignment="Top">
                                     <Grid x:Name="ValueChip" Canvas.Bottom="6" Canvas.Left="-40" Opacity="0" Width="80">
                                         <Border Background="{DynamicResource SurfaceContainerHighest}" BorderBrush="{DynamicResource OutlineVariant}" BorderThickness="1" CornerRadius="{StaticResource SmallCornerRadius}" HorizontalAlignment="Center" Padding="6, 1, 6, 1">
-                                            <TextBlock FontFamily="{DynamicResource FontFamilyMono}" FontSize="{DynamicResource FontSizeMonoMd}" FontWeight="Medium" Foreground="{DynamicResource Primary}" Text="{Binding Value, RelativeSource={RelativeSource AncestorType={x:Type Slider}}, StringFormat={}{0:0.##}}" />
+                                            <TextBlock FontFamily="{DynamicResource FontFamilyMono}" FontSize="{DynamicResource FontSizeMonoMd}" FontWeight="SemiBold" Foreground="{DynamicResource Primary}" Text="{Binding Value, RelativeSource={RelativeSource AncestorType={x:Type Slider}}, StringFormat={}{0:0.##}}" />
                                         </Border>
                                     </Grid>
                                 </Canvas>

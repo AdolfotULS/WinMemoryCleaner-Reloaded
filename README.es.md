@@ -177,5 +177,5 @@ Para probar sin recompilar: guarda el archivo como `{nombre-de-locale}.json` (UT
 
 La app incluye estas fuentes e iconos, cada uno con su licencia:
 
-- [Instrument Sans](https://github.com/Instrument/instrument-sans), [Wix Madefor Display](https://github.com/wix-incubator/wixmadefor) y [Red Hat Mono](https://github.com/RedHatOfficial/RedHatFont): [SIL Open Font License 1.1](/src/Resources/Fonts) (`OFL.txt` junto a cada fuente)
+- [Cascadia Mono](https://github.com/microsoft/cascadia-code): [SIL Open Font License 1.1](/src/Resources/Fonts/CascadiaMono/OFL.txt)
 - [Material Symbols](https://github.com/google/material-design-icons): [Apache License 2.0](/src/Resources/Icons/LICENSE)
