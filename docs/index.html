@@ -16,7 +16,7 @@
     <link as="style" href="./assets/css/style.css" rel="preload">
     <link href="./assets/css/style.css" rel="stylesheet">
 
-    <meta content="#0d1117" name="theme-color">
+    <meta content="#070E17" name="theme-color">
     <meta content="strict-origin-when-cross-origin" name="referrer">
     <meta content="Igor Mundstein" name="author">
     <meta content="This free RAM cleaner uses native Windows features to efficiently clear memory areas. A compact, portable, and smart application for your computer." name="description">
@@ -52,14 +52,18 @@
 
     <style>
         :root {
-            --color-accent-blue: #2f81f7;
-            --color-accent-blue-hover: #388bfd;
-            --color-bg: #0d1117;
-            --color-bg-secondary: #21262d;
-            --color-bg-tertiary: #202830;
-            --color-border: #30363d;
-            --color-text-primary: #c9d1d9;
-            --color-text-secondary: #8b949e;
+            /* Ink & Signal, the app palette (WCAG AA on --color-bg and --color-bg-secondary) */
+            --color-accent: #F0CF4C;
+            --color-accent-hover: #F5DB78;
+            --color-on-accent: #292101;
+            --color-bg: #070E17;
+            --color-bg-raised: #0F1720;
+            --color-bg-secondary: #19212B;
+            --color-bg-tertiary: #222A34;
+            --color-border: #2E3641;
+            --color-success: #5EC386;
+            --color-text-primary: #E5ECF4;
+            --color-text-secondary: #A8B2BF;
         }
 
         a {
@@ -71,13 +75,12 @@
         a:focus-visible,
         button:focus-visible {
             border-radius: 0.25rem;
-            outline: 2px solid var(--color-accent-blue);
+            outline: 2px solid var(--color-accent);
             outline-offset: 2px;
         }
 
         a:not([class*="bg-"]):hover {
-            color: var(--color-accent-blue);
-            text-shadow: 0 0 12px rgba(47, 129, 247, 0.6);
+            color: var(--color-accent);
         }
 
         .badge-img {
@@ -88,7 +91,7 @@
         body {
             background-color: var(--color-bg);
             color: var(--color-text-primary);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            font-family: "Cascadia Mono", Consolas, "Segoe UI", monospace;
         }
 
         .btn {
@@ -104,19 +107,20 @@
         }
 
         .btn:hover {
-            color: white !important;
             text-shadow: none !important;
             transform: scale(1.05);
         }
 
-        .btn-blue {
-            background-color: #2563eb;
-            color: white;
+        .btn-accent,
+        .btn-accent:hover {
+            background-color: var(--color-accent);
+            color: var(--color-on-accent) !important;
         }
 
-        .btn-gray {
-            background-color: #202830;
-            color: white;
+        .btn-gray,
+        .btn-gray:hover {
+            background-color: var(--color-bg-secondary);
+            color: var(--color-text-primary) !important;
         }
 
         .btn-hero {
@@ -131,12 +135,12 @@
 
         .code-block {
             align-items: center;
-            background: rgba(0, 0, 0, 0.7);
+            background: var(--color-bg-raised);
             border: 1px solid var(--color-border);
             border-radius: 0.375rem;
             cursor: pointer;
             display: flex;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+            font-family: "Cascadia Mono", Consolas, monospace;
             font-size: 0.875rem;
             justify-content: space-between;
             overflow: hidden;
@@ -178,13 +182,13 @@
         }
 
         .code-block:hover .copy-btn {
-            background: #374151;
-            color: white;
+            background: var(--color-bg-tertiary);
+            color: var(--color-text-primary);
         }
 
         .copy-btn:hover {
-            background: #374151 !important;
-            color: white !important;
+            background: var(--color-bg-tertiary) !important;
+            color: var(--color-accent) !important;
         }
 
         .feature-desc {
@@ -193,7 +197,7 @@
         }
 
         .feature-title {
-            color: white;
+            color: var(--color-text-primary);
             font-weight: 700;
         }
 
@@ -213,9 +217,33 @@
         }
 
         .hero-bg {
-            background-image:
-                radial-gradient(circle at top right, rgba(31, 111, 235, 0.10), transparent 40%),
-                radial-gradient(circle at bottom left, rgba(139, 92, 246, 0.10), transparent 50%);
+            background-image: radial-gradient(var(--color-bg-tertiary) 1.5px, transparent 1.5px);
+            background-size: 40px 40px;
+        }
+
+        /* Colors of the page, in place of the Tailwind grays and blues */
+        .bg-ink { background-color: var(--color-bg); }
+        .bg-ink-raised { background-color: var(--color-bg-raised); }
+        .border-ink { border-color: var(--color-border); }
+        .text-accent { color: var(--color-accent); }
+        .text-body { color: var(--color-text-primary); }
+        .text-muted { color: var(--color-text-secondary); }
+        .text-success { color: var(--color-success); }
+        .hover\:text-accent:hover { color: var(--color-accent); }
+        .hover\:text-body:hover { color: var(--color-text-primary); }
+
+        @font-face {
+            font-display: swap;
+            font-family: "Cascadia Mono";
+            font-weight: 400;
+            src: url("./assets/fonts/CascadiaMono-Regular.ttf") format("truetype");
+        }
+
+        @font-face {
+            font-display: swap;
+            font-family: "Cascadia Mono";
+            font-weight: 600 900;
+            src: url("./assets/fonts/CascadiaMono-SemiBold.ttf") format("truetype");
         }
 
         section[id] {
@@ -232,28 +260,28 @@
     <script data-cf-beacon='{"token": "4fd3b447ff6241c1824904b165df9692"}' defer src='https://static.cloudflareinsights.com/beacon.min.js'></script>
 </head>
 
-<body class="bg-gray-900 text-gray-300" id="top">
+<body class="bg-ink text-body" id="top">
 
-    <header class="bg-gray-900 border-b border-gray-800 sticky top-0 z-50">
+    <header class="bg-ink border-b border-ink sticky top-0 z-50">
         <div class="flex items-center justify-between max-w-screen-xl mx-auto px-4 py-4">
             <a class="flex items-center space-x-3" href="#top">
                 <img alt="Windows Memory Cleaner Logo" class="h-8 w-8" height="32" src="./assets/images/win-memory-cleaner.png" width="32">
-                <span class="font-bold text-white text-xl">Windows Memory Cleaner</span>
+                <span class="font-bold text-body text-xl">Windows Memory Cleaner</span>
             </a>
         </div>
     </header>
 
-    <section class="hero-bg md:py-8 py-8 relative text-white">
+    <section class="hero-bg md:py-8 py-8 relative text-body">
         <div class="max-w-screen-xl mx-auto px-4 relative text-center z-10">
-            <h1 class="bg-clip-text bg-gradient-to-r font-black from-blue-400 leading-tight md:text-6xl text-4xl text-transparent to-purple-500">
+            <h1 class="font-black leading-tight md:text-6xl text-4xl text-accent">
                 Optimize your computer's memory
             </h1>
-            <p class="mb-8 md:text-xl text-gray-300 text-lg">
+            <p class="mb-8 md:text-xl text-body text-lg">
                 This free RAM cleaner uses native Windows features to efficiently clear memory areas, helping to resolve slow performance caused by programs that fail to release allocated memory.
             </p>
             <div class="flex flex-col gap-4 items-center justify-center">
                 <div class="flex flex-col gap-4 justify-center sm:flex-row sm:gap-6 w-full">
-                    <a class="btn btn-blue btn-hero text-lg" href="#download">
+                    <a class="btn btn-accent btn-hero text-lg" href="#download">
                         Download
                     </a>
                     <a class="btn btn-gray btn-hero text-lg" href="https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded?tab=readme-ov-file" rel="noopener" target="_blank">
@@ -283,10 +311,10 @@
     <main class="max-w-screen-xl mx-auto px-4">
 
         <section class="my-8" id="features">
-            <h2 class="font-bold mb-8 md:text-4xl text-3xl text-center text-white">Features</h2>
+            <h2 class="font-bold mb-8 md:text-4xl text-3xl text-center text-body">Features</h2>
             <div class="gap-8 grid lg:grid-cols-3 md:grid-cols-2">
                 <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-blue-400 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
@@ -295,7 +323,7 @@
                     </div>
                 </div>
                 <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-blue-400 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M12 6V3m0 18v-3" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                         <path d="M12 18a6 6 0 100-12 6 6 0 000 12z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
@@ -305,7 +333,7 @@
                     </div>
                 </div>
                 <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-blue-400 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5v4m0 0h4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
@@ -314,7 +342,7 @@
                     </div>
                 </div>
                 <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-blue-400 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
@@ -323,7 +351,7 @@
                     </div>
                 </div>
                 <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-blue-400 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
@@ -332,7 +360,7 @@
                     </div>
                 </div>
                 <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-blue-400 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M19 7H5a2 2 0 00-2 2v6a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                         <path d="M7 15v-2m4 2v-2m4 2v-2" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
@@ -342,7 +370,7 @@
                     </div>
                 </div>
                 <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-blue-400 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2h10a2 2 0 002-2v-1a2 2 0 012-2h1.945M7.724 7.724a2 2 0 012.828 0l2.122 2.121a2 2 0 002.828 0l2.121-2.121a2 2 0 012.828 0" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
@@ -351,7 +379,7 @@
                     </div>
                 </div>
                 <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-blue-400 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
@@ -360,7 +388,7 @@
                     </div>
                 </div>
                 <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-blue-400 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M4 4v5h5M20 20v-5h-5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                         <path d="M4 12a8 8 0 018-8h8M20 12a8 8 0 01-8 8H4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
@@ -370,7 +398,7 @@
                     </div>
                 </div>
                 <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-blue-400 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                         <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
@@ -380,7 +408,7 @@
                     </div>
                 </div>
                 <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-blue-400 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
@@ -389,7 +417,7 @@
                     </div>
                 </div>
                 <div class="flex items-start space-x-4">
-                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-blue-400 w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg aria-hidden="true" class="h-8 mt-1 shrink-0 text-accent w-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m-1 4h1m6-12h1m-1 4h1m-1 4h1m-1 4h1" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path>
                     </svg>
                     <div>
@@ -401,8 +429,8 @@
         </section>
 
         <section class="my-8 text-center" id="contribute">
-            <h2 class="font-bold mb-8 md:text-4xl text-3xl text-center text-white">Feedback</h2>
-            <p class="mb-8 mt-2 text-gray-400 text-lg">
+            <h2 class="font-bold mb-8 md:text-4xl text-3xl text-center text-body">Feedback</h2>
+            <p class="mb-8 mt-2 text-muted text-lg">
                 Report bugs, request features, ask questions, or submit translations.
             </p>
             <div class="flex flex-wrap gap-4 items-center justify-center">
@@ -413,22 +441,22 @@
         </section>
 
         <section class="my-8 text-center" id="download">
-            <h2 class="font-bold mb-8 md:text-4xl text-3xl text-center text-white">Get Started</h2>
-            <p class="mb-8 mt-2 text-gray-400 text-lg">
+            <h2 class="font-bold mb-8 md:text-4xl text-3xl text-center text-body">Get Started</h2>
+            <p class="mb-8 mt-2 text-muted text-lg">
                 Download the portable executable from the WinMemoryCleaner-Reloaded GitHub releases or install it with Scoop.
             </p>
-            <div class="bg-gray-900/50 border border-gray-800 code-box-fixed-width mx-auto p-4 rounded-xl md:p-8">
+            <div class="bg-ink-raised border border-ink code-box-fixed-width mx-auto p-4 rounded-xl md:p-8">
                 
                 <div class="flex justify-center">
-                    <a class="btn btn-blue flex-col py-4 w-full" href="https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/latest/download/WinMemoryCleaner-Reloaded.exe">
+                    <a class="btn btn-accent flex-col py-4 w-full" href="https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/releases/latest/download/WinMemoryCleaner-Reloaded.exe">
                         <span class="text-xl">Download</span>
-                        <span class="font-medium hidden mt-1 text-sm text-white" id="latest-version"></span>
+                        <span class="font-medium hidden mt-1 text-sm text-body" id="latest-version"></span>
                     </a>
                 </div>
 
                 <div class="flex flex-col gap-4 md:gap-8 mt-4 md:mt-8 text-left">
                     <div class="flex flex-col items-start w-full">
-                        <a class="block font-bold hover:text-blue-400 mb-2 text-md" href="https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/tree/main/bucket" rel="noopener" target="_blank">Scoop</a>
+                        <a class="block font-bold hover:text-accent mb-2 text-md" href="https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/tree/main/bucket" rel="noopener" target="_blank">Scoop</a>
                         <div class="flex flex-col gap-y-2 w-full">
                             <div class="code-block" title="Copy command">
                                 <code>scoop bucket add reloaded https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded</code>
@@ -444,7 +472,7 @@
             </div>
             <figure class="mt-8 mx-auto">
             <img alt="App Main Window"
-                 class="bg-gray-800 block h-auto max-w-full mx-auto rounded-md"
+                 class="bg-ink-raised block h-auto max-w-full mx-auto rounded-md"
                  decoding="async"
                  loading="lazy"
                  src="./assets/images/main-window.png?v=3.0.15">
@@ -454,11 +482,11 @@
 
     </main>
 
-    <footer class="bg-gray-800 border-gray-700 border-t">
-        <div class="max-w-screen-xl mx-auto px-4 py-4 text-center text-gray-400 text-sm">
+    <footer class="bg-ink-raised border-ink border-t">
+        <div class="max-w-screen-xl mx-auto px-4 py-4 text-center text-muted text-sm">
             <p>
                 WMC is a free, open-source project licensed under
-                <a class="font-medium hover:text-white text-blue-400" href="https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/blob/main/LICENSE" rel="noopener" target="_blank">GPL-3.0</a>
+                <a class="font-medium hover:text-body text-accent" href="https://github.com/AdolfotULS/WinMemoryCleaner-Reloaded/blob/main/LICENSE" rel="noopener" target="_blank">GPL-3.0</a>
             </p>
             <p class="mt-2 text-sm" id="copyright">© 2019 - 2026 Igor Mundstein. WinMemoryCleaner-Reloaded fork by AdolfotULS.</p>
         </div>
@@ -506,7 +534,7 @@
                 }
 
                 copyBtn.dataset.state = 'copied';
-                copyBtn.innerHTML = `<svg class="h-4 w-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>`;
+                copyBtn.innerHTML = `<svg class="h-4 w-4 text-success" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>`;
 
                 setTimeout(() => {
                     copyBtn.innerHTML = copyBtn.dataset.originalHtml; 

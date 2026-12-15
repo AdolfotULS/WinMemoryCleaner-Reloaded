@@ -2,6 +2,14 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.27
+
+**2026-12-15**
+
+- Fix: the preset name box keeps a usable width in every language: the preset list with Rename and Delete sits on one row, and the name box with Save on the row below
+- Fix: the warning icon of an invalid preset name is red again (it took the memory bar color, yellow since 3.0.25)
+- The website uses the new colors, logo and Cascadia Mono font
+
 ### 3.0.26
 
 **2026-12-15**
