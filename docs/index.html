@@ -245,6 +245,12 @@
             margin-top: 0.25rem;
         }
 
+        .header-bar {
+            -webkit-backdrop-filter: blur(8px);
+            backdrop-filter: blur(8px);
+            background-color: rgba(7, 14, 23, 0.88);
+        }
+
         .hero-shot {
             justify-self: center;
             max-width: 560px;
@@ -385,7 +391,7 @@
 
     <a class="skip-link" href="#main">Skip to content</a>
 
-    <header class="bg-ink/90 backdrop-blur border-b border-ink sticky top-0 z-50">
+    <header class="border-b border-ink header-bar sticky top-0 z-50">
         <div class="flex gap-4 items-center justify-between max-w-screen-xl mx-auto px-4 py-3">
             <a class="flex gap-3 items-center" href="#top">
                 <img alt="" class="size-8" height="32" src="./assets/images/ramsweep.png" width="32">
@@ -394,7 +400,7 @@
             <nav aria-label="Main" class="flex gap-1 items-center sm:gap-2">
                 <a class="hidden nav-link sm:inline-flex" href="#screenshots">Screenshots</a>
                 <a class="hidden nav-link sm:inline-flex" href="#features">Features</a>
-                <a aria-label="RamSweep on GitHub" class="nav-link" href="https://github.com/AdolfotULS/ram-sweep" rel="noopener" target="_blank">
+                <a aria-label="RamSweep on GitHub" class="inline-flex nav-link" href="https://github.com/AdolfotULS/ram-sweep" rel="noopener" target="_blank">
                     <svg aria-hidden="true" class="size-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 00-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 015.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0012 .5z"></path></svg>
                 </a>
                 <a class="btn btn-accent btn-sm" href="#download">Download</a>
