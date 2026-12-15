@@ -48,7 +48,7 @@ namespace RamSweep
             if (Directory.Exists(directory))
                 throw new IOException("The update folder already exists: " + directory);
 
-            Directory.CreateDirectory(directory, CreateUpdateDirectorySecurity());
+            new DirectoryInfo(directory).Create(CreateUpdateDirectorySecurity());
 
             return directory;
         }

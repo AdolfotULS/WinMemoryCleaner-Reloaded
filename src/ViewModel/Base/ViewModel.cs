@@ -46,7 +46,7 @@ namespace RamSweep
         {
             get
             {
-                return Thread.VolatileRead(ref _busyCount) > 0;
+                return Volatile.Read(ref _busyCount) > 0;
             }
             set
             {
@@ -61,7 +61,7 @@ namespace RamSweep
 
                     do
                     {
-                        current = Thread.VolatileRead(ref _busyCount);
+                        current = Volatile.Read(ref _busyCount);
 
                         if (current <= 0)
                             break;

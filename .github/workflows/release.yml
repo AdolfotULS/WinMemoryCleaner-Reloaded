@@ -77,6 +77,11 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-nuget-
 
+      - name: Setup .NET 10 SDK (builds the self-contained net10.0-windows target)
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@6fb02220983dee41ce7ae257b6f4d8f9bf5ed4ce # v2.0.0
 
@@ -180,6 +185,14 @@ jobs:
             exit $LASTEXITCODE
           }
 
+      - name: Publish self-contained EXE (.NET 10, no runtime needed)
+        shell: pwsh
+        run: |
+          dotnet publish src\RamSweep.csproj -c Release -f net10.0-windows -r win-x64 -o publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Copy-Item -Path "publish\RamSweep.exe" -Destination "RamSweep-SelfContained.exe" -Force
+          Write-Host ("RamSweep-SelfContained.exe: {0:N1} MB" -f ((Get-Item "RamSweep-SelfContained.exe").Length / 1MB))
+
       - name: Upload EXE for signing
         id: upload-for-signing
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -220,6 +233,7 @@ jobs:
           path: |
             RamSweep.exe
             RamSweep.zip
+            RamSweep-SelfContained.exe
           retention-days: 30
 
   release:
@@ -243,7 +257,7 @@ jobs:
         shell: pwsh
         working-directory: release_artifacts
         run: |
-          Get-FileHash -Algorithm SHA256 -Path "RamSweep.exe", "RamSweep.zip" | ForEach-Object {
+          Get-FileHash -Algorithm SHA256 -Path "RamSweep.exe", "RamSweep.zip", "RamSweep-SelfContained.exe" | ForEach-Object {
             $_.Hash.ToLower() + "  " + (Split-Path -Leaf $_.Path)
           } | Out-File -FilePath "checksums.txt" -Encoding utf8
           Write-Host "Generated checksums.txt:"; cat checksums.txt
@@ -252,6 +266,10 @@ jobs:
           $exeHash = (Get-FileHash -Algorithm SHA256 -Path "RamSweep.exe").Hash.ToLowerInvariant()
           [System.IO.File]::WriteAllText((Join-Path (Get-Location) "RamSweep.exe.sha256"), $exeHash, (New-Object System.Text.UTF8Encoding($false)))
           Write-Host "RamSweep.exe.sha256: $exeHash"
+          # Same for the self-contained build, which updates from releases/latest/download/RamSweep-SelfContained.exe(.sha256)
+          $scHash = (Get-FileHash -Algorithm SHA256 -Path "RamSweep-SelfContained.exe").Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "RamSweep-SelfContained.exe.sha256"), $scHash, (New-Object System.Text.UTF8Encoding($false)))
+          Write-Host "RamSweep-SelfContained.exe.sha256: $scHash"
           # Copies under the old name: 3.0.27 and earlier update from releases/latest/download/WinMemoryCleaner-Reloaded.exe(.sha256)
           Copy-Item -Path "RamSweep.exe" -Destination "WinMemoryCleaner-Reloaded.exe" -Force
           Copy-Item -Path "RamSweep.exe.sha256" -Destination "WinMemoryCleaner-Reloaded.exe.sha256" -Force
@@ -319,6 +337,8 @@ jobs:
             release_artifacts/RamSweep.exe
             release_artifacts/RamSweep.zip
             release_artifacts/RamSweep.exe.sha256
+            release_artifacts/RamSweep-SelfContained.exe
+            release_artifacts/RamSweep-SelfContained.exe.sha256
             release_artifacts/WinMemoryCleaner-Reloaded.exe
             release_artifacts/WinMemoryCleaner-Reloaded.exe.sha256
             release_artifacts/checksums.txt

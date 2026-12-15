@@ -52,7 +52,9 @@ namespace RamSweep
         /// </summary>
         public App()
         {
+#if NETFRAMEWORK
             FrameworkCheck.Ensure();
+#endif
             InitializeHandlers();
         }
 
@@ -208,7 +210,7 @@ namespace RamSweep
 
         /// <summary>
         /// Sets the log level and subscribes the process and dispatcher handlers.
-        /// Kept out of the constructor so the JIT compiles nothing else before <see cref="FrameworkCheck.Ensure" /> has run.
+        /// Kept out of the constructor so the JIT compiles nothing else before <c>FrameworkCheck.Ensure</c> has run.
         /// </summary>
         [MethodImpl(MethodImplOptions.NoInlining)]
         private void InitializeHandlers()
