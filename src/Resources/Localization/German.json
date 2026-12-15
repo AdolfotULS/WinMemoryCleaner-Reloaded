@@ -91,7 +91,7 @@
   "Seconds": "sekunden",
   "Settings": "einstellungen",
   "ShowMemoryUsage": "speicherauslastung anzeigen",
-  "ShowOptimizationNotifications": "optimierungsbenachrichtigungen anzeigen",
+  "ShowOptimizationNotifications": "nach der optimierung benachrichtigen",
   "ShowVirtualMemory": "virtuellen speicher anzeigen",
   "SkipAutoOptimizationOnFullScreen": "überspringen, während eine vollbild-app läuft",
   "StandbyList": "standby-liste",

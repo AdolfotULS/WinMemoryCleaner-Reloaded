@@ -214,5 +214,5 @@ Test without rebuilding: save the file as `{locale-name}.json` (UTF-8, name from
 
 The app embeds these fonts and icons, each under its own license:
 
-- [Instrument Sans](https://github.com/Instrument/instrument-sans), [Wix Madefor Display](https://github.com/wix-incubator/wixmadefor) and [Red Hat Mono](https://github.com/RedHatOfficial/RedHatFont): [SIL Open Font License 1.1](/src/Resources/Fonts) (`OFL.txt` next to each font)
+- [Cascadia Mono](https://github.com/microsoft/cascadia-code): [SIL Open Font License 1.1](/src/Resources/Fonts/CascadiaMono/OFL.txt)
 - [Material Symbols](https://github.com/google/material-design-icons): [Apache License 2.0](/src/Resources/Icons/LICENSE)
