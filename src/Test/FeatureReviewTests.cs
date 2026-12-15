@@ -133,6 +133,18 @@ namespace WinMemoryCleaner.Test
         }
 
         [Test]
+        public void GermanTexts_CapitalizeNounsInsideTheText()
+        {
+            // The app capitalizes only the first letter (Capitalize keeps the rest), so German nouns after it must be stored capitalized
+            var nouns = new[] { "apps", "arbeitsspeicher", "hintergrund", "liste", "optimierung", "priorität", "prozesse", "seiten", "speicher", "start", "version" };
+            var text = File.ReadAllText(Path.Combine(SourceDirectory, "Resources", "Localization", "German.json"));
+
+            foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(text, "\"(\\w+)\": \"([^\"]*)\""))
+                foreach (var noun in nouns)
+                    Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(match.Groups[2].Value, "[\\s(-]" + noun + "\\b"), "German {0}: \"{1}\" has the noun \"{2}\" in lowercase", match.Groups[1].Value, match.Groups[2].Value, noun);
+        }
+
+        [Test]
         public void MemoryAreaToolTips_AreTranslatedInEveryLanguage()
         {
             var directory = Path.Combine(SourceDirectory, "Resources", "Localization");

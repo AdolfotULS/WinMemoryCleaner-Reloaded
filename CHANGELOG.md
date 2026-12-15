@@ -2,6 +2,12 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.26
+
+**2026-12-15**
+
+- Fix: German texts write nouns in capitals inside the text (for example "Beim Start ausführen", "Mit niedriger Priorität ausführen", "Geänderter Dateicache")
+
 ### 3.0.25
 
 **2026-12-15**
