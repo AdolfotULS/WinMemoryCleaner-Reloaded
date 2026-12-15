@@ -109,6 +109,7 @@
   "ThemeSystem": "système",
   "TrayBehavior": "comportement de la zone de notification",
   "TrayIcon": "icône de la barre",
+  "UpdateFailed": "la version {0} est disponible mais n'a pas pu être installée automatiquement. cliquez ici pour la télécharger",
   "UpdatedToVersion": "mise à jour vers la version {0}",
   "Used": "utilisé",
   "UseTransparentBackground": "utiliser un arrière-plan transparent",

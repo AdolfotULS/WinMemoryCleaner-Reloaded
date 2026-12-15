@@ -109,6 +109,7 @@
   "ThemeSystem": "systemowy",
   "TrayBehavior": "zachowanie ikony w zasobniku",
   "TrayIcon": "ikona zasobnika",
+  "UpdateFailed": "wersja {0} jest dostępna, ale nie udało się jej zainstalować automatycznie. kliknij tutaj, aby ją pobrać",
   "UpdatedToVersion": "zaktualizowano do wersji {0}",
   "Used": "używana",
   "UseTransparentBackground": "użyj przezroczystego tła",

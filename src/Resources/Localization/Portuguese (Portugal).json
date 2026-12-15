@@ -109,6 +109,7 @@
   "ThemeSystem": "sistema",
   "TrayBehavior": "comportamento da área de notificação",
   "TrayIcon": "ícone da área de notificação",
+  "UpdateFailed": "a versão {0} está disponível, mas não foi possível instalá-la automaticamente. clique aqui para a transferir",
   "UpdatedToVersion": "atualizado para a versão {0}",
   "Used": "usada",
   "UseTransparentBackground": "usar plano de fundo transparente",

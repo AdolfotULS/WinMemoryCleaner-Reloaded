@@ -101,6 +101,12 @@ namespace RamSweep.Test
             }
 
             [Test]
+            public void App_Repository_LatestReleaseUri_PointsToTheLatestReleasePage()
+            {
+                Assert.AreEqual("https://github.com/AdolfotULS/ram-sweep/releases/latest", Constants.App.Repository.LatestReleaseUri.AbsoluteUri);
+            }
+
+            [Test]
             public void App_Repository_LatestExeUri_IsValid()
             {
                 Assert.IsNotNull(Constants.App.Repository.LatestExeUri);

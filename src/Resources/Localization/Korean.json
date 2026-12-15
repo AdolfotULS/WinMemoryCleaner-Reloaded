@@ -109,6 +109,7 @@
   "ThemeSystem": "시스템",
   "TrayBehavior": "트레이 동작",
   "TrayIcon": "트레이 아이콘",
+  "UpdateFailed": "{0} 버전을 사용할 수 있지만 자동으로 설치하지 못했습니다. 여기를 클릭하여 다운로드하세요",
   "UpdatedToVersion": "{0} 버전으로 업데이트됨",
   "Used": "사용",
   "UseTransparentBackground": "투명 배경 사용",

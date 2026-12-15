@@ -47,7 +47,7 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 - Proyecto de tests unitarios con NUnit 3; los tests de integración solo se ejecutan a pedido. Las capturas de pantalla se generan con un test.
 - Refactorizaciones: configuración detrás de `ISettingsStore`, optimizaciones como lista ordenada de pasos, análisis de la línea de comandos y tarea de inicio fuera de `App`.
 - CI reforzada: acciones fijadas por versión y permisos mínimos. Analizadores .NET con soporte. Compilación por línea de comandos sin derechos de administrador.
-- Cada versión publica `.sha256` y `checksums.txt`. Este repositorio también es un bucket de Scoop.
+- Cada versión publica `RamSweep.exe`, `RamSweep-SelfContained.exe` y un `.sha256` de cada uno. Este repositorio también es un bucket de Scoop.
 - Se quitaron los avisos de donación.
 
 ## Capturas

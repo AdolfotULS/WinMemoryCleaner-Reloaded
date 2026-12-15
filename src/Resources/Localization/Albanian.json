@@ -109,6 +109,7 @@
   "ThemeSystem": "sistemi",
   "TrayBehavior": "sjellja e ikonës në tray",
   "TrayIcon": "ikona e tabakasë",
+  "UpdateFailed": "versioni {0} është i disponueshëm, por nuk u instalua automatikisht. kliko këtu për ta shkarkuar",
   "UpdatedToVersion": "përditësuar në versionin {0}",
   "Used": "i përdorur",
   "UseTransparentBackground": "përdorni sfond transparent",

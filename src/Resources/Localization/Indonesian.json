@@ -109,6 +109,7 @@
   "ThemeSystem": "sistem",
   "TrayBehavior": "perilaku baki sistem",
   "TrayIcon": "ikon tray",
+  "UpdateFailed": "versi {0} tersedia tetapi tidak dapat dipasang secara otomatis. klik di sini untuk mengunduhnya",
   "UpdatedToVersion": "diupdate ke versi{0}",
   "Used": "digunakan",
   "UseTransparentBackground": "gunakan latar belakang transparan",

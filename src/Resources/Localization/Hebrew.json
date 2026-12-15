@@ -109,6 +109,7 @@
   "ThemeSystem": "מערכת",
   "TrayBehavior": "התנהגות אזור ההודעות",
   "TrayIcon": "סמל מגש",
+  "UpdateFailed": "גרסה {0} זמינה אך לא ניתן היה להתקין אותה אוטומטית. לחץ כאן כדי להוריד אותה",
   "UpdatedToVersion": "עודכן לגרסה {0}",
   "Used": "בשימוש",
   "UseTransparentBackground": "השתמש ברקע שקוף",

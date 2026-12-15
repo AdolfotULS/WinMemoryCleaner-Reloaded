@@ -173,6 +173,7 @@ namespace RamSweep
                 public static readonly Uri AboutUri = new Uri(GitHub + "?tab=readme-ov-file#ramsweep");
                 public static readonly Uri AssemblyInfoUri = new Uri(GitHubRaw + "/src/Properties/AssemblyInfo.cs");
                 public static readonly Uri DownloadUri = new Uri(GitHub + "?tab=readme-ov-file#get-the-app");
+                public static readonly Uri LatestReleaseUri = new Uri(GitHub + "/releases/latest");
                 public static readonly Uri LatestExeUri = new Uri(GitHub + "/releases/latest/download/" + ExeAssetName);
                 public static readonly Uri LatestSha256Uri = new Uri(GitHub + "/releases/latest/download/" + ExeAssetName + ".sha256");
                 public static readonly Uri Uri = new Uri(GitHub);

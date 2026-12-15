@@ -47,7 +47,7 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 - Unit test project on NUnit 3, with integration tests kept opt-in. Screenshots are rendered by a test.
 - Refactors: settings behind `ISettingsStore`, optimizations as an ordered step list, CLI parsing and startup task out of `App`.
 - CI hardened: pinned actions, least-privilege permissions. Supported .NET analyzers. Command line build without administrator rights.
-- Releases publish `.sha256` and `checksums.txt`. This repo is also a Scoop bucket.
+- Each release publishes `RamSweep.exe`, `RamSweep-SelfContained.exe` and a `.sha256` for each. This repo is also a Scoop bucket.
 - Donation prompts removed.
 
 ## Screenshots

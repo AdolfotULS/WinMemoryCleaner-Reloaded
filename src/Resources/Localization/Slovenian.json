@@ -109,6 +109,7 @@
   "ThemeSystem": "sistemska",
   "TrayBehavior": "vedenje sistemske vrstice",
   "TrayIcon": "ikona v opravilni vrstici",
+  "UpdateFailed": "različica {0} je na voljo, vendar je ni bilo mogoče samodejno namestiti. kliknite tukaj, da jo prenesete",
   "UpdatedToVersion": "posodobljeno na različico {0}",
   "Used": "uporabljeno",
   "UseTransparentBackground": "uporabi prosojno ozadje",

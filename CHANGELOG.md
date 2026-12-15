@@ -2,6 +2,14 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.32
+
+**2026-12-15**
+
+- If a newer version is found but cannot be installed automatically, a notification says so; clicking it opens the latest release on GitHub to download it by hand
+- Releases only publish `RamSweep.exe`, `RamSweep-SelfContained.exe` and their `.sha256`: the zip, `checksums.txt` and the copies under the old name `WinMemoryCleaner-Reloaded.exe` are gone. Versions 3.0.28 and earlier no longer update themselves; download RamSweep from the latest release
+- The release notes are this changelog entry instead of the merge commit message
+
 ### 3.0.31
 
 **2026-12-15**

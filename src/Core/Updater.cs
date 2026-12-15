@@ -126,6 +126,7 @@ namespace RamSweep
                 else
                     Logger.Error(new Exception("Checksum download failed.", e.Error));
 
+                SuggestManualDownload(updateInfo);
                 DeleteTempDirectory(updateInfo);
                 Reset();
                 return;
@@ -177,6 +178,7 @@ namespace RamSweep
                 {
                     Logger.Error("Update rejected: " + reason);
 
+                    SuggestManualDownload(updateInfo);
                     DeleteTempDirectory(updateInfo);
                     Reset();
                     return;
@@ -218,6 +220,7 @@ namespace RamSweep
             {
                 Logger.Error(ex);
 
+                SuggestManualDownload(updateInfo);
                 DeleteTempDirectory(updateInfo);
                 Reset();
             }
@@ -242,6 +245,7 @@ namespace RamSweep
             {
                 Logger.Error(ex);
 
+                SuggestManualDownload(updateInfo);
                 DeleteTempDirectory(updateInfo);
                 Reset();
             }
@@ -278,6 +282,27 @@ namespace RamSweep
 
             // _client is assigned in Update() before any download starts; Reset() clears it only when the update flow ends
             _client!.DownloadStringAsync(Constants.App.Repository.LatestSha256Uri, updateInfo);
+        }
+
+        /// <summary>
+        /// A newer version exists but could not be installed automatically: the notification links to the latest release on GitHub to download it by hand.
+        /// </summary>
+        private static void SuggestManualDownload(UpdateInfo? updateInfo)
+        {
+            // Without a newer version (the version check itself failed) there is nothing to suggest
+            if (updateInfo?.NewestVersion == null)
+                return;
+
+            try
+            {
+                var version = string.Format(Localizer.Culture, Constants.App.VersionFormat, updateInfo.NewestVersion.Major, updateInfo.NewestVersion.Minor, updateInfo.NewestVersion.Build);
+
+                DependencyInjection.Container.Resolve<INotificationService>().Notify(string.Format(Localizer.Culture, Localizer.String.UpdateFailed, version), Constants.App.Title, 10, Enums.Icon.Notification.Warning, Constants.App.Repository.LatestReleaseUri);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex);
+            }
         }
 
         private static void Reset()

@@ -109,6 +109,7 @@
   "ThemeSystem": "システム",
   "TrayBehavior": "トレイの動作",
   "TrayIcon": "トレイのアイコン",
+  "UpdateFailed": "バージョン {0} が利用可能ですが、自動でインストールできませんでした。ここをクリックしてダウンロードしてください",
   "UpdatedToVersion": "バージョン {0} に更新しました",
   "Used": "使用済み",
   "UseTransparentBackground": "透明な背景を使用",

@@ -109,6 +109,7 @@
   "ThemeSystem": "system",
   "TrayBehavior": "oppførsel for systemkurven",
   "TrayIcon": "systemikon",
+  "UpdateFailed": "versjon {0} er tilgjengelig, men kunne ikke installeres automatisk. klikk her for å laste den ned",
   "UpdatedToVersion": "oppdatert versjon {0}",
   "Used": "brukt",
   "UseTransparentBackground": "bruk gjennomsiktig bakgrunn",

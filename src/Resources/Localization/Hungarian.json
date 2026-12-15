@@ -109,6 +109,7 @@
   "ThemeSystem": "rendszer",
   "TrayBehavior": "tálcaikon viselkedése",
   "TrayIcon": "tálcaikon",
+  "UpdateFailed": "elérhető a(z) {0} verzió, de nem sikerült automatikusan telepíteni. kattintson ide a letöltéshez",
   "UpdatedToVersion": "frissítve erre a verzióra: {0}",
   "Used": "foglalt",
   "UseTransparentBackground": "átlátszó háttér használata",

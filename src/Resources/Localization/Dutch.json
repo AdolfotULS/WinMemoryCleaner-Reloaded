@@ -109,6 +109,7 @@
   "ThemeSystem": "systeem",
   "TrayBehavior": "gedrag van systeemvak",
   "TrayIcon": "systeemvakpictogram",
+  "UpdateFailed": "versie {0} is beschikbaar, maar kon niet automatisch worden geïnstalleerd. klik hier om deze te downloaden",
   "UpdatedToVersion": "bijgewerkt naar versie {0}",
   "Used": "gebruikt",
   "UseTransparentBackground": "transparante achtergrond gebruiken",
