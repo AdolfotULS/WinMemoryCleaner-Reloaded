@@ -351,7 +351,7 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
-        /// Shows, restores and activates the main window.
+        /// Shows, restores and activates the main window (second instance launched).
         /// </summary>
         private void ShowMainWindow()
         {
@@ -360,17 +360,82 @@ namespace WinMemoryCleaner
                 if (MainWindow == null)
                     return;
 
-                MainWindow.Show();
+                ShowAndActivateMainWindow();
+            }
+        }
 
-                if (MainWindow.WindowState == WindowState.Minimized)
-                    MainWindow.WindowState = WindowState.Normal;
+        /// <summary>
+        /// Shows, restores and activates the main window. When Windows rejects the window (for example its handle is no longer valid
+        /// after the session changes, as in Parallels Coherence mode: upstream issue #175), the window is replaced by a new one
+        /// instead of staying unusable. Call it while holding <see cref="_showHidelock" />.
+        /// </summary>
+        private void ShowAndActivateMainWindow()
+        {
+            try
+            {
+                ShowAndActivate(MainWindow);
+            }
+            catch (Exception e) when (IsBrokenWindowException(e))
+            {
+                Logger.Warning("The main window could not be shown and is created again: " + e.GetMessage());
 
-                MainWindow.ShowInTaskbar = true;
-                MainWindow.Activate();
-                MainWindow.Focus();
+                RecreateMainWindow();
+                ShowAndActivate(MainWindow);
+            }
+        }
 
-                MainWindow.SetCurrentValue(Window.TopmostProperty, true);
-                MainWindow.SetCurrentValue(Window.TopmostProperty, Settings.AlwaysOnTop);
+        /// <summary>
+        /// Shows, restores and activates the specified window.
+        /// </summary>
+        /// <param name="window">The window.</param>
+        private static void ShowAndActivate(Window window)
+        {
+            // Restore before showing, so a minimized window does not appear minimized and then animate
+            if (window.WindowState == WindowState.Minimized)
+                window.WindowState = WindowState.Normal;
+
+            window.Show();
+
+            window.ShowInTaskbar = true;
+            window.Activate();
+            window.Focus();
+
+            window.SetCurrentValue(Window.TopmostProperty, true);
+            window.SetCurrentValue(Window.TopmostProperty, Settings.AlwaysOnTop);
+        }
+
+        /// <summary>
+        /// Determines whether the exception means the window itself is no longer usable, so a new window can fix it.
+        /// </summary>
+        /// <param name="exception">The exception thrown while showing the window.</param>
+        /// <returns><c>true</c> if a new window should be created; otherwise, <c>false</c>.</returns>
+        internal static bool IsBrokenWindowException(Exception exception)
+        {
+            // ArgumentException: invalid window handle or placement; InvalidOperationException: the window was already closed;
+            // Win32Exception: the native window could not be shown
+            return exception is ArgumentException or InvalidOperationException or Win32Exception;
+        }
+
+        /// <summary>
+        /// Replaces the main window with a new one.
+        /// </summary>
+        private void RecreateMainWindow()
+        {
+            var oldWindow = MainWindow;
+
+            // Create the new window first: closing the only window before that would shut the app down (ShutdownMode.OnLastWindowClose)
+            MainWindow = new MainWindow();
+
+            if (oldWindow == null)
+                return;
+
+            try
+            {
+                oldWindow.Close();
+            }
+            catch (Exception e)
+            {
+                Logger.Debug(e, "The broken main window could not be closed.");
             }
         }
 
@@ -562,16 +627,7 @@ namespace WinMemoryCleaner
                         // A minimized window is still Visible, so restore it instead of hiding it
                         if (MainWindow.Visibility != Visibility.Visible || MainWindow.WindowState == WindowState.Minimized)
                         {
-                            MainWindow.Show();
-
-                            MainWindow.WindowState = WindowState.Normal;
-
-                            MainWindow.Activate();
-                            MainWindow.Focus();
-
-                            MainWindow.SetCurrentValue(Window.TopmostProperty, true);
-                            MainWindow.SetCurrentValue(Window.TopmostProperty, Settings.AlwaysOnTop);
-                            MainWindow.ShowInTaskbar = true;
+                            ShowAndActivateMainWindow();
 
                             // Focus the Optimize button when restoring from notification area
                             MainWindow.Dispatcher.BeginInvoke((Action)(() =>
@@ -817,11 +873,14 @@ namespace WinMemoryCleaner
         public static void ReleaseMemory()
         {
             // Garbage Collector
+            // One forced, compacting collection. It never waits for pending finalizers: that wait has no timeout,
+            // so a single finalizer that blocks would freeze the caller (the UI thread on a tray icon click, or an optimization).
+            // Objects with finalizers are freed by the next collection instead.
             try
             {
-                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
-                GC.WaitForPendingFinalizers();
-                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced);
+                // The large object heap is not compacted by default; compact it once so its free space can be returned
+                System.Runtime.GCSettings.LargeObjectHeapCompactionMode = System.Runtime.GCLargeObjectHeapCompactionMode.CompactOnce;
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Forced, blocking: true, compacting: true);
             }
             catch
             {

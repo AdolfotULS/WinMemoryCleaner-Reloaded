@@ -49,7 +49,10 @@ namespace WinMemoryCleaner
                 _viewModel.OnLanguageChangeCompleted += Refresh;
                 _viewModel.OnNavigateUriCommandCompleted += OnNavigateUriCommandCompleted;
                 _viewModel.OnOptimizeCommandCompleted += OnOptimizeCommandCompleted;
-                _viewModel.OnRemoveProcessFromExclusionListCommandCompleted += () => SetFocusTo(ProcessExclusionList);
+                _viewModel.OnRemoveProcessFromExclusionListCommandCompleted += OnRemoveProcessFromExclusionListCommandCompleted;
+
+                // The view model outlives this window (it is replaced when it breaks), so stop listening once closed
+                Closed += (s, e) => DetachViewModel();
             }
 
             // Slider
@@ -126,11 +129,31 @@ namespace WinMemoryCleaner
         }
 
         /// <summary>
+        /// Stops listening to the view model events.
+        /// </summary>
+        private void DetachViewModel()
+        {
+            _viewModel.OnAddProcessToExclusionListCommandCompleted -= OnAddProcessToExclusionListCommandCompleted;
+            _viewModel.OnLanguageChangeCompleted -= Refresh;
+            _viewModel.OnNavigateUriCommandCompleted -= OnNavigateUriCommandCompleted;
+            _viewModel.OnOptimizeCommandCompleted -= OnOptimizeCommandCompleted;
+            _viewModel.OnRemoveProcessFromExclusionListCommandCompleted -= OnRemoveProcessFromExclusionListCommandCompleted;
+        }
+
+        /// <summary>
         /// Called when the add process to exclusion list command is completed.
         /// </summary>
         private void OnAddProcessToExclusionListCommandCompleted()
         {
             ProcessExclusionScrollViewer.ScrollToEnd();
+        }
+
+        /// <summary>
+        /// Called when the remove process from exclusion list command is completed.
+        /// </summary>
+        private void OnRemoveProcessFromExclusionListCommandCompleted()
+        {
+            SetFocusTo(ProcessExclusionList);
         }
 
         /// <summary>
