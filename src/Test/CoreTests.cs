@@ -886,6 +886,7 @@ namespace RamSweep.Test
 
             private int _autoOptimizationInterval;
             private int _autoOptimizationMemoryUsage;
+            private bool _autoOptimizationSafeMode;
             private bool _skipAutoOptimizationOnFullScreen;
             private int _standbyListThreshold;
 
@@ -894,10 +895,14 @@ namespace RamSweep.Test
             {
                 _autoOptimizationInterval = Settings.AutoOptimizationInterval;
                 _autoOptimizationMemoryUsage = Settings.AutoOptimizationMemoryUsage;
+                _autoOptimizationSafeMode = Settings.AutoOptimizationSafeMode;
                 _skipAutoOptimizationOnFullScreen = Settings.SkipAutoOptimizationOnFullScreen;
                 _standbyListThreshold = Settings.StandbyListThreshold;
 
+                // These tests cover the standby list threshold and the triggers; the safe mode has its own tests (EngineSafetyTests)
+                Settings.AutoOptimizationSafeMode = false;
                 Settings.SkipAutoOptimizationOnFullScreen = false;
+                OptimizationPolicy.ResetLowGainRuns();
             }
 
             [TearDown]
@@ -905,8 +910,10 @@ namespace RamSweep.Test
             {
                 Settings.AutoOptimizationInterval = _autoOptimizationInterval;
                 Settings.AutoOptimizationMemoryUsage = _autoOptimizationMemoryUsage;
+                Settings.AutoOptimizationSafeMode = _autoOptimizationSafeMode;
                 Settings.SkipAutoOptimizationOnFullScreen = _skipAutoOptimizationOnFullScreen;
                 Settings.StandbyListThreshold = _standbyListThreshold;
+                OptimizationPolicy.ResetLowGainRuns();
             }
 
             private static Memory CreateMemoryWithStandbyList(long standbyListBytes)
@@ -921,7 +928,7 @@ namespace RamSweep.Test
             {
                 Settings.StandbyListThreshold = 4;
 
-                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Manual, AllAreas, CreateMemoryWithStandbyList(1 * Gigabyte));
+                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Manual, AllAreas, CreateMemoryWithStandbyList(1 * Gigabyte), null);
 
                 Assert.AreEqual(AllAreas, areas);
             }
@@ -931,7 +938,7 @@ namespace RamSweep.Test
             {
                 Settings.StandbyListThreshold = 0;
 
-                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Schedule, AllAreas, CreateMemoryWithStandbyList(1 * Gigabyte));
+                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Schedule, AllAreas, CreateMemoryWithStandbyList(1 * Gigabyte), null);
 
                 Assert.AreEqual(AllAreas, areas);
             }
@@ -942,7 +949,7 @@ namespace RamSweep.Test
             {
                 Settings.StandbyListThreshold = 4;
 
-                var areas = OptimizationPolicy.GetMemoryAreas(reason, AllAreas | Enums.Memory.Areas.StandbyListLowPriority, CreateMemoryWithStandbyList(4 * Gigabyte));
+                var areas = OptimizationPolicy.GetMemoryAreas(reason, AllAreas | Enums.Memory.Areas.StandbyListLowPriority, CreateMemoryWithStandbyList(4 * Gigabyte), null);
 
                 Assert.AreEqual(Enums.Memory.Areas.CombinedPageList | Enums.Memory.Areas.WorkingSet, areas);
             }
@@ -952,7 +959,7 @@ namespace RamSweep.Test
             {
                 Settings.StandbyListThreshold = 4;
 
-                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Schedule, AllAreas, CreateMemoryWithStandbyList(5 * Gigabyte));
+                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Schedule, AllAreas, CreateMemoryWithStandbyList(5 * Gigabyte), null);
 
                 Assert.AreEqual(AllAreas, areas);
             }
@@ -962,7 +969,7 @@ namespace RamSweep.Test
             {
                 Settings.StandbyListThreshold = 4;
 
-                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Schedule, AllAreas, CreateMemoryWithStandbyList(0));
+                var areas = OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason.Schedule, AllAreas, CreateMemoryWithStandbyList(0), null);
 
                 Assert.AreEqual(AllAreas, areas);
             }

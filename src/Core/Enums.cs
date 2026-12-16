@@ -68,6 +68,20 @@ namespace RamSweep
                     Schedule,
                     ProcessStart
                 }
+
+                /// <summary>
+                /// What the working set step does with a process (<see cref="TrimPlanner" />)
+                /// </summary>
+                public enum TrimDecision
+                {
+                    Trim,
+                    Excluded,
+                    Protected,
+                    NotIdle,
+                    OtherSession,
+                    RecentlyTrimmed,
+                    Budget
+                }
             }
 
             public enum Unit { B, KB, MB, GB, TB, PB, EB, ZB, YB }

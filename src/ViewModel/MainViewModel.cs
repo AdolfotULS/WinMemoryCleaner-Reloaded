@@ -1204,6 +1204,63 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Gets or sets how long (minutes) an app must have been idle before an automatic optimization trims it (0 = off).
+        /// </summary>
+        public int AutoOptimizationIdleMinutes
+        {
+            get { return Settings.AutoOptimizationIdleMinutes; }
+            set
+            {
+                try
+                {
+                    IsBusy = true;
+
+                    Settings.AutoOptimizationIdleMinutes = Math.Max(0, Math.Min(Settings.MaxAutoOptimizationIdleMinutes, value));
+                    Settings.Save();
+
+                    RaisePropertyChanged();
+                    RaisePropertyChanged(() => AutoOptimizationIdleMinutesDescription);
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Gets the automatic optimization idle time description.
+        /// </summary>
+        public string AutoOptimizationIdleMinutesDescription
+        {
+            get { return string.Format(Localizer.Culture, Localizer.String.AutoOptimizationIdleMinutes, AutoOptimizationIdleMinutes); }
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether automatic optimizations skip the areas that can freeze the machine.
+        /// </summary>
+        public bool AutoOptimizationSafeMode
+        {
+            get { return Settings.AutoOptimizationSafeMode; }
+            set
+            {
+                try
+                {
+                    IsBusy = true;
+
+                    Settings.AutoOptimizationSafeMode = value;
+                    Settings.Save();
+
+                    RaisePropertyChanged();
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
+        }
+
+        /// <summary>
         /// Gets or sets a value indicating whether [skip automatic optimization while a fullscreen app is running].
         /// </summary>
         /// <value>
@@ -2292,6 +2349,11 @@ namespace RamSweep
             {
                 try
                 {
+                    // Process activity (idle time, recent foreground apps) and hard page faults for automatic optimizations.
+                    // Sampled even while busy, so an optimization does not look like activity; both fail silently.
+                    ProcessActivityTracker.Current.Sample();
+                    HardFaultMonitor.Sample();
+
                     // Skip the refresh while busy, but still wait below (no busy-spin)
                     if (!IsBusy)
                     {
@@ -2467,6 +2529,9 @@ namespace RamSweep
                     // Free memory gained and available memory gained (purging the standby list only moves memory between them)
                     var result = OptimizationResult.Measure(memoryBefore, Computer.Memory);
                     var physicalResult = result.Format(Localizer.String.MemoryFreedWithAvailable, Localizer.String.MemoryAvailableChange, Localizer.String.MemoryUnchanged, Localizer.Culture);
+
+                    // Automatic runs that free little back off the memory usage check
+                    OptimizationPolicy.RecordOptimizationResult(reason, result.AvailableBytes);
                     var virtualReleased = (Computer.Memory.Virtual.Free.Bytes > tempVirtualAvailable ? Computer.Memory.Virtual.Free.Bytes - tempVirtualAvailable : tempVirtualAvailable - Computer.Memory.Virtual.Free.Bytes).ToMemoryUnit();
 
                     // The number the result is about, as a share of the installed RAM

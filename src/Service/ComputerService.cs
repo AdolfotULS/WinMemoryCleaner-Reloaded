@@ -23,6 +23,12 @@ namespace RamSweep
         // "Memory Compression" is the name reported by Process.ProcessName (Windows 10+), "MemCompression" is kept as a fallback
         private static readonly string[] _memoryCompressionProcessNames = { "Memory Compression", "MemCompression" };
 
+        private const int ErrorInvalidParameter = 87; // ERROR_INVALID_PARAMETER: OpenProcess on a process that already exited
+
+        // Processes trimmed recently (all instances, so the app's hotkey and schedule share it), see TrimPlanner.IsRecentlyTrimmed
+        private static readonly Dictionary<ProcessKey, TrimRecord> _trimHistory = new Dictionary<ProcessKey, TrimRecord>();
+        private static readonly object _trimHistoryLock = new object();
+
         private Memory _memory = new Memory(new Structs.Windows.MemoryStatusEx());
         private volatile int _memoryListInformationState; // 0 = unknown, 1 = available, -1 = unavailable (privilege not held or not supported)
         private OperatingSystem? _operatingSystem;
@@ -314,15 +320,6 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Determines whether the process is the protected "Memory Compression" process.
-        /// </summary>
-        /// <param name="processName">The process name</param>
-        private static bool IsMemoryCompressionProcess(string processName)
-        {
-            return _memoryCompressionProcessNames.Contains(processName, StringComparer.OrdinalIgnoreCase);
-        }
-
-        /// <summary>
         /// Determines whether an NTSTATUS code means the information class is not supported
         /// (e.g. Combined Page List with VBS/HVCI enabled).
         /// </summary>
@@ -454,13 +451,11 @@ namespace RamSweep
             var stopwatch = new Stopwatch();
             var value = (byte)0;
 
-            // Computed per call, so overlapping optimizations (schedule and hotkey) never share or overwrite each other's exclusion
-            var excludedForegroundProcess = OptimizationPolicy.GetExcludedForegroundProcess(reason);
-
             var error = new LogOptimizationData { Reason = optimizationReason };
             var info = new LogOptimizationData { Reason = optimizationReason };
 
-            foreach (var step in GetOptimizationSteps(areas, excludedForegroundProcess))
+            // Everything a run excludes or protects is computed inside its own step, so overlapping optimizations (schedule and hotkey) never share it
+            foreach (var step in GetOptimizationSteps(areas, reason))
             {
                 try
                 {
@@ -551,30 +546,32 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Gets the optimization steps for the selected memory areas, in the order they run.
+        /// Gets the optimization steps of a manual run for the selected memory areas, in the order they run.
         /// </summary>
         /// <param name="areas">The memory areas.</param>
         /// <returns>The steps to run.</returns>
         internal IList<OptimizationStep> GetOptimizationSteps(Enums.Memory.Areas areas)
         {
-            return GetOptimizationSteps(areas, null);
+            return GetOptimizationSteps(areas, Enums.Memory.Optimization.Reason.Manual);
         }
 
         /// <summary>
-        /// Gets the optimization steps for the selected memory areas, in the order they run.
+        /// Gets the optimization steps for the selected memory areas, in the order they run:
+        /// <list type="number">
+        /// <item>Modified page list: writes dirty pages to disk, which moves them to the standby list, so the purge below can free them too.</item>
+        /// <item>Standby list: purged before anything is trimmed. Purging it after the working set step would discard the pages that step
+        /// just moved there, and the apps would have to read them back from disk (hard faults: the stutter/freeze this order avoids).</item>
+        /// <item>System file cache, then modified file cache: the cache trimmed first is flushed with the volumes.</item>
+        /// <item>Combined page list and registry cache: independent of the lists above.</item>
+        /// <item>Working set: last, so the trimmed pages stay on the standby list and an app that needs them back gets them from RAM (soft fault).</item>
+        /// </list>
         /// </summary>
         /// <param name="areas">The memory areas.</param>
-        /// <param name="excludedForegroundProcess">The foreground process the working set step leaves untouched; <c>null</c> for none.</param>
+        /// <param name="reason">The optimization reason (automatic runs trim with <see cref="TrimPlanner" /> rules).</param>
         /// <returns>The steps to run.</returns>
-        internal IList<OptimizationStep> GetOptimizationSteps(Enums.Memory.Areas areas, string? excludedForegroundProcess)
+        internal IList<OptimizationStep> GetOptimizationSteps(Enums.Memory.Areas areas, Enums.Memory.Optimization.Reason reason)
         {
             var steps = new List<OptimizationStep>();
-
-            if ((areas & Enums.Memory.Areas.WorkingSet) != 0)
-                steps.Add(new OptimizationStep(Enums.Memory.Areas.WorkingSet, Localizer.String.WorkingSet, () => OptimizeWorkingSet(excludedForegroundProcess)));
-
-            if ((areas & Enums.Memory.Areas.SystemFileCache) != 0)
-                steps.Add(new OptimizationStep(Enums.Memory.Areas.SystemFileCache, Localizer.String.SystemFileCache, OptimizeSystemFileCache));
 
             if ((areas & Enums.Memory.Areas.ModifiedPageList) != 0)
                 steps.Add(new OptimizationStep(Enums.Memory.Areas.ModifiedPageList, Localizer.String.ModifiedPageList, OptimizeModifiedPageList));
@@ -586,14 +583,20 @@ namespace RamSweep
                 steps.Add(new OptimizationStep(lowPriority ? Enums.Memory.Areas.StandbyListLowPriority : Enums.Memory.Areas.StandbyList, lowPriority ? Localizer.String.StandbyListLowPriority : Localizer.String.StandbyList, () => OptimizeStandbyList(lowPriority)));
             }
 
+            if ((areas & Enums.Memory.Areas.SystemFileCache) != 0)
+                steps.Add(new OptimizationStep(Enums.Memory.Areas.SystemFileCache, Localizer.String.SystemFileCache, OptimizeSystemFileCache));
+
+            if ((areas & Enums.Memory.Areas.ModifiedFileCache) != 0)
+                steps.Add(new OptimizationStep(Enums.Memory.Areas.ModifiedFileCache, Localizer.String.ModifiedFileCache, OptimizeModifiedFileCache));
+
             if ((areas & Enums.Memory.Areas.CombinedPageList) != 0)
                 steps.Add(new OptimizationStep(Enums.Memory.Areas.CombinedPageList, Localizer.String.CombinedPageList, OptimizeCombinedPageList));
 
             if ((areas & Enums.Memory.Areas.RegistryCache) != 0)
                 steps.Add(new OptimizationStep(Enums.Memory.Areas.RegistryCache, Localizer.String.RegistryCache, OptimizeRegistryCache));
 
-            if ((areas & Enums.Memory.Areas.ModifiedFileCache) != 0)
-                steps.Add(new OptimizationStep(Enums.Memory.Areas.ModifiedFileCache, Localizer.String.ModifiedFileCache, OptimizeModifiedFileCache));
+            if ((areas & Enums.Memory.Areas.WorkingSet) != 0)
+                steps.Add(new OptimizationStep(Enums.Memory.Areas.WorkingSet, Localizer.String.WorkingSet, () => OptimizeWorkingSet(reason)));
 
             return steps;
         }
@@ -822,35 +825,144 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Adds the foreground process to a process exclusion list (with and without ".exe"). A null or blank name adds nothing.
+        /// Creates what the working set step of a run knows to pick the processes to trim (shared with <see cref="GetDryRunReport" />).
+        /// Manual runs only honor the exclusion list. Automatic runs also skip other sessions, the apps in use
+        /// (with <see cref="Settings.ExcludeForegroundApp" />), recently trimmed processes and, while the app samples them
+        /// (not in the service or a one-shot run) and memory is not critically low, the processes that were not idle for
+        /// <see cref="Settings.AutoOptimizationIdleMinutes" /> minutes.
         /// </summary>
-        /// <param name="processExclusionList">The process exclusion list.</param>
-        /// <param name="excludedForegroundProcess">The foreground process name; <c>null</c> for none.</param>
-        internal static void AddForegroundExclusion(ICollection<string> processExclusionList, string? excludedForegroundProcess)
+        /// <param name="reason">The optimization reason.</param>
+        /// <param name="processes">The running processes.</param>
+        /// <param name="now">The current time (UTC).</param>
+        /// <returns>The context.</returns>
+        internal TrimContext CreateTrimContext(Enums.Memory.Optimization.Reason reason, IList<ProcessEntry> processes, DateTime now)
         {
-            if (excludedForegroundProcess is null || string.IsNullOrWhiteSpace(excludedForegroundProcess))
+            var isAutomatic = reason != Enums.Memory.Optimization.Reason.Manual;
+            var context = new TrimContext(isAutomatic, now) { ExcludedNames = GetProcessExclusionListSnapshot() };
+
+            if (!isAutomatic)
+                return context;
+
+            context.OwnSessionId = ProcessProtection.GetOwnSessionId();
+            context.History = GetTrimHistory(now);
+
+            if (Settings.ExcludeForegroundApp)
+                context.Protected = ProcessProtection.GetProtectedProcesses(processes);
+
+            var idleMinutes = Settings.AutoOptimizationIdleMinutes;
+            var tracker = ProcessActivityTracker.Current;
+
+            if (idleMinutes > 0 && tracker.IsActive(now) && !OptimizationPolicy.HasLowAvailableMemory(Memory))
+            {
+                var minimum = TimeSpan.FromMinutes(idleMinutes);
+
+                context.IsIdle = key => tracker.IsIdle(key, now, minimum);
+            }
+
+            return context;
+        }
+
+        /// <summary>
+        /// Describes what an optimization would do, without changing anything: the memory areas, in the order they would run,
+        /// and what the working set step would do with every process (and why it would skip it).
+        /// </summary>
+        /// <param name="reason">The optimization reason the run simulates.</param>
+        /// <param name="areas">The selected memory areas.</param>
+        /// <returns>The report (English, for the log and the console).</returns>
+        public string GetDryRunReport(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas areas)
+        {
+            var report = new StringBuilder();
+            var isAutomatic = reason != Enums.Memory.Optimization.Reason.Manual;
+            var effectiveAreas = OptimizationPolicy.GetMemoryAreas(reason, areas, Memory);
+
+            report.AppendLine(string.Format(CultureInfo.InvariantCulture, "Dry run ({0} optimization): nothing is changed.", isAutomatic ? "automatic" : "manual"));
+            report.AppendLine(string.Format(CultureInfo.InvariantCulture, "Selected areas: {0}", areas));
+
+            var steps = GetOptimizationSteps(effectiveAreas, reason);
+
+            report.AppendLine(string.Format(CultureInfo.InvariantCulture, "Areas that would run, in order: {0}", steps.Count > 0 ? string.Join(", ", steps.Select(step => step.Area.ToString()).ToArray()) : "none"));
+
+            if ((effectiveAreas & Enums.Memory.Areas.WorkingSet) == 0)
+                return report.ToString();
+
+            if (!isAutomatic && Settings.ProcessExclusionList.Count == 0)
+            {
+                report.AppendLine("Working set: every process at once (system-wide), there is no exclusion list.");
+                return report.ToString();
+            }
+
+            var now = DateTime.UtcNow;
+            var processes = ProcessSnapshot.Take();
+            var context = CreateTrimContext(reason, processes, now);
+            var candidates = TrimPlanner.Plan(processes, context);
+
+            if (isAutomatic && context.IsIdle == null)
+                report.AppendLine("Idle filter: not applied (off, memory critically low, or no activity history in this process).");
+
+            report.AppendLine(string.Format(CultureInfo.InvariantCulture, "Working set: the trim stops after {0:0} s; processes still waiting then are skipped (budget).", TrimPlanner.GetBudget(isAutomatic).TotalSeconds));
+            report.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0,-16} {1,10}  {2}", "Decision", "Working set", "Process"));
+
+            foreach (var candidate in candidates)
+                report.AppendLine(string.Format(CultureInfo.InvariantCulture, "{0,-16} {1,7:0.0} MB  {2}", candidate.Decision, candidate.Process.WorkingSet / 1048576.0, candidate.Process));
+
+            report.Append(FormatTrimSummary(candidates));
+
+            return report.ToString();
+        }
+
+        /// <summary>
+        /// Summarizes how many processes got each decision.
+        /// </summary>
+        /// <param name="candidates">The candidates.</param>
+        /// <returns>The summary, e.g. "Trim: 12, Protected: 4".</returns>
+        internal static string FormatTrimSummary(IEnumerable<TrimCandidate> candidates)
+        {
+            return string.Join(", ", candidates
+                .GroupBy(candidate => candidate.Decision)
+                .OrderBy(group => group.Key)
+                .Select(group => string.Format(CultureInfo.InvariantCulture, "{0}: {1}", group.Key, group.Count()))
+                .ToArray());
+        }
+
+        /// <summary>
+        /// Gets a copy of the recent trims, forgetting the ones older than <see cref="TrimPlanner.RetrimWindow" />.
+        /// </summary>
+        /// <param name="now">The current time (UTC).</param>
+        private static Dictionary<ProcessKey, TrimRecord> GetTrimHistory(DateTime now)
+        {
+            lock (_trimHistoryLock)
+            {
+                foreach (var old in _trimHistory.Where(pair => now - pair.Value.Time >= TrimPlanner.RetrimWindow || now < pair.Value.Time).Select(pair => pair.Key).ToList())
+                    _trimHistory.Remove(old);
+
+                return new Dictionary<ProcessKey, TrimRecord>(_trimHistory);
+            }
+        }
+
+        private static void RecordTrim(ProcessEntry process, DateTime now)
+        {
+            // Without a start time a reused ID could be taken for the same process
+            if (process.CreateTime == 0)
                 return;
 
-            processExclusionList.Add(excludedForegroundProcess);
-            processExclusionList.Add(excludedForegroundProcess + ".exe");
+            lock (_trimHistoryLock)
+                _trimHistory[process.Key] = new TrimRecord(now, process.WorkingSet);
         }
 
         /// <summary>
         /// Optimize the working set.
         /// </summary>
-        /// <param name="excludedForegroundProcess">The foreground process to leave untouched; <c>null</c> for none.</param>
-        private void OptimizeWorkingSet(string? excludedForegroundProcess)
+        /// <param name="reason">The optimization reason (automatic runs pick the processes with <see cref="TrimPlanner" />).</param>
+        private void OptimizeWorkingSet(Enums.Memory.Optimization.Reason reason)
         {
             // Windows minimum version
             if (!OperatingSystem.HasWorkingSet)
                 throw new Exception(string.Format(Localizer.Culture, Localizer.String.ErrorMemoryAreaOptimizationNotSupported, Localizer.String.WorkingSet));
 
             var errors = new StringBuilder();
-            var processExclusionList = GetProcessExclusionListSnapshot();
+            var isAutomatic = reason != Enums.Memory.Optimization.Reason.Manual;
 
-            AddForegroundExclusion(processExclusionList, excludedForegroundProcess);
-
-            if (processExclusionList.Count > 0)
+            if (isAutomatic || Settings.ProcessExclusionList.Count > 0)
             {
                 // PROCESS_QUERY_LIMITED_INFORMATION does not exist before Windows Vista
                 var processAccess = Constants.Windows.ProcessAccess.SetQuota | (OperatingSystem.IsWindowsVistaOrGreater ? Constants.Windows.ProcessAccess.QueryLimitedInformation : Constants.Windows.ProcessAccess.QueryInformation);
@@ -859,55 +971,59 @@ namespace RamSweep
                 if (!SetIncreasePrivilege(Constants.Windows.Privilege.SeDebugName))
                     throw new Exception(string.Format(Localizer.Culture, Localizer.String.ErrorAdminPrivilegeRequired, Constants.Windows.Privilege.SeDebugName));
 
-                // Every Process returned by GetProcesses holds a handle, so all of them (excluded ones too) are disposed
-                foreach (var process in Process.GetProcesses())
+                var now = DateTime.UtcNow;
+                var processes = ProcessSnapshot.Take();
+                var candidates = TrimPlanner.Plan(processes, CreateTrimContext(reason, processes, now));
+                var budget = TrimPlanner.GetBudget(isAutomatic);
+
+                // The budget counts from here, not from the start of the optimization
+                var stopwatch = Stopwatch.StartNew();
+
+                for (var i = 0; i < candidates.Count; i++)
                 {
-                    if (process == null)
+                    var candidate = candidates[i];
+
+                    if (candidate.Decision != Enums.Memory.Optimization.TrimDecision.Trim)
                         continue;
 
-                    using (process)
+                    if (stopwatch.Elapsed >= budget)
                     {
-                        var processName = string.Empty;
+                        var cut = TrimPlanner.CutByBudget(candidates, i);
+
+                        Logger.Information(string.Format(CultureInfo.InvariantCulture, "Working set: stopped after {0:0.0} s (time budget), {1} processes left untrimmed", stopwatch.Elapsed.TotalSeconds, cut));
+                        break;
+                    }
+
+                    try
+                    {
+                        // process.Handle requests PROCESS_ALL_ACCESS, which fails on protected processes: request only what EmptyWorkingSet needs
+                        var processHandle = NativeMethods.OpenProcess(processAccess, false, candidate.Process.Id);
+
+                        if (processHandle == IntPtr.Zero)
+                            throw new Win32Exception(Marshal.GetLastWin32Error());
 
                         try
                         {
-                            var processId = process.Id;
-                            processName = process.ProcessName;
-
-                            // System Idle Process (0), System (4) and Memory Compression are protected and must not be trimmed
-                            if (processId == 0 || processId == 4 || IsMemoryCompressionProcess(processName))
-                                continue;
-
-                            if (processExclusionList.Contains(processName))
-                                continue;
-
-                            // process.Handle requests PROCESS_ALL_ACCESS, which fails on protected processes: request only what EmptyWorkingSet needs
-                            var processHandle = NativeMethods.OpenProcess(processAccess, false, processId);
-
-                            if (processHandle == IntPtr.Zero)
+                            if (!NativeMethods.EmptyWorkingSet(processHandle))
                                 throw new Win32Exception(Marshal.GetLastWin32Error());
 
-                            try
-                            {
-                                if (!NativeMethods.EmptyWorkingSet(processHandle))
-                                    throw new Win32Exception(Marshal.GetLastWin32Error());
-                            }
-                            finally
-                            {
-                                NativeMethods.CloseHandle(processHandle);
-                            }
+                            RecordTrim(candidate.Process, now);
                         }
-                        catch (InvalidOperationException)
+                        finally
                         {
-                            // ignored
-                        }
-                        catch (Win32Exception e)
-                        {
-                            if (e.NativeErrorCode != Constants.Windows.SystemErrorCode.ErrorAccessDenied)
-                                errors.Append(string.Format(Localizer.Culture, "{0}: {1} | ", processName, e.GetMessage()));
+                            NativeMethods.CloseHandle(processHandle);
                         }
                     }
+                    catch (Win32Exception e)
+                    {
+                        // Access denied: protected process. Invalid parameter: it exited after the snapshot
+                        if (e.NativeErrorCode != Constants.Windows.SystemErrorCode.ErrorAccessDenied && e.NativeErrorCode != ErrorInvalidParameter)
+                            errors.Append(string.Format(Localizer.Culture, "{0}: {1} | ", candidate.Process.Name, e.GetMessage()));
+                    }
                 }
+
+                if (isAutomatic)
+                    Logger.Debug("Working set: " + FormatTrimSummary(candidates));
 
                 if (errors.Length > 3)
                     errors.Remove(errors.Length - 3, 3);

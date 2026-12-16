@@ -145,6 +145,9 @@ namespace RamSweep
             // Update memory info
             _computer.Memory = _computerService.Memory;
 
+            // Hard page fault rate since the previous check (automatic runs skip the working set while apps page in)
+            HardFaultMonitor.Sample();
+
             // Paused (/Pause, tray menu): no automatic optimizations. The started apps are still read, so they do not trigger one when it resumes
             if (AutoOptimizationPause.IsPaused())
             {
@@ -168,8 +171,16 @@ namespace RamSweep
             var areas = OptimizationPolicy.GetMemoryAreas(reason.Value, Settings.MemoryAreas, _computer.Memory);
 
             if (areas != Enums.Memory.Areas.None)
+            {
+                var availableBefore = _computer.Memory.Physical.Free.Bytes;
+
                 using (Helper.SuspendEfficiencyMode())
                     _computerService.Optimize(reason.Value, areas);
+
+                // Runs that free little back off the memory usage check
+                _computer.Memory = _computerService.Memory;
+                OptimizationPolicy.RecordOptimizationResult(reason.Value, _computer.Memory.Physical.Free.Bytes - availableBefore);
+            }
 
             if (reason.Value == Enums.Memory.Optimization.Reason.Schedule)
                 _lastAutoOptimizationByInterval = DateTimeOffset.Now;

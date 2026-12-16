@@ -44,11 +44,32 @@ namespace RamSweep
 
         #region Properties
 
+        /// <summary>
+        /// Default for <see cref="AutoOptimizationIdleMinutes" />.
+        /// </summary>
+        public const int DefaultAutoOptimizationIdleMinutes = 5;
+
+        /// <summary>
+        /// Maximum for <see cref="AutoOptimizationIdleMinutes" />.
+        /// </summary>
+        public const int MaxAutoOptimizationIdleMinutes = 60;
+
         public static bool AlwaysOnTop { get; set; }
+
+        /// <summary>
+        /// Gets or sets how long (minutes) a process must have been near-idle before an automatic optimization trims it (0 = off).
+        /// </summary>
+        public static int AutoOptimizationIdleMinutes { get; set; }
 
         public static int AutoOptimizationInterval { get; set; }
 
         public static int AutoOptimizationMemoryUsage { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether automatic optimizations skip the areas that can freeze the machine
+        /// (modified page list, registry cache, combined page list) and purge only the low-priority standby list (see <see cref="OptimizationPolicy.GetMemoryAreas(Enums.Memory.Optimization.Reason, Enums.Memory.Areas, Memory)" />).
+        /// </summary>
+        public static bool AutoOptimizationSafeMode { get; set; }
 
         public static bool AutoUpdate { get; set; }
 
@@ -448,8 +469,10 @@ namespace RamSweep
 
             // Default values
             AlwaysOnTop = false;
+            AutoOptimizationIdleMinutes = DefaultAutoOptimizationIdleMinutes;
             AutoOptimizationInterval = 0;
             AutoOptimizationMemoryUsage = 0;
+            AutoOptimizationSafeMode = true;
             AutoUpdate = true;
             CloseAfterOptimization = false;
             CloseToTheNotificationArea = false;
@@ -503,8 +526,11 @@ namespace RamSweep
                 {
                     // Each value is read on its own: an invalid value keeps its default and logs a warning
                     AlwaysOnTop = ReadBool(key, Helper.NameOf(() => AlwaysOnTop), AlwaysOnTop);
+                    // Missing in settings saved by 3.0.35 and earlier: the safe defaults apply (safe mode on, 5 idle minutes)
+                    AutoOptimizationIdleMinutes = Math.Max(0, Math.Min(MaxAutoOptimizationIdleMinutes, ReadInt(key, Helper.NameOf(() => AutoOptimizationIdleMinutes), AutoOptimizationIdleMinutes)));
                     AutoOptimizationInterval = ReadInt(key, Helper.NameOf(() => AutoOptimizationInterval), AutoOptimizationInterval);
                     AutoOptimizationMemoryUsage = ReadInt(key, Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage);
+                    AutoOptimizationSafeMode = ReadBool(key, Helper.NameOf(() => AutoOptimizationSafeMode), AutoOptimizationSafeMode);
                     AutoUpdate = ReadBool(key, Helper.NameOf(() => AutoUpdate), AutoUpdate);
                     CloseAfterOptimization = ReadBool(key, Helper.NameOf(() => CloseAfterOptimization), CloseAfterOptimization);
                     CloseToTheNotificationArea = ReadBool(key, Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea);
@@ -611,8 +637,10 @@ namespace RamSweep
                 if (key != null)
                 {
                     key.SetValue(Helper.NameOf(() => AlwaysOnTop), AlwaysOnTop ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => AutoOptimizationIdleMinutes), AutoOptimizationIdleMinutes);
                     key.SetValue(Helper.NameOf(() => AutoOptimizationInterval), AutoOptimizationInterval);
                     key.SetValue(Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage);
+                    key.SetValue(Helper.NameOf(() => AutoOptimizationSafeMode), AutoOptimizationSafeMode ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => AutoUpdate), AutoUpdate ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => CloseAfterOptimization), CloseAfterOptimization ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea ? 1 : 0);

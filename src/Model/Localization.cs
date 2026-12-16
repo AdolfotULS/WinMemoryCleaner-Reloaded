@@ -13,6 +13,7 @@ namespace RamSweep
         #region Fields
 
         private string _about, _add, _alwaysOnTop, _autoOptimization, _autoOptimizationInterval, _autoUpdate;
+        private string _autoOptimizationIdleMinutes, _autoOptimizationSafeMode, _autoOptimizationSafeModeDescription, _excludeForegroundAppDescription;
         private string _background;
         private string _close, _closeAfterOptimization, _closeToTheNotificationArea, _collapse, _combinedPageList, _createStartMenuShortcut;
         private string _dangerLevel;
@@ -84,6 +85,27 @@ namespace RamSweep
         {
             get { return _autoOptimizationInterval; }
             private set { _autoOptimizationInterval = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string AutoOptimizationIdleMinutes
+        {
+            get { return _autoOptimizationIdleMinutes; }
+            private set { _autoOptimizationIdleMinutes = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string AutoOptimizationSafeMode
+        {
+            get { return _autoOptimizationSafeMode; }
+            private set { _autoOptimizationSafeMode = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string AutoOptimizationSafeModeDescription
+        {
+            get { return _autoOptimizationSafeModeDescription; }
+            private set { _autoOptimizationSafeModeDescription = value.Capitalize(); }
         }
 
         [DataMember]
@@ -434,6 +456,13 @@ namespace RamSweep
         {
             get { return _excludeForegroundApp; }
             private set { _excludeForegroundApp = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string ExcludeForegroundAppDescription
+        {
+            get { return _excludeForegroundAppDescription; }
+            private set { _excludeForegroundAppDescription = value.Capitalize(); }
         }
 
         [DataMember]

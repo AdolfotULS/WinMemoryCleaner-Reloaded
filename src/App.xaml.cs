@@ -275,6 +275,45 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Reports what an optimization would do without changing anything (/DryRun, /DryRun:Manual), combined with /Optimize:areas.
+        /// </summary>
+        /// <param name="reason">The reason the run simulates.</param>
+        /// <param name="memoryAreas">The memory areas. When none, the configured memory areas are used.</param>
+        /// <param name="consoleOutput">if set to <c>true</c> the report is also written to the calling console (without /Silent).</param>
+        /// <param name="hasInvalidMemoryArea">if set to <c>true</c> an invalid memory area was passed.</param>
+        /// <returns>The process exit code: 0 on success; otherwise, 1.</returns>
+        private static int DryRunHeadless(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas memoryAreas, bool consoleOutput, bool hasInvalidMemoryArea)
+        {
+            const int success = 0;
+            const int failure = 1;
+
+            if (consoleOutput)
+                Logger.EnableConsoleOutput();
+
+            if (hasInvalidMemoryArea)
+            {
+                Logger.Error(string.Format(CultureInfo.InvariantCulture, "Invalid memory area. Valid values: {0}", string.Join(", ", Enum.GetNames(typeof(Enums.Memory.Areas)).Where(name => !string.Equals(name, "None", StringComparison.Ordinal)).ToArray())));
+                return failure;
+            }
+
+            if (memoryAreas == Enums.Memory.Areas.None)
+                memoryAreas = Settings.MemoryAreas;
+
+            try
+            {
+                // Logged as one entry (and written to the console, when there is one); nothing is optimized
+                Logger.Information(DependencyInjection.Container.Resolve<IComputerService>().GetDryRunReport(reason, memoryAreas));
+            }
+            catch (Exception e)
+            {
+                Logger.Error(e);
+                return failure;
+            }
+
+            return success;
+        }
+
+        /// <summary>
         /// Runs a single headless optimization (/Optimize, /Silent or memory area arguments).
         /// </summary>
         /// <param name="memoryAreas">The memory areas. When none, the configured memory areas are used.</param>
@@ -924,7 +963,9 @@ namespace RamSweep
 
                     case Enums.StartupType.Silent:
                         // Headless: no main window, notification area icon or notification. Exit code 0 (success) or 1 (failure)
-                        Environment.Exit(OptimizeHeadless(commandLine.MemoryAreas, commandLine.IsOptimize && !commandLine.IsSilent, commandLine.HasInvalidMemoryArea));
+                        Environment.Exit(commandLine.IsDryRun
+                            ? DryRunHeadless(commandLine.DryRunReason, commandLine.MemoryAreas, !commandLine.IsSilent, commandLine.HasInvalidMemoryArea)
+                            : OptimizeHeadless(commandLine.MemoryAreas, commandLine.IsOptimize && !commandLine.IsSilent, commandLine.HasInvalidMemoryArea));
                         break;
 
                     case Enums.StartupType.Uninstallation:
