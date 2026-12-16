@@ -39,6 +39,17 @@ namespace RamSweep
         void Notify(string message, string title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None, Uri link = null);
 
         /// <summary>
+        /// Asks the user a question in the app window (two buttons). The Windows notification only says it and opens the window when clicked.
+        /// A question asked before the window exists waits for it.
+        /// </summary>
+        /// <param name="message">The text</param>
+        /// <param name="acceptText">The text of the button that accepts</param>
+        /// <param name="accept">Called when the user accepts</param>
+        /// <param name="declineText">The text of the button that turns it down</param>
+        /// <param name="decline">Called when the user turns it down or closes it</param>
+        void Ask(string message, string acceptText, Action accept, string declineText, Action decline);
+
+        /// <summary>
         /// Re-applies the current theme colors to the tray icon menu (call after the theme changes)
         /// </summary>
         void RefreshTheme();

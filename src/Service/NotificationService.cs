@@ -24,7 +24,27 @@ namespace RamSweep
         /// <summary>
         /// Occurs on the UI thread before a notification is shown, so the app window can show it too.
         /// </summary>
-        public event EventHandler<NotificationEventArgs>? Notified;
+        public event EventHandler<NotificationEventArgs>? Notified
+        {
+            add
+            {
+                _notified += value;
+
+                // A question asked before the app window existed: deliver it to the window now
+                var question = _unclaimedQuestion;
+
+                if (question == null || value == null)
+                    return;
+
+                _unclaimedQuestion = null;
+                RunOnUiThread(() => value(this, question));
+            }
+            remove { _notified -= value; }
+        }
+
+        private EventHandler<NotificationEventArgs>? _notified;
+        private NotificationEventArgs? _unclaimedQuestion;
+        private bool _notificationOpensApp;
 
         #region Fields
 
@@ -690,11 +710,41 @@ namespace RamSweep
             if (_notifyIcon == null)
                 return;
 
+            Show(new NotificationEventArgs(message, title, timeout, icon, link));
+        }
+
+        /// <summary>
+        /// Asks the user a question in the app window (two buttons). The Windows notification only says it and opens the window when clicked.
+        /// A question asked before the window exists waits for it.
+        /// </summary>
+        public void Ask(string message, string acceptText, Action accept, string declineText, Action decline)
+        {
+            if (_notifyIcon == null)
+                return;
+
+            Show(new NotificationEventArgs(message, null, 0, Enums.Icon.Notification.Information, null)
+            {
+                Accept = accept,
+                AcceptText = acceptText,
+                Decline = decline,
+                DeclineText = declineText
+            });
+        }
+
+        /// <summary>
+        /// Shows a notification in the app window and, unless the user is looking at it, in Windows.
+        /// </summary>
+        private void Show(NotificationEventArgs args)
+        {
+            var icon = args.Icon;
+
             RunOnUiThread(() =>
             {
                 // The app window shows it too: Windows notifications may be turned off
-                var args = new NotificationEventArgs(message, title, timeout, icon, link);
-                var notified = Notified;
+                var notified = _notified;
+
+                if (notified == null && args.IsQuestion)
+                    _unclaimedQuestion = args;
 
                 if (notified != null)
                 {
@@ -726,8 +776,10 @@ namespace RamSweep
                     if (!_notifyIcon.Visible)
                         _notifyIcon.Visible = true;
 
-                    _notificationLink = link;
-                    _notifyIcon.ShowBalloonTip(timeout * 1000, title, message, (ToolTipIcon)icon);
+                    // A question is answered in the app window, so clicking it opens the window
+                    _notificationLink = args.Link;
+                    _notificationOpensApp = args.IsQuestion;
+                    _notifyIcon.ShowBalloonTip((args.IsQuestion ? 10 : args.Timeout) * 1000, args.Title, args.Message, (ToolTipIcon)icon);
                 }
             });
         }
@@ -738,13 +790,17 @@ namespace RamSweep
         private void OnBalloonTipClicked(object sender, EventArgs e)
         {
             var link = _notificationLink;
+            var opensApp = _notificationOpensApp;
 
             _notificationLink = null;
+            _notificationOpensApp = false;
 
             try
             {
                 if (link != null)
                     App.Navigate(link);
+                else if (opensApp)
+                    App.ShowMainWindowFromNotification();
             }
             catch (Exception ex)
             {
@@ -758,6 +814,7 @@ namespace RamSweep
         private void OnBalloonTipClosed(object sender, EventArgs e)
         {
             _notificationLink = null;
+            _notificationOpensApp = false;
         }
 
         /// <summary>

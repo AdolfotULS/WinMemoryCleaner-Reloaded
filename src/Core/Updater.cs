@@ -20,6 +20,8 @@ namespace RamSweep
     public static class Updater
     {
         private static WebClient? _client;
+        // A newer version waiting for the user to choose "Update now" or "Later"
+        private static UpdateInfo? _offeredUpdate;
         private static DateTimeOffset _lastCheck = DateTimeOffset.MinValue;
 
         internal static ProcessStartInfo? Process;
@@ -273,15 +275,67 @@ namespace RamSweep
                 return;
             }
 
-            var tempDirectory = CreateUpdateDirectory();
-
             updateInfo.NewestVersion = newestVersion;
-            updateInfo.TargetPath = App.Path;
-            updateInfo.TempDirectory = tempDirectory;
-            updateInfo.TempFile = Path.Combine(tempDirectory, Path.GetFileName(App.Path));
 
-            // _client is assigned in Update() before any download starts; Reset() clears it only when the update flow ends
-            _client!.DownloadStringAsync(Constants.App.Repository.LatestSha256Uri, updateInfo);
+            // Ask first: closing the app to install without warning looks like a crash
+            _offeredUpdate = updateInfo;
+
+            DependencyInjection.Container.Resolve<INotificationService>().Ask
+            (
+                string.Format(Localizer.Culture, Localizer.String.UpdateAvailable, FormatVersion(newestVersion)),
+                Localizer.String.UpdateNow,
+                Install,
+                Localizer.String.Later,
+                Postpone
+            );
+        }
+
+        private static string FormatVersion(Version version)
+        {
+            return string.Format(Localizer.Culture, Constants.App.VersionFormat, version.Major, version.Minor, version.Build);
+        }
+
+        /// <summary>
+        /// "Update now": downloads the offered version, verifies it and restarts the app with it.
+        /// </summary>
+        internal static void Install()
+        {
+            var updateInfo = _offeredUpdate;
+
+            _offeredUpdate = null;
+
+            if (updateInfo == null || updateInfo.NewestVersion == null || _client == null)
+                return;
+
+            try
+            {
+                var tempDirectory = CreateUpdateDirectory();
+
+                updateInfo.TargetPath = App.Path;
+                updateInfo.TempDirectory = tempDirectory;
+                updateInfo.TempFile = Path.Combine(tempDirectory, Path.GetFileName(App.Path));
+
+                DependencyInjection.Container.Resolve<INotificationService>().Notify(string.Format(Localizer.Culture, Localizer.String.Updating, FormatVersion(updateInfo.NewestVersion)), null, 30, Enums.Icon.Notification.Information);
+
+                _client.DownloadStringAsync(Constants.App.Repository.LatestSha256Uri, updateInfo);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex);
+
+                SuggestManualDownload(updateInfo);
+                DeleteTempDirectory(updateInfo);
+                Reset();
+            }
+        }
+
+        /// <summary>
+        /// "Later": forgets the offered version; the next check (one interval later) asks again.
+        /// </summary>
+        internal static void Postpone()
+        {
+            _offeredUpdate = null;
+            Reset();
         }
 
         /// <summary>
@@ -295,7 +349,7 @@ namespace RamSweep
 
             try
             {
-                var version = string.Format(Localizer.Culture, Constants.App.VersionFormat, updateInfo.NewestVersion.Major, updateInfo.NewestVersion.Minor, updateInfo.NewestVersion.Build);
+                var version = FormatVersion(updateInfo.NewestVersion);
 
                 DependencyInjection.Container.Resolve<INotificationService>().Notify(string.Format(Localizer.Culture, Localizer.String.UpdateFailed, version), Constants.App.Title, 10, Enums.Icon.Notification.Warning, Constants.App.Repository.LatestReleaseUri);
             }
@@ -390,6 +444,10 @@ namespace RamSweep
             {
                 // Auto update disabled (or not supported): never check nor install
                 if (!Settings.AutoUpdate || !Helper.IsAutoUpdateSupported)
+                    return;
+
+                // The user has not answered the last offer yet
+                if (_offeredUpdate != null)
                     return;
 
                 // Check at most once per interval

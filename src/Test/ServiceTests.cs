@@ -515,6 +515,51 @@ namespace RamSweep.Test
             }
 
             [Test]
+            public void Ask_RaisesNotifiedWithAQuestion()
+            {
+                NotificationEventArgs received = null;
+                var accepted = false;
+                var declined = false;
+
+                _notificationService.Notified += (sender, e) => received = e;
+                _notificationService.Ask("Version 3.0.99 is available", "Update now", () => accepted = true, "Later", () => declined = true);
+
+                Assert.IsNotNull(received);
+                Assert.IsTrue(received.IsQuestion);
+                Assert.AreEqual("Update now", received.AcceptText);
+                Assert.AreEqual("Later", received.DeclineText);
+
+                received.Accept();
+                received.Decline();
+
+                Assert.IsTrue(accepted);
+                Assert.IsTrue(declined);
+            }
+
+            [Test]
+            public void Ask_BeforeTheWindowListens_IsDeliveredWhenItDoes()
+            {
+                NotificationEventArgs received = null;
+
+                _notificationService.Ask("Version 3.0.99 is available", "Update now", () => { }, "Later", () => { });
+                _notificationService.Notified += (sender, e) => received = e;
+
+                Assert.IsNotNull(received);
+                Assert.AreEqual("Version 3.0.99 is available", received.Message);
+            }
+
+            [Test]
+            public void Notify_BeforeTheWindowListens_IsNotDeliveredLater()
+            {
+                NotificationEventArgs received = null;
+
+                _notificationService.Notify("1.4 GB");
+                _notificationService.Notified += (sender, e) => received = e;
+
+                Assert.IsNull(received);
+            }
+
+            [Test]
             public void Notify_WhenTheWindowHandlerThrows_DoesNotThrow()
             {
                 _notificationService.Notified += (sender, e) => { throw new InvalidOperationException("window closed"); };

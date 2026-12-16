@@ -20,7 +20,7 @@ namespace RamSweep
         private string _fontSize, _free;
         private string _garbageCollector;
         private string _help, _hotkeyIsInUseByOperatingSystem;
-        private string _invalid, _language;
+        private string _invalid, _language, _later;
         private string _lowMemory;
         private string _manual, _memoryAreas, _memoryOptimized, _memoryUsage, _minimize, _modifiedFileCache, _modifiedPageList;
         private string _no;
@@ -29,7 +29,7 @@ namespace RamSweep
         private string _reason, _registryCache, _remove, _reset, _resetCommand, _resetConfirmation, _runOnLowPriority, _runOnStartup;
         private string _schedule, _seconds, _settings, _showMemoryUsage, _showOptimizationNotifications, _showVirtualMemory, _skipAutoOptimizationOnFullScreen, _standbyList, _standbyListLowPriority, _standbyListThreshold, _startMinimized, _systemFileCache;
         private string _text, _theme, _themeDark, _themeLight, _themeSystem, _trayIcon;
-        private string _updateFailed, _updatedToVersion, _used, _useTransparentBackground;
+        private string _updateAvailable, _updateFailed, _updateNow, _updatedToVersion, _updating, _used, _useTransparentBackground;
         private string _virtualMemory;
         private string _warningLevel, _whenFreePhysicalMemoryIsBelow, _workingSet;
         private string _yes;
@@ -271,6 +271,13 @@ namespace RamSweep
         {
             get { return _language; }
             private set { _language = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string Later
+        {
+            get { return _later; }
+            private set { _later = value.Capitalize(); }
         }
 
         [DataMember]
@@ -666,6 +673,13 @@ namespace RamSweep
         }
 
         [DataMember]
+        public string UpdateAvailable
+        {
+            get { return _updateAvailable; }
+            private set { _updateAvailable = value.Capitalize(); }
+        }
+
+        [DataMember]
         public string UpdateFailed
         {
             get { return _updateFailed; }
@@ -673,10 +687,24 @@ namespace RamSweep
         }
 
         [DataMember]
+        public string UpdateNow
+        {
+            get { return _updateNow; }
+            private set { _updateNow = value.Capitalize(); }
+        }
+
+        [DataMember]
         public string UpdatedToVersion
         {
             get { return _updatedToVersion; }
             private set { _updatedToVersion = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string Updating
+        {
+            get { return _updating; }
+            private set { _updating = value.Capitalize(); }
         }
 
         [DataMember]

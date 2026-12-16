@@ -233,6 +233,10 @@ namespace RamSweep.Test
                 remove { }
             }
 
+            public void Ask(string message, string acceptText, Action accept, string declineText, Action decline)
+            {
+            }
+
             public event EventHandler OptimizeRequested
             {
                 add { }

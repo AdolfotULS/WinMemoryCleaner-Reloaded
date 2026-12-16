@@ -21,6 +21,34 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// The choice offered by a question (for example "Update now"); null for a plain notification.
+        /// </summary>
+        public Action? Accept { get; set; }
+
+        /// <summary>
+        /// The text of the button that accepts the question.
+        /// </summary>
+        public string? AcceptText { get; set; }
+
+        /// <summary>
+        /// Called when the question is turned down (for example "Later").
+        /// </summary>
+        public Action? Decline { get; set; }
+
+        /// <summary>
+        /// The text of the button that turns the question down.
+        /// </summary>
+        public string? DeclineText { get; set; }
+
+        /// <summary>
+        /// A question waits for an answer: it does not hide by itself.
+        /// </summary>
+        public bool IsQuestion
+        {
+            get { return Accept != null; }
+        }
+
+        /// <summary>
         /// Set when the notification was already shown in the app window, so the tray notification is skipped.
         /// </summary>
         public bool Handled { get; set; }

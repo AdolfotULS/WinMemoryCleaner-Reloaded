@@ -353,6 +353,17 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Shows, restores and activates the main window (a notification that asks something was clicked).
+        /// </summary>
+        internal static void ShowMainWindowFromNotification()
+        {
+            var app = Current as App;
+
+            if (app != null)
+                app.ShowMainWindow();
+        }
+
+        /// <summary>
         /// Shows, restores and activates the main window (second instance launched).
         /// </summary>
         private void ShowMainWindow()
