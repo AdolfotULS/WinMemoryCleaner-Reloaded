@@ -5,9 +5,7 @@ on:
     branches: ["main"]
     paths:
       - '.github/workflows/github-pages.yml'
-      - 'docs/index.html'
-      - 'docs/package.json'
-      - 'docs/tailwind.config.js'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
