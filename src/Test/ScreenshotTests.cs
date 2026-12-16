@@ -1,5 +1,6 @@
 ﻿using NUnit.Framework;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -65,6 +66,7 @@ namespace RamSweep.Test
                     for (var tab = 0; tab < TabNames.Length; tab++)
                     {
                         viewModel.SelectedTab = tab;
+                        ShowTabData(viewModel, TabNames[tab]);
                         Render(window, Path.Combine(directory, (tab == 0 ? "main-window" : "main-window-" + TabNames[tab]) + suffix + ".png"));
                     }
 
@@ -291,7 +293,7 @@ namespace RamSweep.Test
             }
         }
 
-        private static readonly string[] TabNames = ["memory", "automation", "tray", "settings"];
+        private static readonly string[] TabNames = ["memory", "automation", "tray", "settings", "apps"];
 
         private static void PrepareApplication(Enums.ThemeMode theme)
         {
@@ -331,6 +333,35 @@ namespace RamSweep.Test
             resources = resources.Substring(0, firstEnd) + resources.Substring(firstEnd).Replace("<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:System=\"clr-namespace:System;assembly=mscorlib\" xmlns:local=\"clr-namespace:RamSweep;assembly=" + assembly + "\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\">", "<ResourceDictionary>");
 
             return (ResourceDictionary)XamlReader.Parse(resources);
+        }
+
+        /// <summary>
+        /// Fills the tabs whose data is read only while the window is shown: the system status (real values) and the Apps list
+        /// (sample apps, so the documentation does not show the processes of the machine that rendered it).
+        /// </summary>
+        private static void ShowTabData(MainViewModel viewModel, string tab)
+        {
+            if (tab == "settings")
+            {
+                viewModel.UpdateTabActivity(true);
+                typeof(MainViewModel).GetMethod("RefreshSystemStatus", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.Invoke(viewModel, [true]);
+                viewModel.UpdateTabActivity(false);
+            }
+            else if (tab == "apps")
+            {
+                const long MB = 1024L * 1024L;
+                var groups = new List<AppGroup>
+                {
+                    new AppGroup("chrome", "chrome", 24, 2150 * MB, true, false),
+                    new AppGroup("code", "code", 11, 1320 * MB, true, false),
+                    new AppGroup("explorer", "explorer", 1, 310 * MB, true, false),
+                    new AppGroup("teams", "teams", 6, 640 * MB, true, false),
+                    new AppGroup("spotify", "spotify", 5, 280 * MB, true, false),
+                    new AppGroup("msmpeng", "MsMpEng", 1, 240 * MB, true, true),
+                };
+                groups.Sort((a, b) => b.Bytes.CompareTo(a.Bytes));
+                viewModel.Apps.Apply(groups, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "explorer" });
+            }
         }
 
         private static void Render(Window window, string path)

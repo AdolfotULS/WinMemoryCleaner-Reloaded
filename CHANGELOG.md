@@ -2,6 +2,15 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.38
+
+**2026-12-16**
+
+- New Apps tab: running apps grouped by name (all Chrome processes in one row) with their memory, sorted by size, with a filter. Each app has a Protect switch, shared with the exclusion list on the Automation tab, and a Free memory button that trims every process of the app except the ones you are using. Windows processes show a lock and protected apps can't be freed
+- The Optimize button shows how much memory it can free right now, under the memory areas and in its tooltip
+- New System status card on the Settings tab: memory compression, commit charge, page file, kernel pools and the SysMain service, with a warning for high commit, no page file or compression turned off
+- New Export diagnostics button that saves a text report (version, system, settings, memory, what an automatic optimization would do and the top apps) to attach to a bug report. Nothing is sent anywhere
+
 ### 3.0.37
 
 **2026-12-16**

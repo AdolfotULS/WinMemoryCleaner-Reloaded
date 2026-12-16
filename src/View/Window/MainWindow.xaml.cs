@@ -41,10 +41,15 @@ namespace RamSweep
             Loaded += (s, e) =>
             {
                 SetFocusTo(Optimize);
+                UpdateTabActivity();
             };
 
             IsVisibleChanged += OnWindowVisibleChanged;
-            StateChanged += (s, e) => ShowPendingToast();
+            StateChanged += (s, e) =>
+            {
+                ShowPendingToast();
+                UpdateTabActivity();
+            };
             ContentRendered += (s, e) => LimitContentHeight();
             LocationChanged += (s, e) => LimitContentHeight();
             SizeChanged += (s, e) => LimitContentHeight();
@@ -149,7 +154,7 @@ namespace RamSweep
             if (!ReferenceEquals(e.OriginalSource, Tabs) || !IsLoaded)
                 return;
 
-            UIElement[] panels = [MemoryPanel, AutomationPanel, TrayIconPanel, SettingsPanel];
+            UIElement[] panels = [MemoryPanel, AutomationPanel, TrayIconPanel, SettingsPanel, AppsPanel];
             var index = Tabs.SelectedIndex;
 
             if (index >= 0 && index < panels.Length)
@@ -157,10 +162,69 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Tells the view model whether the window is on screen, so the Apps tab and the system status only refresh while they are seen.
+        /// </summary>
+        private void UpdateTabActivity()
+        {
+            if (_viewModel != null)
+                _viewModel.UpdateTabActivity(IsLoaded && IsVisible && WindowState != WindowState.Minimized);
+        }
+
+        /// <summary>
+        /// Exports the diagnostics to a text file the user picks.
+        /// </summary>
+        private async void OnExportDiagnosticsClick(object sender, RoutedEventArgs e)
+        {
+            if (_viewModel == null)
+                return;
+
+            var button = sender as System.Windows.Controls.Button;
+
+            if (button != null)
+                button.IsEnabled = false;
+
+            try
+            {
+                // Reads the system (processes, services, dry run): off the UI thread
+                var report = await System.Threading.Tasks.Task.Run(() => _viewModel.BuildDiagnostics());
+
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    DefaultExt = ".txt",
+                    FileName = DiagnosticsReport.GetDefaultFileName(DateTime.Now),
+                    Filter = "*.txt|*.txt",
+                    InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                    OverwritePrompt = true
+                };
+
+                if (dialog.ShowDialog(this) != true)
+                    return;
+
+                System.IO.File.WriteAllText(dialog.FileName, report, new System.Text.UTF8Encoding(true));
+
+                if (_notificationService != null)
+                    _notificationService.Notify(string.Format(Localizer.Culture, Localizer.String.DiagnosticsSaved, dialog.FileName), Localizer.String.ExportDiagnostics, windowOnly: true);
+            }
+            catch (Exception exception)
+            {
+                Logger.Debug(exception);
+
+                if (_notificationService != null)
+                    _notificationService.Notify(string.Format(Localizer.Culture, Localizer.String.DiagnosticsFailed, exception.GetMessage()), Localizer.String.ExportDiagnostics, windowOnly: true);
+            }
+            finally
+            {
+                if (button != null)
+                    button.IsEnabled = true;
+            }
+        }
+
+        /// <summary>
         /// Stops listening to the view model events.
         /// </summary>
         private void DetachViewModel()
         {
+            _viewModel.UpdateTabActivity(false);
             _viewModel.OnAddProcessToExclusionListCommandCompleted -= OnAddProcessToExclusionListCommandCompleted;
             _viewModel.OnLanguageChangeCompleted -= Refresh;
             _viewModel.OnNavigateUriCommandCompleted -= OnNavigateUriCommandCompleted;
@@ -487,6 +551,8 @@ namespace RamSweep
                 SavePosition();
             else
                 ShowPendingToast();
+
+            UpdateTabActivity();
 
             foreach (var window in OwnedWindows.Cast<View>().Where(window => window != null && !window.IsDialog))
             {

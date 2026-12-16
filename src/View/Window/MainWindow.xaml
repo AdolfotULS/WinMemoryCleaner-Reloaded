@@ -223,6 +223,9 @@
                 <TabItem Header="{Binding Path=(local:Localizer.String).Settings}"
                          Tag="{StaticResource IconTune}"
                          ToolTip="{Binding Path=(local:Localizer.String).Settings}" />
+                <TabItem Header="{Binding Path=(local:Localizer.String).Apps}"
+                         Tag="{StaticResource IconApps}"
+                         ToolTip="{Binding Path=(local:Localizer.String).Apps}" />
             </TabControl>
             <!-- Presets -->
             <GroupBox Header="{Binding Path=(local:Localizer.String).Presets}"
@@ -442,6 +445,13 @@
                                 </StackPanel>
                             </Grid>
                         </GroupBox>
+                        <!-- What an optimization could free now -->
+                        <TextBlock Foreground="{DynamicResource OnSurfaceVariant}"
+                                   Margin="2, 8, 0, 0"
+                                   Style="{StaticResource TextBodySm}"
+                                   Text="{Binding ReclaimableText}"
+                                   TextWrapping="Wrap"
+                                   Visibility="{Binding ReclaimableText, Converter={StaticResource NullToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}" />
                     </StackPanel>
                     <!-- Automation -->
                     <StackPanel x:Name="AutomationPanel">
@@ -943,6 +953,233 @@
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
                         </GroupBox>
+                        <!-- System status: one line per value (labels are long in many languages), the export button on the right -->
+                        <GroupBox Header="{Binding Path=(local:Localizer.String).SystemStatus}"
+                                  Margin="0, 8, 0, 0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ItemsControl ItemsSource="{Binding SystemStatusLines}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <DockPanel Margin="0, 0, 12, 2"
+                                                       ToolTip="{Binding Warning}"
+                                                       ToolTipService.ShowOnDisabled="True">
+                                                <Path DockPanel.Dock="Left"
+                                                      Data="M7,0 A7,7 0 1 1 6.99,0 Z M6,3 L8,3 L7.6,8.5 L6.4,8.5 Z M6,10 L8,10 L8,12 L6,12 Z"
+                                                      Height="12"
+                                                      Margin="0, 0, 6, 0"
+                                                      Stretch="Uniform"
+                                                      VerticalAlignment="Center"
+                                                      Visibility="{Binding HasWarning, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                      Width="12">
+                                                    <Path.Style>
+                                                        <Style TargetType="{x:Type Path}">
+                                                            <Setter Property="Fill" Value="{DynamicResource Warning}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsCritical}" Value="True">
+                                                                    <Setter Property="Fill" Value="{DynamicResource Danger}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Path.Style>
+                                                </Path>
+                                                <TextBlock DockPanel.Dock="Right"
+                                                           Foreground="{DynamicResource OnSurface}"
+                                                           Margin="8, 0, 0, 0"
+                                                           Style="{StaticResource TextMonoSm}"
+                                                           Text="{Binding Value}" />
+                                                <TextBlock Foreground="{DynamicResource OnSurfaceVariant}"
+                                                           Style="{StaticResource TextBodySm}"
+                                                           Text="{Binding Label}"
+                                                           TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Label}" />
+                                            </DockPanel>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button AutomationProperties.Name="{Binding Path=(local:Localizer.String).ExportDiagnostics}"
+                                        Click="OnExportDiagnosticsClick"
+                                        Content="{Binding Path=(local:Localizer.String).ExportDiagnostics}"
+                                        Grid.Column="1"
+                                        HorizontalAlignment="Right"
+                                        Margin="12, 0, 0, 0"
+                                        Padding="10, 2, 10, 3"
+                                        VerticalAlignment="Bottom"
+                                        x:Name="ExportDiagnostics" />
+                            </Grid>
+                        </GroupBox>
+                    </StackPanel>
+                    <!-- Apps -->
+                    <StackPanel x:Name="AppsPanel">
+                        <StackPanel.Style>
+                            <Style TargetType="{x:Type StackPanel}">
+                                <Setter Property="Visibility" Value="Hidden" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedTab}" Value="4">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <GroupBox Header="{Binding Path=(local:Localizer.String).Apps}">
+                            <DockPanel>
+                                <!-- Filter -->
+                                <Grid DockPanel.Dock="Top">
+                                    <TextBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).FilterApps}"
+                                             MaxLength="50"
+                                             Name="AppFilterBox"
+                                             Style="{StaticResource TextBoxStyle}"
+                                             Text="{Binding Apps.Filter, UpdateSourceTrigger=PropertyChanged}"
+                                             VerticalContentAlignment="Center" />
+                                    <TextBlock Foreground="{DynamicResource SecondaryDisabled}"
+                                               IsHitTestVisible="False"
+                                               Margin="10, 0, 4, 0"
+                                               Text="{Binding Path=(local:Localizer.String).FilterApps}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Text, ElementName=AppFilterBox}" Value="">
+                                                        <Setter Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
+                                <TextBlock DockPanel.Dock="Top"
+                                           Foreground="{DynamicResource OnSurfaceVariant}"
+                                           Margin="0, 6, 0, 6"
+                                           Style="{StaticResource TextBodySm}"
+                                           Text="{Binding Path=(local:Localizer.String).AppsDescription}"
+                                           TextWrapping="Wrap" />
+                                <!-- The list (virtualized: only the rows in view are created) -->
+                                <Grid>
+                                    <TextBlock Style="{StaticResource EmptyState}"
+                                               Text="{Binding Path=(local:Localizer.String).NoAppsFound}"
+                                               VerticalAlignment="Top"
+                                               Visibility="{Binding Apps.IsEmpty, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}" />
+                                    <ItemsControl AutomationProperties.Name="{Binding Path=(local:Localizer.String).Apps}"
+                                                  Grid.IsSharedSizeScope="True"
+                                                  Height="200"
+                                                  ItemsSource="{Binding Apps.Items}"
+                                                  ScrollViewer.CanContentScroll="True"
+                                                  VirtualizingPanel.IsVirtualizing="True"
+                                                  VirtualizingPanel.VirtualizationMode="Recycling"
+                                                  x:Name="AppList">
+                                        <ItemsControl.Template>
+                                            <ControlTemplate TargetType="{x:Type ItemsControl}">
+                                                <ScrollViewer CanContentScroll="True"
+                                                              Focusable="False"
+                                                              HorizontalScrollBarVisibility="Disabled"
+                                                              VerticalScrollBarVisibility="Auto">
+                                                    <ItemsPresenter />
+                                                </ScrollViewer>
+                                            </ControlTemplate>
+                                        </ItemsControl.Template>
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <VirtualizingStackPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource OutlineVariant}"
+                                                        BorderThickness="0, 0, 0, 1"
+                                                        Padding="0, 3, 0, 3">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition SharedSizeGroup="AppCount" Width="Auto" />
+                                                            <ColumnDefinition SharedSizeGroup="AppMemory" Width="Auto" />
+                                                            <ColumnDefinition SharedSizeGroup="AppProtect" Width="Auto" />
+                                                            <ColumnDefinition SharedSizeGroup="AppFree" Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Foreground="{DynamicResource OnSurface}"
+                                                                   Grid.Column="0"
+                                                                   Text="{Binding DisplayName}"
+                                                                   TextTrimming="CharacterEllipsis"
+                                                                   ToolTip="{Binding DisplayName}"
+                                                                   VerticalAlignment="Center" />
+                                                        <TextBlock Foreground="{DynamicResource SecondaryDisabled}"
+                                                                   Grid.Column="1"
+                                                                   Margin="8, 0, 0, 0"
+                                                                   Style="{StaticResource TextMonoSm}"
+                                                                   Text="{Binding CountText}"
+                                                                   VerticalAlignment="Center" />
+                                                        <TextBlock Foreground="{DynamicResource OnSurfaceVariant}"
+                                                                   Grid.Column="2"
+                                                                   Margin="12, 0, 0, 0"
+                                                                   MinWidth="64"
+                                                                   Style="{StaticResource TextMonoSm}"
+                                                                   Text="{Binding MemoryText}"
+                                                                   TextAlignment="Right"
+                                                                   VerticalAlignment="Center" />
+                                                        <CheckBox Grid.Column="3"
+                                                                  IsChecked="{Binding IsProtected, Mode=TwoWay}"
+                                                                  Margin="12, 0, 0, 0"
+                                                                  VerticalAlignment="Center"
+                                                                  x:Name="ProtectBox">
+                                                            <AutomationProperties.Name>
+                                                                <MultiBinding StringFormat="{}{0}: {1}">
+                                                                    <Binding Path="(local:Localizer.String).ProtectApp" />
+                                                                    <Binding Path="DisplayName" />
+                                                                </MultiBinding>
+                                                            </AutomationProperties.Name>
+                                                            <TextBlock Text="{Binding Path=(local:Localizer.String).ProtectApp}" />
+                                                        </CheckBox>
+                                                        <Button Command="{Binding FreeCommand}"
+                                                                ToolTip="{Binding FreeToolTip}"
+                                                                ToolTipService.ShowOnDisabled="True"
+                                                                Content="{Binding Path=(local:Localizer.String).FreeAppMemory}"
+                                                                Grid.Column="4"
+                                                                Margin="8, 0, 0, 0"
+                                                                Padding="10, 2, 10, 3"
+                                                                VerticalAlignment="Center"
+                                                                x:Name="FreeButton">
+                                                            <AutomationProperties.Name>
+                                                                <MultiBinding StringFormat="{}{0}: {1}">
+                                                                    <Binding Path="(local:Localizer.String).FreeAppMemory" />
+                                                                    <Binding Path="DisplayName" />
+                                                                </MultiBinding>
+                                                            </AutomationProperties.Name>
+                                                        </Button>
+                                                        <!-- A Windows system process: always protected, nothing to change -->
+                                                        <StackPanel Grid.Column="3"
+                                                                    Grid.ColumnSpan="2"
+                                                                    HorizontalAlignment="Right"
+                                                                    Orientation="Horizontal"
+                                                                    Visibility="Collapsed"
+                                                                    x:Name="SystemLock">
+                                                            <Path Data="{StaticResource IconLock}"
+                                                                  Fill="{DynamicResource SecondaryDisabled}"
+                                                                  Height="16"
+                                                                  Margin="0, 0, 8, 0"
+                                                                  Stretch="Uniform"
+                                                                  ToolTip="{Binding Path=(local:Localizer.String).ProtectedSystemProcess}"
+                                                                  VerticalAlignment="Center"
+                                                                  Width="16" />
+                                                        </StackPanel>
+                                                    </Grid>
+                                                </Border>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsSystem}" Value="True">
+                                                        <Setter TargetName="ProtectBox" Property="Visibility" Value="Collapsed" />
+                                                        <Setter TargetName="FreeButton" Property="Visibility" Value="Collapsed" />
+                                                        <Setter TargetName="SystemLock" Property="Visibility" Value="Visible" />
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </DockPanel>
+                        </GroupBox>
                     </StackPanel>
                 </Grid>
             </ScrollViewer>
@@ -1177,7 +1414,7 @@
                                 Padding="10, 6, 10, 6"
                                 Style="{StaticResource PrimaryButton}"
                                 TabIndex="0"
-                                ToolTip="{Binding LastOptimization}"
+                                ToolTip="{Binding OptimizeToolTip}"
                                 VerticalAlignment="Center" />
                         <Grid Visibility="{Binding IsOptimizationRunning, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Hidden}}"
                               VerticalAlignment="Stretch">

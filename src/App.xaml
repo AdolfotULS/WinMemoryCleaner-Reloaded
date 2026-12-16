@@ -1289,7 +1289,7 @@
                                 <!-- Long translations: the strip drops the icons and part of the padding -->
                                 <Trigger Property="local:SegmentedPanel.IsCompact" Value="True">
                                     <Setter TargetName="IconBox" Property="Visibility" Value="Collapsed" />
-                                    <Setter TargetName="HeaderContent" Property="Margin" Value="6, 6, 6, 6" />
+                                    <Setter TargetName="HeaderContent" Property="Margin" Value="3, 6, 3, 6" />
                                 </Trigger>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="HeaderContent" Property="TextElement.Foreground" Value="{DynamicResource OnSurface}" />

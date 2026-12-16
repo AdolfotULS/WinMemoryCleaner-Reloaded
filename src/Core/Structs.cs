@@ -144,6 +144,28 @@ namespace RamSweep
                 public UIntPtr WorkingSetSize;
             }
 
+            /// <summary>
+            /// PERFORMANCE_INFORMATION (GetPerformanceInfo): the system-wide counters, in pages
+            /// </summary>
+            [StructLayout(LayoutKind.Sequential)]
+            public struct PerformanceInformation
+            {
+                public int Size;
+                public UIntPtr CommitTotal;
+                public UIntPtr CommitLimit;
+                public UIntPtr CommitPeak;
+                public UIntPtr PhysicalTotal;
+                public UIntPtr PhysicalAvailable;
+                public UIntPtr SystemCache;
+                public UIntPtr KernelTotal;
+                public UIntPtr KernelPaged;
+                public UIntPtr KernelNonPaged;
+                public UIntPtr PageSize;
+                public int HandleCount;
+                public int ProcessCount;
+                public int ThreadCount;
+            }
+
             /// <summary>  
             /// Token Privileges structure, used for adjusting token privileges  
             /// </summary>  

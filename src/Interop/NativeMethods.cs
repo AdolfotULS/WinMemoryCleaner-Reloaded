@@ -61,6 +61,11 @@ namespace RamSweep
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool EmptyWorkingSet(IntPtr hProcess);
 
+        [SuppressUnmanagedCodeSecurity]
+        [DllImport("psapi.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetPerformanceInfo(ref Structs.Windows.PerformanceInformation performanceInformation, int size);
+
         internal delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
         [DllImport("user32.dll", SetLastError = true)]
