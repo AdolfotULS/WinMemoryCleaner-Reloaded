@@ -60,6 +60,9 @@ jobs:
     runs-on: windows-latest
     permissions:
       contents: read
+    env:
+      # Signing turns on by itself once the SignPath secrets exist (SignPath Foundation, free for open source)
+      SIGNPATH_ENABLED: ${{ secrets.SIGNPATH_API_TOKEN != '' && secrets.SIGNPATH_ORGANIZATION_ID != '' }}
     outputs:
       new_tag: ${{ steps.version.outputs.new_tag }}
 
@@ -193,33 +196,53 @@ jobs:
           Copy-Item -Path "publish\RamSweep.exe" -Destination "RamSweep-SelfContained.exe" -Force
           Write-Host ("RamSweep-SelfContained.exe: {0:N1} MB" -f ((Get-Item "RamSweep-SelfContained.exe").Length / 1MB))
 
-      - name: Upload EXE for signing
+      - name: Stage EXEs for signing
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "to-sign" | Out-Null
+          Copy-Item -Path "src\bin\Release\RamSweep.exe" -Destination "to-sign\RamSweep.exe" -Force
+          Copy-Item -Path "RamSweep-SelfContained.exe" -Destination "to-sign\RamSweep-SelfContained.exe" -Force
+
+      - name: Upload EXEs for signing
         id: upload-for-signing
+        if: env.SIGNPATH_ENABLED == 'true' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: ramsweep-${{ steps.version.outputs.new_tag }}
-          path: src\bin\Release\RamSweep.exe
+          name: ramsweep-unsigned-${{ steps.version.outputs.new_tag }}
+          path: to-sign/
           if-no-files-found: error
 
       - name: Submit to SignPath (release cert)
-        if: github.repository == 'IgorMundstein/WinMemoryCleaner' && github.ref == 'refs/heads/main'
+        if: env.SIGNPATH_ENABLED == 'true' && github.ref == 'refs/heads/main'
         id: signpath
         uses: signpath/github-action-submit-signing-request@3c306158facd969ebdb385c6845dee38afc2ebf9 # v1.1
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: WinMemoryCleaner
-          signing-policy-slug: release-signing
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'ram-sweep' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
           github-artifact-id: ${{ steps.upload-for-signing.outputs.artifact-id }}
           wait-for-completion: true
-          output-artifact-directory: ./
+          output-artifact-directory: signed
 
-      - name: Use unsigned EXE (SignPath only runs on the upstream repository)
-        if: steps.signpath.outcome == 'skipped'
+      - name: Use the signed EXEs
+        if: steps.signpath.outcome == 'success'
         shell: pwsh
         run: |
-          Write-Host "::warning::SignPath signing skipped for ${{ github.repository }}; releasing the unsigned build."
-          Copy-Item -Path "src\bin\Release\RamSweep.exe" -Destination "RamSweep.exe" -Force
+          foreach ($name in "RamSweep.exe", "RamSweep-SelfContained.exe") {
+            $signed = Get-ChildItem -Path "signed" -Recurse -Filter $name | Select-Object -First 1
+            if (-not $signed) { Write-Host "::error::SignPath did not return $name"; exit 1 }
+            $signature = Get-AuthenticodeSignature $signed.FullName
+            if ($signature.Status -ne 'Valid') { Write-Host "::error::$name signature is $($signature.Status)"; exit 1 }
+            Copy-Item -Path $signed.FullName -Destination $name -Force
+          }
+
+      - name: Use the unsigned EXEs (no SignPath secrets)
+        if: steps.signpath.outcome != 'success'
+        shell: pwsh
+        run: |
+          Write-Host "::warning::Code signing is not set up (SIGNPATH_API_TOKEN, SIGNPATH_ORGANIZATION_ID); releasing unsigned EXEs."
+          Copy-Item -Path "to-sign\RamSweep.exe" -Destination "RamSweep.exe" -Force
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
