@@ -15,11 +15,11 @@ namespace RamSweep
     /// <summary>
     /// Main View Model
     /// </summary>
-    public class MainViewModel : ViewModel, IDisposable
+    public partial class MainViewModel : ViewModel, IDisposable
     {
         #region Fields
 
-        private const int TabCount = 4;
+        private const int TabCount = 5;
 
         private readonly CancellationTokenSource _cancellationTokenSource = new CancellationTokenSource();
         private readonly IComputerService _computerService;
@@ -95,6 +95,7 @@ namespace RamSweep
             };
 
             PropertyChanged += OnPolicyPropertyChanged;
+            InitializeApps();
 
             TogglePauseCommand = new RelayCommand(TogglePause);
             AutoOptimizationPause.Changed += OnPauseChanged;
@@ -545,6 +546,7 @@ namespace RamSweep
 
                 field = value;
                 RaisePropertyChanged(() => LastOptimization);
+                RaisePropertyChanged(() => OptimizeToolTip);
             }
         }
 
@@ -1978,6 +1980,7 @@ namespace RamSweep
             if (disposing)
             {
                 AutoOptimizationPause.Changed -= OnPauseChanged;
+                DisposeApps();
 
                 if (NotificationService != null)
                     NotificationService.OptimizeRequested -= OnOptimizeRequested;
@@ -2367,6 +2370,9 @@ namespace RamSweep
 
                             NotificationService.Update(Computer.Memory, IsOptimizationRunning);
                         }
+
+                        // Estimate and system status (only while the window shows them)
+                        RefreshAppsData();
                     }
                 }
                 catch (Exception e)

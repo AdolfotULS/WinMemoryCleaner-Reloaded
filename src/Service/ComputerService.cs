@@ -10,6 +10,7 @@ using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
+using System.Threading;
 
 namespace RamSweep
 {
@@ -31,6 +32,7 @@ namespace RamSweep
 
         private Memory _memory = new Memory(new Structs.Windows.MemoryStatusEx());
         private volatile int _memoryListInformationState; // 0 = unknown, 1 = available, -1 = unavailable (privilege not held or not supported)
+        private long _lowPriorityStandbyBytes; // The lowest priority part of the standby list, read with it
         private OperatingSystem? _operatingSystem;
 
         #endregion
@@ -415,6 +417,9 @@ namespace RamSweep
 
                     for (var i = 5; i <= 12; i++)
                         standbyList += Marshal.ReadIntPtr(buffer, i * IntPtr.Size).ToInt64() * pageSize;
+
+                    // Priority 0 is what the low priority purge discards first (the estimate counts only this part)
+                    Interlocked.Exchange(ref _lowPriorityStandbyBytes, Marshal.ReadIntPtr(buffer, 5 * IntPtr.Size).ToInt64() * pageSize);
 
                     return true;
                 }
@@ -963,6 +968,139 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Gets the access a handle needs to trim a process.
+        /// </summary>
+        private int GetTrimProcessAccess()
+        {
+            // PROCESS_QUERY_LIMITED_INFORMATION does not exist before Windows Vista
+            return Constants.Windows.ProcessAccess.SetQuota | (OperatingSystem.IsWindowsVistaOrGreater ? Constants.Windows.ProcessAccess.QueryLimitedInformation : Constants.Windows.ProcessAccess.QueryInformation);
+        }
+
+        /// <summary>
+        /// Empties the working set of one process (only if it is still the one that was planned) and remembers it.
+        /// </summary>
+        /// <param name="process">The process in the snapshot.</param>
+        /// <param name="processAccess">The access to request (see <see cref="GetTrimProcessAccess" />).</param>
+        /// <param name="now">The current time (UTC).</param>
+        /// <returns><c>true</c> if it was trimmed; <c>false</c> if its process ID was reused.</returns>
+        /// <exception cref="Win32Exception">The process could not be opened or trimmed.</exception>
+        private static bool TrimProcess(ProcessEntry process, int processAccess, DateTime now)
+        {
+            // process.Handle requests PROCESS_ALL_ACCESS, which fails on protected processes: request only what EmptyWorkingSet needs
+            var processHandle = NativeMethods.OpenProcess(processAccess, false, process.Id);
+
+            if (processHandle == IntPtr.Zero)
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+
+            try
+            {
+                // The ID may have been reused since the snapshot: trim only the process that was planned
+                long creationTime, exitTime, kernelTime, userTime;
+                var actualCreateTime = NativeMethods.GetProcessTimes(processHandle, out creationTime, out exitTime, out kernelTime, out userTime) ? creationTime : (long?)null;
+
+                if (!IsSameProcess(process.CreateTime, actualCreateTime))
+                {
+                    Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Working set: {0} skipped, its process ID was reused", process));
+                    return false;
+                }
+
+                if (!NativeMethods.EmptyWorkingSet(processHandle))
+                    throw new Win32Exception(Marshal.GetLastWin32Error());
+
+                RecordTrim(process, now);
+
+                return true;
+            }
+            finally
+            {
+                NativeMethods.CloseHandle(processHandle);
+            }
+        }
+
+        /// <summary>
+        /// Trims every instance of an app (same process name) except the ones in use (foreground, visible window, audio, and their parents and
+        /// same-name children). A manual action: it ignores the exclusion list, because the user asked for this app.
+        /// </summary>
+        /// <param name="processName">The app name (with or without ".exe").</param>
+        /// <returns>How many processes were trimmed, left alone because they are in use, or could not be trimmed.</returns>
+        public AppTrimResult TrimApp(string processName)
+        {
+            var result = new AppTrimResult();
+
+            // Windows minimum version
+            if (!OperatingSystem.HasWorkingSet)
+                throw new Exception(string.Format(Localizer.Culture, Localizer.String.ErrorMemoryAreaOptimizationNotSupported, Localizer.String.WorkingSet));
+
+            // Check privilege
+            if (!SetIncreasePrivilege(Constants.Windows.Privilege.SeDebugName))
+                throw new Exception(string.Format(Localizer.Culture, Localizer.String.ErrorAdminPrivilegeRequired, Constants.Windows.Privilege.SeDebugName));
+
+            var now = DateTime.UtcNow;
+            var processes = ProcessSnapshot.Take();
+            var inUseIds = ProcessProtection.GetInUseProcessIds(processes, ProcessActivityTracker.Current, now);
+            int inUse;
+            var targets = AppGrouper.SelectInstancesToTrim(processes, processName, inUseIds, out inUse);
+            var processAccess = GetTrimProcessAccess();
+
+            result.InUse = inUse;
+
+            foreach (var target in targets)
+            {
+                try
+                {
+                    if (TrimProcess(target, processAccess, now))
+                        result.Trimmed++;
+                }
+                catch (Win32Exception e)
+                {
+                    // Access denied: protected process. Invalid parameter: it exited after the snapshot
+                    result.Failed++;
+                    Logger.Debug(e);
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Estimates how much memory a manual optimization with these areas could free (see <see cref="ReclaimableEstimate" />). Never throws.
+        /// </summary>
+        /// <param name="areas">The selected memory areas.</param>
+        /// <param name="standbyBytes">The size of the standby list, in bytes.</param>
+        /// <returns>The estimate, in bytes.</returns>
+        public long GetReclaimableBytes(Enums.Memory.Areas areas, long standbyBytes)
+        {
+            try
+            {
+                IList<TrimCandidate>? candidates = null;
+
+                if ((areas & Enums.Memory.Areas.WorkingSet) != 0)
+                {
+                    var processes = ProcessSnapshot.Take();
+
+                    candidates = TrimPlanner.Plan(processes, CreateTrimContext(Enums.Memory.Optimization.Reason.Manual, processes, DateTime.UtcNow));
+                }
+
+                return ReclaimableEstimate.Compute(candidates, areas, standbyBytes, Interlocked.Read(ref _lowPriorityStandbyBytes));
+            }
+            catch (Exception e)
+            {
+                Logger.Debug(e);
+
+                return 0;
+            }
+        }
+
+        /// <summary>
+        /// Reads the system status: memory compression, commit charge, page file, kernel pools and the SysMain service. Never throws.
+        /// </summary>
+        /// <param name="compressedBytes">The size of the compressed memory, in bytes.</param>
+        public SystemStatus GetSystemStatus(long compressedBytes)
+        {
+            return SystemStatusReader.Read(OperatingSystem.Build, null, compressedBytes);
+        }
+
+        /// <summary>
         /// Optimize the working set.
         /// </summary>
         /// <param name="reason">The optimization reason (automatic runs pick the processes with <see cref="TrimPlanner" />).</param>
@@ -977,8 +1115,7 @@ namespace RamSweep
 
             if (isAutomatic || Settings.ProcessExclusionList.Count > 0)
             {
-                // PROCESS_QUERY_LIMITED_INFORMATION does not exist before Windows Vista
-                var processAccess = Constants.Windows.ProcessAccess.SetQuota | (OperatingSystem.IsWindowsVistaOrGreater ? Constants.Windows.ProcessAccess.QueryLimitedInformation : Constants.Windows.ProcessAccess.QueryInformation);
+                var processAccess = GetTrimProcessAccess();
 
                 // Check privilege
                 if (!SetIncreasePrivilege(Constants.Windows.Privilege.SeDebugName))
@@ -1009,33 +1146,7 @@ namespace RamSweep
 
                     try
                     {
-                        // process.Handle requests PROCESS_ALL_ACCESS, which fails on protected processes: request only what EmptyWorkingSet needs
-                        var processHandle = NativeMethods.OpenProcess(processAccess, false, candidate.Process.Id);
-
-                        if (processHandle == IntPtr.Zero)
-                            throw new Win32Exception(Marshal.GetLastWin32Error());
-
-                        try
-                        {
-                            // The ID may have been reused since the snapshot: trim only the process that was planned
-                            long creationTime, exitTime, kernelTime, userTime;
-                            var actualCreateTime = NativeMethods.GetProcessTimes(processHandle, out creationTime, out exitTime, out kernelTime, out userTime) ? creationTime : (long?)null;
-
-                            if (!IsSameProcess(candidate.Process.CreateTime, actualCreateTime))
-                            {
-                                Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Working set: {0} skipped, its process ID was reused", candidate.Process));
-                                continue;
-                            }
-
-                            if (!NativeMethods.EmptyWorkingSet(processHandle))
-                                throw new Win32Exception(Marshal.GetLastWin32Error());
-
-                            RecordTrim(candidate.Process, now);
-                        }
-                        finally
-                        {
-                            NativeMethods.CloseHandle(processHandle);
-                        }
+                        TrimProcess(candidate.Process, processAccess, now);
                     }
                     catch (Win32Exception e)
                     {

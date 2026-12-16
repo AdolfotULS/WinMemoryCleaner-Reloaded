@@ -84,7 +84,7 @@ namespace RamSweep.Test
         }
 
         [TestCase(-1)]
-        [TestCase(4)]
+        [TestCase(5)]
         [TestCase(99)]
         public void SelectedTab_SetOutOfRange_IsIgnored(int tab)
         {
@@ -112,7 +112,7 @@ namespace RamSweep.Test
         }
 
         [TestCase(-5)]
-        [TestCase(4)]
+        [TestCase(5)]
         public void SelectedTab_StoredValueOutOfRange_OpensTheFirstTab(int stored)
         {
             Settings.SelectedTab = stored;

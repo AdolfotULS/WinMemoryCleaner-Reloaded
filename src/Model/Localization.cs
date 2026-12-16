@@ -39,6 +39,7 @@ namespace RamSweep
         private string _deletePreset, _presetAggressive, _presetAggressiveDescription, _presetBalanced, _presetBalancedDescription, _presetCustom, _presetCustomDescription, _presetLight, _presetLightDescription, _presetName, _presetNameDuplicate, _presetNameInvalid, _presetNameReserved, _presets, _renamePreset, _savePreset;
         private string _defaultColors, _hexColor, _hue, _invalidHexColor, _saturationAndBrightness;
 
+        private string _apps, _appsDescription, _appNothingToTrim, _canFreeAbout, _commitCharge, _disabled, _enabled, _diagnosticsFailed, _diagnosticsSaved, _exportDiagnostics, _filterApps, _freeAppMemory, _kernelPools, _memoryCompression, _noAppsFound, _pageFile, _protectApp, _protectedSystemProcess, _running, _stopped, _systemStatus, _warningCommitHigh, _warningCompressionOff, _warningNoPageFile;
         private string _pauseForOneHour, _resumeAutoOptimization, _autoOptimizationPausedUntil, _autoOptimizationResumed, _memoryFreedWithAvailable, _memoryAvailableChange, _memoryUnchanged;
 
         #endregion
@@ -988,6 +989,174 @@ namespace RamSweep
         {
             get { return _memoryUnchanged; }
             private set { _memoryUnchanged = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string Apps
+        {
+            get { return _apps; }
+            private set { _apps = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string AppsDescription
+        {
+            get { return _appsDescription; }
+            private set { _appsDescription = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string AppNothingToTrim
+        {
+            get { return _appNothingToTrim; }
+            private set { _appNothingToTrim = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string CanFreeAbout
+        {
+            get { return _canFreeAbout; }
+            private set { _canFreeAbout = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string CommitCharge
+        {
+            get { return _commitCharge; }
+            private set { _commitCharge = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string Disabled
+        {
+            get { return _disabled; }
+            private set { _disabled = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string Enabled
+        {
+            get { return _enabled; }
+            private set { _enabled = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string DiagnosticsFailed
+        {
+            get { return _diagnosticsFailed; }
+            private set { _diagnosticsFailed = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string DiagnosticsSaved
+        {
+            get { return _diagnosticsSaved; }
+            private set { _diagnosticsSaved = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string ExportDiagnostics
+        {
+            get { return _exportDiagnostics; }
+            private set { _exportDiagnostics = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string FilterApps
+        {
+            get { return _filterApps; }
+            private set { _filterApps = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string FreeAppMemory
+        {
+            get { return _freeAppMemory; }
+            private set { _freeAppMemory = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string KernelPools
+        {
+            get { return _kernelPools; }
+            private set { _kernelPools = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string MemoryCompression
+        {
+            get { return _memoryCompression; }
+            private set { _memoryCompression = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string NoAppsFound
+        {
+            get { return _noAppsFound; }
+            private set { _noAppsFound = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PageFile
+        {
+            get { return _pageFile; }
+            private set { _pageFile = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string ProtectApp
+        {
+            get { return _protectApp; }
+            private set { _protectApp = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string ProtectedSystemProcess
+        {
+            get { return _protectedSystemProcess; }
+            private set { _protectedSystemProcess = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string Running
+        {
+            get { return _running; }
+            private set { _running = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string Stopped
+        {
+            get { return _stopped; }
+            private set { _stopped = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string SystemStatus
+        {
+            get { return _systemStatus; }
+            private set { _systemStatus = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string WarningCommitHigh
+        {
+            get { return _warningCommitHigh; }
+            private set { _warningCommitHigh = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string WarningCompressionOff
+        {
+            get { return _warningCompressionOff; }
+            private set { _warningCompressionOff = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string WarningNoPageFile
+        {
+            get { return _warningNoPageFile; }
+            private set { _warningNoPageFile = value.Capitalize(); }
         }
 
         #endregion

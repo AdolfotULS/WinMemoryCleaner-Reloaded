@@ -295,6 +295,7 @@ namespace RamSweep
                 public const int SystemCombinePhysicalMemoryInformation = 130; // 0x82
                 public const int SystemFileCacheInformation = 21; // 0x15
                 public const int SystemMemoryListInformation = 80; // 0x50
+                public const int SystemPageFileInformation = 18; // 0x12
                 public const int SystemPerformanceInformation = 2; // 0x02
                 public const int SystemProcessInformation = 5; // 0x05
                 public const int SystemRegistryReconciliationInformation = 155; // 0x9B

@@ -48,7 +48,7 @@ namespace RamSweep
     /// </summary>
     internal sealed class ProcessEntry
     {
-        public ProcessEntry(int id, int parentId, string name, int sessionId, long createTime, long cpuTime, long workingSet)
+        public ProcessEntry(int id, int parentId, string name, int sessionId, long createTime, long cpuTime, long workingSet, long privateWorkingSet = -1)
         {
             Id = id;
             ParentId = parentId;
@@ -57,6 +57,7 @@ namespace RamSweep
             CreateTime = createTime;
             CpuTime = cpuTime;
             WorkingSet = workingSet;
+            PrivateWorkingSet = privateWorkingSet;
         }
 
         /// <summary>Gets the user plus kernel CPU time, in 100 ns units (0 when unknown).</summary>
@@ -77,6 +78,9 @@ namespace RamSweep
 
         /// <summary>Gets the parent process ID (0 when unknown).</summary>
         public int ParentId { get; }
+
+        /// <summary>Gets the private working set (what the process alone uses, without the shared pages), in bytes; -1 when unknown.</summary>
+        public long PrivateWorkingSet { get; }
 
         /// <summary>Gets the session ID (-1 when unknown).</summary>
         public int SessionId { get; }
@@ -223,7 +227,8 @@ namespace RamSweep
                     unchecked((int)information.SessionId),
                     information.CreateTime,
                     information.UserTime + information.KernelTime,
-                    unchecked((long)information.WorkingSetSize.ToUInt64())
+                    unchecked((long)information.WorkingSetSize.ToUInt64()),
+                    information.WorkingSetPrivateSize > 0 ? information.WorkingSetPrivateSize : -1
                 ));
 
                 if (information.NextEntryOffset == 0)
