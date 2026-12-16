@@ -19,6 +19,7 @@ namespace RamSweep
     {
         private INotificationService _notificationService;
         private NotificationEventArgs _pendingToast;
+        private NotificationEventArgs _toast;
         private readonly DispatcherTimer _toastTimer = new DispatcherTimer();
         private Uri _toastLink;
         private readonly MainViewModel _viewModel;
@@ -547,6 +548,7 @@ namespace RamSweep
         private void HideToast()
         {
             _toastTimer.Stop();
+            _toast = null;
             _toastLink = null;
             Toast.Visibility = Visibility.Collapsed;
         }
@@ -559,9 +561,16 @@ namespace RamSweep
         {
             if (!IsVisible || WindowState == WindowState.Minimized)
             {
-                _pendingToast = e;
+                // A question waiting for an answer is not replaced by a plain notification
+                if (_pendingToast == null || !_pendingToast.IsQuestion || e.IsQuestion)
+                    _pendingToast = e;
+
                 return;
             }
+
+            // Same for the question on screen: the plain notification goes to Windows only
+            if (_toast != null && _toast.IsQuestion && !e.IsQuestion)
+                return;
 
             ShowToast(e);
 
@@ -570,9 +579,32 @@ namespace RamSweep
                 e.Handled = true;
         }
 
+        private void OnToastAcceptButtonClick(object sender, RoutedEventArgs e)
+        {
+            var accept = _toast != null ? _toast.Accept : null;
+
+            HideToast();
+
+            if (accept != null)
+                accept();
+        }
+
+        /// <summary>
+        /// Closing a question turns it down ("Later").
+        /// </summary>
         private void OnToastCloseButtonClick(object sender, RoutedEventArgs e)
         {
+            OnToastDeclineButtonClick(sender, e);
+        }
+
+        private void OnToastDeclineButtonClick(object sender, RoutedEventArgs e)
+        {
+            var decline = _toast != null ? _toast.Decline : null;
+
             HideToast();
+
+            if (decline != null)
+                decline();
         }
 
         private void OnToastMouseEnter(object sender, MouseEventArgs e)
@@ -583,7 +615,7 @@ namespace RamSweep
 
         private void OnToastMouseLeave(object sender, MouseEventArgs e)
         {
-            if (Toast.Visibility == Visibility.Visible)
+            if (Toast.Visibility == Visibility.Visible && _toast != null && !_toast.IsQuestion)
                 _toastTimer.Start();
         }
 
@@ -617,18 +649,23 @@ namespace RamSweep
         /// </summary>
         private void ShowToast(NotificationEventArgs notification)
         {
+            _toast = notification;
             _toastLink = notification.Link;
 
             ToastTitle.Text = string.IsNullOrWhiteSpace(notification.Title) ? Constants.App.Title : notification.Title;
             ToastMessage.Text = notification.Message;
             ToastStripe.SetResourceReference(Border.BackgroundProperty, notification.Icon == Enums.Icon.Notification.Error ? "Danger" : notification.Icon == Enums.Icon.Notification.Warning ? "Warning" : "Accent");
             Toast.Cursor = notification.Link != null ? Cursors.Hand : null;
+            ToastAccept.Content = notification.AcceptText;
+            ToastDecline.Content = notification.DeclineText;
+            ToastActions.Visibility = notification.IsQuestion ? Visibility.Visible : Visibility.Collapsed;
             Toast.Visibility = Visibility.Visible;
 
             _toastTimer.Stop();
             _toastTimer.Interval = TimeSpan.FromSeconds(Math.Max(notification.Timeout, 6));
 
-            if (!Toast.IsMouseOver)
+            // A question waits for an answer
+            if (!notification.IsQuestion && !Toast.IsMouseOver)
                 _toastTimer.Start();
 
             // Screen readers announce it (AutomationProperties.LiveSetting)

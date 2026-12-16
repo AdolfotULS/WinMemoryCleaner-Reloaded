@@ -102,10 +102,12 @@
                             KeyboardNavigation.TabNavigation="None"
                             Orientation="Horizontal"
                             VerticalAlignment="Center">
-                    <Image RenderOptions.BitmapScalingMode="Fant"
+                    <Image Height="16"
+                           RenderOptions.BitmapScalingMode="Fant"
                            RenderOptions.EdgeMode="Aliased"
                            Source="/RamSweep;component/Resources/Images/ramsweep.ico"
-                           VerticalAlignment="Center" />
+                           VerticalAlignment="Center"
+                           Width="16" />
                     <TextBlock Margin="8, 0, 0, 0"
                                Style="{StaticResource TextTitleMd}"
                                Text="{Binding Title}"
@@ -1237,6 +1239,18 @@
                                Style="{StaticResource TextBodySm}"
                                TextWrapping="Wrap"
                                x:Name="ToastMessage" />
+                    <!-- A question (update now or later) -->
+                    <StackPanel Margin="0, 10, 0, 0"
+                                Orientation="Horizontal"
+                                Visibility="Collapsed"
+                                x:Name="ToastActions">
+                        <Button Click="OnToastAcceptButtonClick"
+                                Margin="0, 0, 8, 0"
+                                Style="{StaticResource PrimaryButton}"
+                                x:Name="ToastAccept" />
+                        <Button Click="OnToastDeclineButtonClick"
+                                x:Name="ToastDecline" />
+                    </StackPanel>
                 </StackPanel>
                 <Button AutomationProperties.Name="{Binding Path=(local:Localizer.String).Close}"
                         Click="OnToastCloseButtonClick"

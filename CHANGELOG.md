@@ -2,6 +2,14 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.34
+
+**2026-12-15**
+
+- When a new version is found, the app asks first: "Update now" or "Later", inside the app window. Before, it closed and restarted without warning, which looked like a crash. "Later" asks again at the next daily check. If the window is closed, a Windows notification says a new version is available and opens the window when clicked
+- While it updates, the window says "Updating to version X. The app will restart"
+- The app icon shows in the taskbar again: the icon file now stores the small sizes (16 to 128 px) as bitmaps, which the Windows shell and taskbar expect, and adds 20 and 40 px for 125% scaling
+
 ### 3.0.33
 
 **2026-12-15**

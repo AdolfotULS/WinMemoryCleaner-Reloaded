@@ -274,6 +274,9 @@ namespace RamSweep.Test
 
                     showToast.Invoke(window, new object[] { new NotificationEventArgs(string.Format(Localizer.Culture, Localizer.String.UpdateFailed, "3.0.99").Capitalize(), null, 10, Enums.Icon.Notification.Warning, Constants.App.Repository.LatestReleaseUri) });
                     Render(window, Path.Combine(TestContext.CurrentContext.WorkDirectory, "in-app-notification-update-" + theme.ToString().ToLowerInvariant() + ".png"));
+
+                    showToast.Invoke(window, new object[] { new NotificationEventArgs(string.Format(Localizer.Culture, Localizer.String.UpdateAvailable, "3.0.99"), null, 0, Enums.Icon.Notification.Information, null) { Accept = () => { }, AcceptText = Localizer.String.UpdateNow, Decline = () => { }, DeclineText = Localizer.String.Later } });
+                    Render(window, Path.Combine(TestContext.CurrentContext.WorkDirectory, "in-app-notification-question-" + theme.ToString().ToLowerInvariant() + ".png"));
                 }
                 finally
                 {
@@ -366,6 +369,10 @@ namespace RamSweep.Test
             {
                 add { }
                 remove { }
+            }
+
+            public void Ask(string message, string acceptText, Action accept, string declineText, Action decline)
+            {
             }
 
             public event EventHandler OptimizeRequested
