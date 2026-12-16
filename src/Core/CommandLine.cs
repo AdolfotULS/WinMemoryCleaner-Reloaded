@@ -30,6 +30,16 @@ namespace RamSweep
         public bool IsOptimize { get; private set; }
 
         /// <summary>
+        /// Gets a value indicating whether /Pause was passed with a value that is not a positive number of minutes.
+        /// </summary>
+        public bool HasInvalidPauseMinutes { get; private set; }
+
+        /// <summary>
+        /// Gets the number of minutes to pause the automatic optimization (/Pause[:minutes]).
+        /// </summary>
+        public int PauseMinutes { get; private set; } = AutoOptimizationPause.DefaultMinutes;
+
+        /// <summary>
         /// Gets a value indicating whether /Silent was passed.
         /// </summary>
         public bool IsSilent { get; private set; }
@@ -96,8 +106,26 @@ namespace RamSweep
                 if (argument.Equals(Constants.App.CommandLineArgument.Install, StringComparison.OrdinalIgnoreCase))
                     commandLine.StartupType = Enums.StartupType.Installation;
 
+                if (argument.Equals(Constants.App.CommandLineArgument.Pause, StringComparison.OrdinalIgnoreCase))
+                    commandLine.StartupType = Enums.StartupType.Pause;
+
+                if (argument.StartsWith(Constants.App.CommandLineArgument.Pause + Constants.App.CommandLineArgument.OptimizeValueSeparator, StringComparison.OrdinalIgnoreCase))
+                {
+                    commandLine.StartupType = Enums.StartupType.Pause;
+
+                    int minutes;
+
+                    if (AutoOptimizationPause.TryParseMinutes(argument.Substring(Constants.App.CommandLineArgument.Pause.Length + 1), out minutes))
+                        commandLine.PauseMinutes = minutes;
+                    else
+                        commandLine.HasInvalidPauseMinutes = true;
+                }
+
                 if (argument.Equals(Constants.App.CommandLineArgument.Reset, StringComparison.OrdinalIgnoreCase))
                     commandLine.StartupType = Enums.StartupType.Reset;
+
+                if (argument.Equals(Constants.App.CommandLineArgument.Resume, StringComparison.OrdinalIgnoreCase))
+                    commandLine.StartupType = Enums.StartupType.Resume;
 
                 if (argument.Equals(Constants.App.CommandLineArgument.Service, StringComparison.OrdinalIgnoreCase))
                     commandLine.StartupType = Enums.StartupType.Service;

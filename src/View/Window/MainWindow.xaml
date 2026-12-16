@@ -457,6 +457,16 @@
                         </StackPanel.Style>
                         <GroupBox Header="{Binding Path=(local:Localizer.String).AutoOptimization}">
                             <StackPanel>
+                                <Button AutomationProperties.Name="{Binding PauseToggleText}"
+                                        Command="{Binding TogglePauseCommand}"
+                                        Content="{Binding PauseToggleText}"
+                                        HorizontalAlignment="Left"
+                                        Margin="0, 0, 0, 4"
+                                        Padding="10, 2, 10, 3" />
+                                <TextBlock Margin="0, 0, 0, 8"
+                                           Text="{Binding AutoOptimizationPausedText}"
+                                           TextWrapping="Wrap"
+                                           Visibility="{Binding IsAutoOptimizationPaused, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue={x:Static Visibility.Collapsed}}" />
                                 <TextBlock Text="{Binding AutoOptimizationMemoryIntervalDescription}"
                                            TextWrapping="Wrap" />
                                 <Slider AutomationProperties.Name="{Binding AutoOptimizationMemoryIntervalDescription}"

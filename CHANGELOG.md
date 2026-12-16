@@ -2,6 +2,15 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.36
+
+**2026-12-16**
+
+- Pause automatic optimization for 1 hour from the tray menu or the Automation tab, and resume it any time. The window shows when the pause ends, and the Windows service honors it too
+- New command line options `/Pause[:minutes]` (60 by default) and `/Resume`. They work whether or not RamSweep is already running
+- Windows notifications stay quiet during full-screen apps and games, presentations, Focus Assist and while you are away. Warnings and errors still show, and the in-app notification is always updated
+- The optimization result reports the free memory gained and the change in available memory separately, for example "freed 1.2 GB (available +300 MB)". Clearing the standby list moves memory from standby to free without changing "available", so the app no longer says "freed 0 MB" when that is all that happened
+
 ### 3.0.35
 
 **2026-12-16**

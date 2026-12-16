@@ -145,6 +145,13 @@ namespace RamSweep
             // Update memory info
             _computer.Memory = _computerService.Memory;
 
+            // Paused (/Pause, tray menu): no automatic optimizations. The started apps are still read, so they do not trigger one when it resumes
+            if (AutoOptimizationPause.IsPaused())
+            {
+                _processStartMonitor.Check();
+                return;
+            }
+
             // Interval | Memory usage (same policy as the app)
             var reason = OptimizationPolicy.GetDueReason(_computer.Memory, _lastAutoOptimizationByInterval, _lastAutoOptimizationByMemoryUsage);
             var startedProcess = _processStartMonitor.Check();

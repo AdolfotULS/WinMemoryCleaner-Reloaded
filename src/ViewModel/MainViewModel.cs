@@ -34,6 +34,7 @@ namespace RamSweep
         private readonly ObservableCollection<OptimizationPreset> _presets = new ObservableCollection<OptimizationPreset>();
         private readonly ProcessStartMonitor _processStartMonitor = new ProcessStartMonitor();
         private readonly object _lockObject = new object();
+        private DateTime? _pausedUntilUtc;
         private readonly ObservableCollection<LocalizedOption<Enums.ThemeMode>> _themeModes = new ObservableCollection<LocalizedOption<Enums.ThemeMode>>
         {
             new LocalizedOption<Enums.ThemeMode>(Enums.ThemeMode.System),
@@ -94,6 +95,10 @@ namespace RamSweep
             };
 
             PropertyChanged += OnPolicyPropertyChanged;
+
+            TogglePauseCommand = new RelayCommand(TogglePause);
+            AutoOptimizationPause.Changed += OnPauseChanged;
+            _pausedUntilUtc = AutoOptimizationPause.GetPausedUntilUtc();
 
             if (notificationService != null)
                 notificationService.OptimizeRequested += OnOptimizeRequested;
@@ -1915,6 +1920,8 @@ namespace RamSweep
         {
             if (disposing)
             {
+                AutoOptimizationPause.Changed -= OnPauseChanged;
+
                 if (NotificationService != null)
                     NotificationService.OptimizeRequested -= OnOptimizeRequested;
 
@@ -2025,6 +2032,41 @@ namespace RamSweep
         /// Gets the command that saves the current optimization settings as a new preset named <see cref="NewPresetName" />.
         /// </summary>
         public ICommand SavePresetCommand { get; private set; }
+
+        /// <summary>
+        /// Gets the command that pauses the automatic optimization for 1 hour, or resumes it when it is paused.
+        /// </summary>
+        public ICommand TogglePauseCommand { get; private set; }
+
+        /// <summary>
+        /// Gets a value indicating whether the automatic optimization is paused.
+        /// </summary>
+        public bool IsAutoOptimizationPaused
+        {
+            get { return _pausedUntilUtc.HasValue; }
+        }
+
+        /// <summary>
+        /// Gets the text that says until when the automatic optimization is paused; empty when it is not.
+        /// </summary>
+        public string AutoOptimizationPausedText
+        {
+            get
+            {
+                if (!_pausedUntilUtc.HasValue)
+                    return string.Empty;
+
+                return string.Format(Localizer.Culture, Localizer.String.AutoOptimizationPausedUntil, AutoOptimizationPause.FormatUntil(_pausedUntilUtc.Value.ToLocalTime(), DateTime.Now, Localizer.Culture));
+            }
+        }
+
+        /// <summary>
+        /// Gets the text of the button that pauses or resumes the automatic optimization.
+        /// </summary>
+        public string PauseToggleText
+        {
+            get { return _pausedUntilUtc.HasValue ? Localizer.String.ResumeAutoOptimization : Localizer.String.PauseForOneHour; }
+        }
 
         #endregion
 
@@ -2163,9 +2205,17 @@ namespace RamSweep
                         continue;
                     }
 
+                    // The pause may have ended or been changed by /Pause or /Resume
+                    RefreshPauseState();
+
                     lock (_lockObject)
                     {
-                        if (CanOptimize)
+                        if (AutoOptimizationPause.IsPaused())
+                        {
+                            // Read the started apps anyway, so they do not trigger an optimization when it resumes
+                            _processStartMonitor.Check();
+                        }
+                        else if (CanOptimize)
                         {
                             // Interval | Memory usage (same policy as the Windows service)
                             var reason = OptimizationPolicy.GetDueReason(Computer.Memory, _lastAutoOptimizationByInterval, _lastAutoOptimizationByMemoryUsage);
@@ -2288,6 +2338,42 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Pauses the automatic optimization for 1 hour, or resumes it when it is paused.
+        /// </summary>
+        private void TogglePause()
+        {
+            if (AutoOptimizationPause.IsPaused())
+                AutoOptimizationPause.Resume();
+            else
+                AutoOptimizationPause.Pause(AutoOptimizationPause.DefaultMinutes);
+        }
+
+        /// <summary>
+        /// Called when the pause started, ended or was changed by /Pause or /Resume.
+        /// </summary>
+        private void OnPauseChanged()
+        {
+            RefreshPauseState();
+        }
+
+        /// <summary>
+        /// Re-reads the pause state (it also ends on its own) and updates what shows it.
+        /// </summary>
+        private void RefreshPauseState()
+        {
+            var pausedUntil = AutoOptimizationPause.GetPausedUntilUtc();
+
+            if (pausedUntil == _pausedUntilUtc)
+                return;
+
+            _pausedUntilUtc = pausedUntil;
+
+            RaisePropertyChanged(() => IsAutoOptimizationPaused);
+            RaisePropertyChanged(() => AutoOptimizationPausedText);
+            RaisePropertyChanged(() => PauseToggleText);
+        }
+
+        /// <summary>
         /// Called when [optimize progress is update].
         /// </summary>
         /// <param name="value">The value.</param>
@@ -2359,7 +2445,7 @@ namespace RamSweep
                     App.SetPriority(Settings.RunOnPriority);
 
                     // Memory optimize
-                    var tempPhysicalAvailable = Computer.Memory.Physical.Free.Bytes;
+                    var memoryBefore = Computer.Memory;
                     var tempVirtualAvailable = Computer.Memory.Virtual.Free.Bytes;
 
                     // In low priority mode the app runs in efficiency mode (EcoQoS); leave it while optimizing so the optimization is not throttled
@@ -2378,15 +2464,20 @@ namespace RamSweep
                     Computer.Memory = _computerService.Memory;
                     RaisePropertyChanged(() => Computer);
 
-                    var physicalReleased = (Computer.Memory.Physical.Free.Bytes > tempPhysicalAvailable ? Computer.Memory.Physical.Free.Bytes - tempPhysicalAvailable : tempPhysicalAvailable - Computer.Memory.Physical.Free.Bytes).ToMemoryUnit();
+                    // Free memory gained and available memory gained (purging the standby list only moves memory between them)
+                    var result = OptimizationResult.Measure(memoryBefore, Computer.Memory);
+                    var physicalResult = result.Format(Localizer.String.MemoryFreedWithAvailable, Localizer.String.MemoryAvailableChange, Localizer.String.MemoryUnchanged, Localizer.Culture);
                     var virtualReleased = (Computer.Memory.Virtual.Free.Bytes > tempVirtualAvailable ? Computer.Memory.Virtual.Free.Bytes - tempVirtualAvailable : tempVirtualAvailable - Computer.Memory.Virtual.Free.Bytes).ToMemoryUnit();
 
-                    // Freed physical memory as a share of the installed RAM
-                    var physicalReleasedPercentage = OptimizationPolicy.GetPercentage(Math.Abs(Computer.Memory.Physical.Free.Bytes - tempPhysicalAvailable), Computer.Memory.Physical.Total.Bytes);
+                    // The number the result is about, as a share of the installed RAM
+                    var physicalReleasedPercentage = result.GetPercentage(Computer.Memory.Physical.Total.Bytes);
+                    var physicalDetails = result.Description == OptimizationResult.Kind.Unchanged
+                        ? physicalResult
+                        : string.Format(Localizer.Culture, "{0} ({1:0.#}%)", physicalResult, physicalReleasedPercentage);
 
                     var details = Settings.ShowVirtualMemory
-                        ? string.Format(Localizer.Culture, "{1}: {2}{0}{3}: {4:0.#} {5} ({9:0.#}%){0}{6}: {7:0.#} {8}", Environment.NewLine, Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value, Localizer.String.VirtualMemory, virtualReleased.Key, virtualReleased.Value, physicalReleasedPercentage)
-                        : string.Format(Localizer.Culture, "{1}: {2}{0}{3}: {4:0.#} {5} ({6:0.#}%)", Environment.NewLine, Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value, physicalReleasedPercentage);
+                        ? string.Format(Localizer.Culture, "{1}: {2}{0}{3}: {4}{0}{5}: {6:0.#} {7}", Environment.NewLine, Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalDetails, Localizer.String.VirtualMemory, virtualReleased.Key, virtualReleased.Value)
+                        : string.Format(Localizer.Culture, "{1}: {2}{0}{3}: {4}", Environment.NewLine, Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalDetails);
 
                     LastOptimization = string.Format(Localizer.Culture, "{1} ({2:t}){0}{3}", Environment.NewLine, Localizer.String.MemoryOptimized, DateTime.Now, details);
 

@@ -109,7 +109,9 @@ namespace RamSweep
             App,
             Installation,
             Package,
+            Pause,
             Reset,
+            Resume,
             Service,
             Silent,
             Uninstallation

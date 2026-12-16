@@ -35,7 +35,9 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 - **Optimización automática más inteligente.** Se omite mientras hay una app a pantalla completa. La lista standby solo se vacía por encima del tamaño que elijas.
 - **Windows 11.** Detección de la compilación, modo de eficiencia EcoQoS en prioridad baja, estadísticas de memoria comprimida y de las listas standby y modificada.
 - **Tema claro.** Contraste WCAG AA. Sistema, oscuro o claro, sin reiniciar.
-- **Ejecución sin ventana.** `/Optimize[:áreas]` y `/Silent`.
+- **Ejecución sin ventana.** `/Optimize[:áreas]`, `/Silent`, `/Pause[:minutos]` y `/Resume`.
+- **Pausa y silencio.** Pausa la optimización automática una hora desde la bandeja. Sin notificaciones de Windows durante juegos, presentaciones o Asistente de concentración.
+- **Resultados honestos.** La memoria libre ganada y el cambio de memoria disponible se muestran por separado.
 - **Registros legibles por máquina.** Las entradas del Visor de eventos son una línea de JSON con Event IDs estables, iguales en todos los idiomas.
 - **Ventana en pestañas.** Memoria, Automatización, Icono de la bandeja y Configuración, con los perfiles arriba y las barras de memoria y el botón Optimizar siempre abajo. Listas de procesos como etiquetas que se quitan con un clic. El modo compacto deja el selector de perfil junto a Optimizar. Las traducciones largas pasan a otra línea en vez de cortarse, y cada control tiene nombre para los lectores de pantalla.
 - **Selector de color de la bandeja.** Elige cualquier color del icono de la bandeja con un cuadrado de saturación y brillo, una barra de tono, las cinco muestras por defecto o un código `#RRGGBB`. Funciona con el teclado (flechas, Enter, Escape), y Restablecer vuelve al color por defecto. Los colores guardados por versiones anteriores se leen igual.
@@ -105,6 +107,7 @@ Ejecuta como administrador.
 | `/Optimize:StandbyList,WorkingSet /Silent` | Optimiza las áreas indicadas sin abrir la ventana. |
 | `/StandbyList /WorkingSet ...` | Igual, un modificador por área: `/CombinedPageList`, `/ModifiedFileCache`, `/ModifiedPageList`, `/RegistryCache`, `/StandbyList` o `/StandbyListLowPriority`, `/SystemFileCache`, `/WorkingSet`. |
 | `/Install`, `/Uninstall` | Instala o quita el servicio de Windows. El `.exe` debe estar en una carpeta solo para administradores, como `C:\Program Files\RamSweep`. |
+| `/Pause[:minutos]`, `/Resume` | Pausa la optimización automática (60 minutos por defecto) o la reanuda. Funciona con RamSweep abierto o cerrado. |
 | `/Reset` | Cierra ventanas bloqueadas, restablece la configuración salvo el idioma y desactiva la actualización automática. |
 
 <details>

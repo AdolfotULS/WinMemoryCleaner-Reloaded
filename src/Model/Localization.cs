@@ -38,6 +38,8 @@ namespace RamSweep
         private string _deletePreset, _presetAggressive, _presetAggressiveDescription, _presetBalanced, _presetBalancedDescription, _presetCustom, _presetCustomDescription, _presetLight, _presetLightDescription, _presetName, _presetNameDuplicate, _presetNameInvalid, _presetNameReserved, _presets, _renamePreset, _savePreset;
         private string _defaultColors, _hexColor, _hue, _invalidHexColor, _saturationAndBrightness;
 
+        private string _pauseForOneHour, _resumeAutoOptimization, _autoOptimizationPausedUntil, _autoOptimizationResumed, _memoryFreedWithAvailable, _memoryAvailableChange, _memoryUnchanged;
+
         #endregion
 
         #region Properties
@@ -908,6 +910,55 @@ namespace RamSweep
         {
             get { return _yes; }
             private set { _yes = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string PauseForOneHour
+        {
+            get { return _pauseForOneHour; }
+            private set { _pauseForOneHour = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string ResumeAutoOptimization
+        {
+            get { return _resumeAutoOptimization; }
+            private set { _resumeAutoOptimization = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string AutoOptimizationPausedUntil
+        {
+            get { return _autoOptimizationPausedUntil; }
+            private set { _autoOptimizationPausedUntil = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string AutoOptimizationResumed
+        {
+            get { return _autoOptimizationResumed; }
+            private set { _autoOptimizationResumed = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string MemoryFreedWithAvailable
+        {
+            get { return _memoryFreedWithAvailable; }
+            private set { _memoryFreedWithAvailable = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string MemoryAvailableChange
+        {
+            get { return _memoryAvailableChange; }
+            private set { _memoryAvailableChange = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string MemoryUnchanged
+        {
+            get { return _memoryUnchanged; }
+            private set { _memoryUnchanged = value.Capitalize(); }
         }
 
         #endregion

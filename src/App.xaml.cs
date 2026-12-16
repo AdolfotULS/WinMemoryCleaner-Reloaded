@@ -41,6 +41,8 @@ namespace RamSweep
         private static int _processExitHandled;
         private static EventWaitHandle _showEvent;
         private static RegisteredWaitHandle _showEventRegistration;
+        private static EventWaitHandle _pauseChangedEvent;
+        private static RegisteredWaitHandle _pauseChangedEventRegistration;
         private const string ShowEventName = @"Local\RamSweep.Show"; // Signaled by a second instance to show the main window
 
         #endregion
@@ -350,6 +352,71 @@ namespace RamSweep
             {
                 Logger.Debug("Failed to register the show event: " + e.GetMessage());
             }
+        }
+
+        /// <summary>
+        /// Listens for /Pause and /Resume run from the command line, so this instance refreshes its pause state right away.
+        /// (The pause itself is read from the registry, so it is honored even if this signal is missed.)
+        /// </summary>
+        private void RegisterPauseChangedEvent()
+        {
+            try
+            {
+                _pauseChangedEvent = new EventWaitHandle(false, EventResetMode.AutoReset, AutoOptimizationPause.ChangedEventName);
+                _pauseChangedEventRegistration = ThreadPool.RegisterWaitForSingleObject(_pauseChangedEvent, (state, timedOut) =>
+                {
+                    try
+                    {
+                        Dispatcher.BeginInvoke((Action)AutoOptimizationPause.OnChanged);
+                    }
+                    catch
+                    {
+                        // ignored
+                    }
+                }, null, Timeout.Infinite, false);
+            }
+            catch (Exception e)
+            {
+                Logger.Debug("Failed to register the pause event: " + e.GetMessage());
+            }
+        }
+
+        /// <summary>
+        /// Applies /Pause[:minutes] or /Resume.
+        /// </summary>
+        /// <param name="commandLine">The command line.</param>
+        /// <returns>The process exit code: 0 on success; otherwise, 1.</returns>
+        private static int ApplyPauseCommand(CommandLine commandLine)
+        {
+            Logger.EnableConsoleOutput();
+
+            if (commandLine.StartupType == Enums.StartupType.Resume)
+            {
+                AutoOptimizationPause.Resume();
+                AutoOptimizationPause.SignalRunningInstance();
+                Logger.Information(Localizer.String.AutoOptimizationResumed);
+
+                return 0;
+            }
+
+            if (commandLine.HasInvalidPauseMinutes)
+            {
+                Logger.Error(string.Format(CultureInfo.InvariantCulture, "Invalid pause. Use /Pause or /Pause:minutes (1 to {0}).", AutoOptimizationPause.MaxMinutes));
+                return 1;
+            }
+
+            var until = AutoOptimizationPause.Pause(commandLine.PauseMinutes);
+
+            if (!until.HasValue)
+            {
+                Logger.Error("Failed to pause the automatic optimization.");
+                return 1;
+            }
+
+            AutoOptimizationPause.SignalRunningInstance();
+            Logger.Information(string.Format(Localizer.Culture, Localizer.String.AutoOptimizationPausedUntil, AutoOptimizationPause.FormatUntil(until.Value.ToLocalTime(), DateTime.Now, Localizer.Culture)));
+
+            return 0;
         }
 
         /// <summary>
@@ -767,6 +834,7 @@ namespace RamSweep
 
                         // Single instance: a second launch signals this instance to show the main window
                         RegisterShowEvent();
+                        RegisterPauseChangedEvent();
 
                         // Subscribe to power events
                         SystemEvents.PowerModeChanged += OnPowerModeChanged;
@@ -846,6 +914,12 @@ namespace RamSweep
                             else
                                 ServiceBase.Run(service);
                         }
+                        break;
+
+                    case Enums.StartupType.Pause:
+                    case Enums.StartupType.Resume:
+                        // Headless: works with or without a running instance, which is signaled to refresh its pause state
+                        Environment.Exit(ApplyPauseCommand(commandLine));
                         break;
 
                     case Enums.StartupType.Silent:
