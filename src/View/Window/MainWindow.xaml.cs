@@ -20,6 +20,26 @@ namespace RamSweep
         private INotificationService _notificationService;
         private NotificationEventArgs _pendingToast;
         private NotificationEventArgs _toast;
+
+        /// <summary>
+        /// Gets a value indicating whether the hidden window can be closed to free its memory: not while it owns a dialog
+        /// or holds a question the user has not answered (closing it would lose the question).
+        /// </summary>
+internal bool CanBeReleased => OwnedWindows.Count == 0;
+
+        /// <summary>
+        /// Gets the question the user has not answered yet (on screen or waiting for the window), if any.
+        /// </summary>
+        /// <param name="toast">The in-app notification on screen, if any.</param>
+        /// <param name="pendingToast">The in-app notification waiting for the window to be shown, if any.</param>
+        /// <returns>The question, or <c>null</c>.</returns>
+        internal static NotificationEventArgs GetUnansweredQuestion(NotificationEventArgs toast, NotificationEventArgs pendingToast)
+        {
+            if (pendingToast != null && pendingToast.IsQuestion)
+                return pendingToast;
+
+            return toast != null && toast.IsQuestion ? toast : null;
+        }
         private readonly DispatcherTimer _toastTimer = new DispatcherTimer();
         private Uri _toastLink;
         private readonly MainViewModel _viewModel;
@@ -80,6 +100,10 @@ namespace RamSweep
                 {
                     _notificationService.Notified -= OnNotified;
                     _toastTimer.Stop();
+
+                    // Closed while hidden to free memory: the next window asks it again
+                    if (_notificationService is NotificationService service)
+                        service.Requeue(GetUnansweredQuestion(_toast, _pendingToast));
                 };
             }
             catch (InvalidOperationException)

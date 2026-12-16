@@ -43,6 +43,16 @@ namespace RamSweep
         }
 
         private EventHandler<NotificationEventArgs>? _notified;
+
+        /// <summary>
+        /// Keeps a question the closed app window did not get answered, so the next window asks it again.
+        /// </summary>
+        /// <param name="question">The question, or <c>null</c>.</param>
+        internal void Requeue(NotificationEventArgs? question)
+        {
+            if (question != null && question.IsQuestion && _unclaimedQuestion == null)
+                _unclaimedQuestion = question;
+        }
         private NotificationEventArgs? _unclaimedQuestion;
         private bool _notificationOpensApp;
 

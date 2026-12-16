@@ -40,6 +40,7 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 - **Windows 11.** Build detection, EcoQoS efficiency mode in low priority, compressed memory and standby/modified list stats.
 - **Light theme.** WCAG AA contrast. System, dark or light, switched without a restart.
 - **Headless runs.** `/Optimize[:areas]`, `/Silent`, `/DryRun`, `/Pause[:minutes]` and `/Resume`.
+- **Light in the tray.** About 29 MB less memory while it waits in the notification area: no GPU memory, and the hidden window is closed after 30 seconds.
 - **Pause and quiet.** Pause automatic optimization for an hour from the tray. No Windows notifications during games, presentations or Focus Assist.
 - **Honest results.** Free memory gained and the change in available memory are reported separately. The Optimize button shows how much it can free right now.
 - **Apps tab.** Running apps grouped by name with their memory, a filter, a Protect switch shared with the exclusion list and a Free memory button per app.

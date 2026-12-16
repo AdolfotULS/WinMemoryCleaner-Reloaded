@@ -40,6 +40,7 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 - **Windows 11.** Detección de la compilación, modo de eficiencia EcoQoS en prioridad baja, estadísticas de memoria comprimida y de las listas standby y modificada.
 - **Tema claro.** Contraste WCAG AA. Sistema, oscuro o claro, sin reiniciar.
 - **Ejecución sin ventana.** `/Optimize[:áreas]`, `/Silent`, `/DryRun`, `/Pause[:minutos]` y `/Resume`.
+- **Ligera en la bandeja.** Unos 29 MB menos de memoria mientras espera en el área de notificación: sin memoria de GPU, y la ventana oculta se cierra a los 30 segundos.
 - **Pausa y silencio.** Pausa la optimización automática una hora desde la bandeja. Sin notificaciones de Windows durante juegos, presentaciones o Asistente de concentración.
 - **Resultados honestos.** La memoria libre ganada y el cambio de memoria disponible se muestran por separado. El botón Optimizar muestra cuánto puede liberar en ese momento.
 - **Pestaña Apps.** Las apps abiertas agrupadas por nombre con su memoria, un filtro, un interruptor Proteger que comparte la lista de exclusión y un botón Liberar memoria por app.
