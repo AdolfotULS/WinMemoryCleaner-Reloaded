@@ -103,6 +103,7 @@
   "ProcessExclusionList": "excluded processes",
   "ProcessStart": "app started",
   "ProtectApp": "protect",
+  "ProtectedAppNoFree": "protected: turn off Protect to free its memory",
   "ProtectedSystemProcess": "system process, always protected",
   "Reason": "reason",
   "RegistryCache": "registry cache",

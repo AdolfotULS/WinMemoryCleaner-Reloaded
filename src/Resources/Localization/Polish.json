@@ -103,6 +103,7 @@
   "ProcessExclusionList": "procesy wyłączone z optymalizacji",
   "ProcessStart": "uruchomiono aplikację",
   "ProtectApp": "chroń",
+  "ProtectedAppNoFree": "chroniona: wyłącz Chroń, aby zwolnić jej pamięć",
   "ProtectedSystemProcess": "proces systemowy, zawsze chroniony",
   "Reason": "powód",
   "RegistryCache": "pamięć podręczna rejestru",

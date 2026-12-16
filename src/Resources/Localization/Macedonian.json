@@ -103,6 +103,7 @@
   "ProcessExclusionList": "процеси исклучени од оптимизација",
   "ProcessStart": "стартувана апликација",
   "ProtectApp": "заштити",
+  "ProtectedAppNoFree": "заштитено: исклучете ја заштитата за да ја ослободите меморијата",
   "ProtectedSystemProcess": "системски процес, секогаш заштитен",
   "Reason": "причина",
   "RegistryCache": "кеш на регистарот",

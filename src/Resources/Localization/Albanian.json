@@ -103,6 +103,7 @@
   "ProcessExclusionList": "proceset e përjashtuara nga optimizimi",
   "ProcessStart": "aplikacioni u nis",
   "ProtectApp": "mbro",
+  "ProtectedAppNoFree": "e mbrojtur: çaktivizoni Mbro për të liruar kujtesën",
   "ProtectedSystemProcess": "proces sistemi, gjithmonë i mbrojtur",
   "Reason": "arsyeja",
   "RegistryCache": "cache e regjistrit",

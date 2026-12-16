@@ -103,6 +103,7 @@
   "ProcessExclusionList": "von Optimierung ignorierte Prozesse",
   "ProcessStart": "app gestartet",
   "ProtectApp": "schützen",
+  "ProtectedAppNoFree": "geschützt: Schützen ausschalten, um den Speicher freizugeben",
   "ProtectedSystemProcess": "Systemprozess, immer geschützt",
   "Reason": "grund",
   "RegistryCache": "registrierungs-cache",

@@ -103,6 +103,7 @@
   "ProcessExclusionList": "최적화에서 제외할 프로세스",
   "ProcessStart": "앱 시작됨",
   "ProtectApp": "보호",
+  "ProtectedAppNoFree": "보호됨: 메모리를 해제하려면 보호를 끄세요",
   "ProtectedSystemProcess": "시스템 프로세스, 항상 보호됨",
   "Reason": "이유",
   "RegistryCache": "레지스트리 캐시",

@@ -103,6 +103,7 @@
   "ProcessExclusionList": "процеси, виключені з оптимізації",
   "ProcessStart": "запуск застосунку",
   "ProtectApp": "захистити",
+  "ProtectedAppNoFree": "захищено: вимкніть захист, щоб звільнити пам'ять",
   "ProtectedSystemProcess": "системний процес, завжди захищений",
   "Reason": "причина",
   "RegistryCache": "кеш реєстру",

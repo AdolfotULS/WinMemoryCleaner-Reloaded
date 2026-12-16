@@ -103,6 +103,7 @@
   "ProcessExclusionList": "فرآیندهای مستثنی از بهینه‌سازی",
   "ProcessStart": "اجرای برنامه",
   "ProtectApp": "محافظت",
+  "ProtectedAppNoFree": "محافظت‌شده: برای آزاد کردن حافظه، محافظت را خاموش کنید",
   "ProtectedSystemProcess": "فرایند سیستم، همیشه محافظت‌شده",
   "Reason": "دلیل",
   "RegistryCache": "کش رجیستری",

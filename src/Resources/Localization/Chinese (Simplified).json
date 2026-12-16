@@ -103,6 +103,7 @@
   "ProcessExclusionList": "排除的进程",
   "ProcessStart": "应用已启动",
   "ProtectApp": "保护",
+  "ProtectedAppNoFree": "已受保护：关闭“保护”后才能释放其内存",
   "ProtectedSystemProcess": "系统进程,始终受保护",
   "Reason": "原因",
   "RegistryCache": "注册表缓存",

@@ -103,6 +103,7 @@
   "ProcessExclusionList": "最適化から除外したプロセス",
   "ProcessStart": "アプリの起動",
   "ProtectApp": "保護",
+  "ProtectedAppNoFree": "保護中：メモリを解放するには「保護」をオフにしてください",
   "ProtectedSystemProcess": "システム プロセス(常に保護)",
   "Reason": "理由",
   "RegistryCache": "レジストリキャッシュ",

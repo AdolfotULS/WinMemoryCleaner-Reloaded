@@ -1133,6 +1133,8 @@
                                                             <TextBlock Text="{Binding Path=(local:Localizer.String).ProtectApp}" />
                                                         </CheckBox>
                                                         <Button Command="{Binding FreeCommand}"
+                                                                ToolTip="{Binding FreeToolTip}"
+                                                                ToolTipService.ShowOnDisabled="True"
                                                                 Content="{Binding Path=(local:Localizer.String).FreeAppMemory}"
                                                                 Grid.Column="4"
                                                                 Margin="8, 0, 0, 0"

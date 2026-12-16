@@ -103,6 +103,7 @@
   "ProcessExclusionList": "daftar pengecualian proses",
   "ProcessStart": "aplikasi dimulai",
   "ProtectApp": "lindungi",
+  "ProtectedAppNoFree": "dilindungi: matikan Lindungi untuk membebaskan memorinya",
   "ProtectedSystemProcess": "proses sistem, selalu dilindungi",
   "Reason": "alasan",
   "RegistryCache": "cache registry",

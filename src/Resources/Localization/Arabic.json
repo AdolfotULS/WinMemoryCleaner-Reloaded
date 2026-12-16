@@ -103,6 +103,7 @@
   "ProcessExclusionList": "العمليات المستبعدة من التحسين",
   "ProcessStart": "بدء تشغيل تطبيق",
   "ProtectApp": "حماية",
+  "ProtectedAppNoFree": "محمي: أوقف الحماية لتحرير ذاكرته",
   "ProtectedSystemProcess": "عملية نظام، محمية دائمًا",
   "Reason": "السبب",
   "RegistryCache": "ذاكرة التخزين المؤقت للسجل",

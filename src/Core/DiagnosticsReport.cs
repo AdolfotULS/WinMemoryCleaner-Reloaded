@@ -179,6 +179,19 @@ namespace RamSweep
             }
         }
 
+        /// <summary>
+        /// Formats a color as #RRGGBB (#AARRGGBB when it is not opaque).
+        /// </summary>
+        internal static string FormatColor(System.Windows.Media.Color color)
+        {
+            return color.A == 255 ? string.Format(CultureInfo.InvariantCulture, "#{0:X2}{1:X2}{2:X2}", color.R, color.G, color.B) : string.Format(CultureInfo.InvariantCulture, "#{0:X2}{1:X2}{2:X2}{3:X2}", color.A, color.R, color.G, color.B);
+        }
+
+        private static string FormatColor(System.Drawing.Color color)
+        {
+            return FormatColor(System.Windows.Media.Color.FromArgb(color.A, color.R, color.G, color.B));
+        }
+
         private static string DescribeValue(object? value)
         {
             if (value == null)
@@ -186,6 +199,12 @@ namespace RamSweep
 
             if (value is string text)
                 return text;
+
+            if (value is System.Windows.Media.SolidColorBrush brush)
+                return FormatColor(brush.Color);
+
+            if (value is System.Drawing.SolidBrush drawingBrush)
+                return FormatColor(drawingBrush.Color);
 
             if (value is System.Collections.IEnumerable list)
                 return string.Join(", ", list.Cast<object?>().Select(item => Convert.ToString(item, CultureInfo.InvariantCulture)));

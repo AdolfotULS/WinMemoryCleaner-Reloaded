@@ -39,7 +39,7 @@ namespace RamSweep
         private string _deletePreset, _presetAggressive, _presetAggressiveDescription, _presetBalanced, _presetBalancedDescription, _presetCustom, _presetCustomDescription, _presetLight, _presetLightDescription, _presetName, _presetNameDuplicate, _presetNameInvalid, _presetNameReserved, _presets, _renamePreset, _savePreset;
         private string _defaultColors, _hexColor, _hue, _invalidHexColor, _saturationAndBrightness;
 
-        private string _apps, _appsDescription, _appNothingToTrim, _canFreeAbout, _commitCharge, _disabled, _enabled, _diagnosticsFailed, _diagnosticsSaved, _exportDiagnostics, _filterApps, _freeAppMemory, _kernelPools, _memoryCompression, _noAppsFound, _pageFile, _protectApp, _protectedSystemProcess, _running, _stopped, _systemStatus, _warningCommitHigh, _warningCompressionOff, _warningNoPageFile;
+        private string _apps, _appsDescription, _appNothingToTrim, _canFreeAbout, _commitCharge, _disabled, _enabled, _diagnosticsFailed, _diagnosticsSaved, _exportDiagnostics, _filterApps, _freeAppMemory, _kernelPools, _memoryCompression, _noAppsFound, _pageFile, _protectApp, _protectedAppNoFree, _protectedSystemProcess, _running, _stopped, _systemStatus, _warningCommitHigh, _warningCompressionOff, _warningNoPageFile;
         private string _pauseForOneHour, _resumeAutoOptimization, _autoOptimizationPausedUntil, _autoOptimizationResumed, _memoryFreedWithAvailable, _memoryAvailableChange, _memoryUnchanged;
 
         #endregion
@@ -1108,6 +1108,13 @@ namespace RamSweep
         {
             get { return _protectApp; }
             private set { _protectApp = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string ProtectedAppNoFree
+        {
+            get { return _protectedAppNoFree; }
+            private set { _protectedAppNoFree = value.Capitalize(); }
         }
 
         [DataMember]

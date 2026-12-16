@@ -103,6 +103,7 @@
   "ProcessExclusionList": "תהליכים שלא נכללו באופטימיזציה",
   "ProcessStart": "אפליקציה הופעלה",
   "ProtectApp": "הגנה",
+  "ProtectedAppNoFree": "מוגנת: כבו את ההגנה כדי לשחרר את הזיכרון שלה",
   "ProtectedSystemProcess": "תהליך מערכת, מוגן תמיד",
   "Reason": "סיבה",
   "RegistryCache": "מטמון רג'יסטרי",

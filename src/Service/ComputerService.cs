@@ -1038,6 +1038,11 @@ namespace RamSweep
             var now = DateTime.UtcNow;
             var processes = ProcessSnapshot.Take();
             var inUseIds = ProcessProtection.GetInUseProcessIds(processes, ProcessActivityTracker.Current, now);
+
+            // A protected app is never trimmed, whoever asks
+            if (AppGrouper.IsExcluded(processName, Settings.ProcessExclusionList))
+                return result;
+
             int inUse;
             var targets = AppGrouper.SelectInstancesToTrim(processes, processName, inUseIds, out inUse);
             var processAccess = GetTrimProcessAccess();

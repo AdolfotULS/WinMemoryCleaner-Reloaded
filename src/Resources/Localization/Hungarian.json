@@ -103,6 +103,7 @@
   "ProcessExclusionList": "az optimalizálásból kizárt folyamatok",
   "ProcessStart": "alkalmazás elindult",
   "ProtectApp": "védelem",
+  "ProtectedAppNoFree": "védett: kapcsolja ki a Védelmet a memória felszabadításához",
   "ProtectedSystemProcess": "rendszerfolyamat, mindig védett",
   "Reason": "ok",
   "RegistryCache": "regisztrációs gyorsítótár",

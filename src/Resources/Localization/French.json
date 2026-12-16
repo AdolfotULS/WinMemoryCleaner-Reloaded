@@ -103,6 +103,7 @@
   "ProcessExclusionList": "processus exclus de l'optimisation",
   "ProcessStart": "application démarrée",
   "ProtectApp": "protéger",
+  "ProtectedAppNoFree": "protégée : désactivez Protéger pour libérer sa mémoire",
   "ProtectedSystemProcess": "processus système, toujours protégé",
   "Reason": "raison",
   "RegistryCache": "cache du registre",

@@ -103,6 +103,7 @@
   "ProcessExclusionList": "prosesser ekskludert fra optimalisering",
   "ProcessStart": "app startet",
   "ProtectApp": "beskytt",
+  "ProtectedAppNoFree": "beskyttet: slå av Beskytt for å frigjøre minnet",
   "ProtectedSystemProcess": "systemprosess, alltid beskyttet",
   "Reason": "årsak",
   "RegistryCache": "registerbuffer",

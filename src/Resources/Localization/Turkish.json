@@ -103,6 +103,7 @@
   "ProcessExclusionList": "optimizasyondan hariç tutulan işlemler",
   "ProcessStart": "uygulama başlatıldı",
   "ProtectApp": "koru",
+  "ProtectedAppNoFree": "korunuyor: belleğini boşaltmak için Koru seçeneğini kapatın",
   "ProtectedSystemProcess": "sistem işlemi, her zaman korunur",
   "Reason": "sebep",
   "RegistryCache": "kayıt defteri önbelleği",

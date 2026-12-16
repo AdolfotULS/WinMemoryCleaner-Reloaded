@@ -103,6 +103,7 @@
   "ProcessExclusionList": "processen uitgesloten van optimalisatie",
   "ProcessStart": "app gestart",
   "ProtectApp": "beschermen",
+  "ProtectedAppNoFree": "beschermd: zet Beschermen uit om het geheugen vrij te maken",
   "ProtectedSystemProcess": "systeemproces, altijd beschermd",
   "Reason": "reden",
   "RegistryCache": "register-cache",

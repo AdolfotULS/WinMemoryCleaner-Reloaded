@@ -103,6 +103,7 @@
   "ProcessExclusionList": "процесът бе изключен от оптимизацията",
   "ProcessStart": "стартирано приложение",
   "ProtectApp": "защита",
+  "ProtectedAppNoFree": "защитено: изключете защитата, за да освободите паметта",
   "ProtectedSystemProcess": "системен процес, винаги защитен",
   "Reason": "причина",
   "RegistryCache": "кеш на регистъра",

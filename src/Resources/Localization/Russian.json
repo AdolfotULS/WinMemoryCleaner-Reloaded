@@ -103,6 +103,7 @@
   "ProcessExclusionList": "процессы, исключённые из оптимизации",
   "ProcessStart": "запуск приложения",
   "ProtectApp": "защитить",
+  "ProtectedAppNoFree": "защищено: отключите защиту, чтобы освободить память",
   "ProtectedSystemProcess": "системный процесс, всегда защищён",
   "Reason": "причина",
   "RegistryCache": "кэш реестра",

@@ -103,6 +103,7 @@
   "ProcessExclusionList": "กระบวนการที่ยกเว้นจากการเพิ่มประสิทธิภาพ",
   "ProcessStart": "แอปเริ่มทำงาน",
   "ProtectApp": "ป้องกัน",
+  "ProtectedAppNoFree": "ป้องกันอยู่: ปิดการป้องกันเพื่อคืนหน่วยความจำ",
   "ProtectedSystemProcess": "โพรเซสของระบบ ป้องกันเสมอ",
   "Reason": "เหตุผล",
   "RegistryCache": "แคชรีจิสทรี",

@@ -103,6 +103,7 @@
   "ProcessExclusionList": "排除的處理程序",
   "ProcessStart": "應用程式已啟動",
   "ProtectApp": "保護",
+  "ProtectedAppNoFree": "已受保護：關閉「保護」後才能釋放其記憶體",
   "ProtectedSystemProcess": "系統處理序,永遠受保護",
   "Reason": "原因",
   "RegistryCache": "登錄檔快取",

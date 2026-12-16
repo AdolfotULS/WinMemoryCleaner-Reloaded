@@ -28,13 +28,19 @@ namespace RamSweep
             Name = group.Name;
             DisplayName = group.DisplayName;
             IsSystem = group.IsSystem;
-            FreeCommand = new RelayCommand(() => _owner.RequestFree(this), () => !IsSystem && !IsBusy);
+            FreeCommand = new RelayCommand(() => _owner.RequestFree(this), () => !IsSystem && !IsBusy && !IsProtected);
 
             Update(group);
         }
 
         /// <summary>Gets the name shown.</summary>
         public string DisplayName { get; }
+
+        /// <summary>Gets the tooltip of the Free memory button: why it is disabled when the app is protected; <c>null</c> otherwise.</summary>
+        public string? FreeToolTip
+        {
+            get { return !IsSystem && IsProtected ? Localizer.String.ProtectedAppNoFree : null; }
+        }
 
         /// <summary>Gets the command that frees the memory of the app.</summary>
         public ICommand FreeCommand { get; }
@@ -89,6 +95,8 @@ namespace RamSweep
 
                 _isProtected = value;
                 RaisePropertyChanged();
+                RaisePropertyChanged(nameof(FreeToolTip));
+                CommandManager.InvalidateRequerySuggested();
                 _owner.RequestProtect(this, value);
             }
         }
@@ -106,6 +114,8 @@ namespace RamSweep
 
             _isProtected = value;
             RaisePropertyChanged(nameof(IsProtected));
+            RaisePropertyChanged(nameof(FreeToolTip));
+            CommandManager.InvalidateRequerySuggested();
         }
 
         internal void Update(AppGroup group)
@@ -141,6 +151,7 @@ namespace RamSweep
         private readonly object _timerLock = new object();
         private string _filter = string.Empty;
         private int _refreshing;
+        private int _dirty;
         private Timer? _timer;
         private bool _isActive;
         private bool _isDisposed;
@@ -173,6 +184,9 @@ namespace RamSweep
 
                 _filter = value;
                 RaisePropertyChanged();
+
+                // If a refresh is running with the old filter, it runs again when it finishes
+                Interlocked.Exchange(ref _dirty, 1);
 
                 if (_isActive)
                     ThreadPool.QueueUserWorkItem(_ => Refresh());
@@ -215,6 +229,17 @@ namespace RamSweep
         /// </summary>
         public void RefreshProtection()
         {
+            var application = WpfApplication.Current;
+
+            // The items are bound to the UI: change them on its thread
+            if (application != null && !application.Dispatcher.CheckAccess())
+            {
+                if (!application.Dispatcher.HasShutdownStarted)
+                    application.Dispatcher.BeginInvoke((Action)RefreshProtection);
+
+                return;
+            }
+
             try
             {
                 var names = _protectedNames();
@@ -253,10 +278,13 @@ namespace RamSweep
             if (Interlocked.CompareExchange(ref _refreshing, 1, 0) != 0)
                 return;
 
+            var rerun = false;
+
             try
             {
+                Interlocked.Exchange(ref _dirty, 0);
+
                 var groups = AppGrouper.Group(_snapshot(), _filter, AppGrouper.DefaultTop, _ownName);
-                var names = _protectedNames();
                 var application = WpfApplication.Current;
 
                 if (application == null || application.Dispatcher.HasShutdownStarted)
@@ -267,8 +295,9 @@ namespace RamSweep
                     try
                     {
                         // The tab may have been hidden while this was running
+                        // The exclusion list is read here, not before: a stale read would flip a switch back
                         if (_isActive)
-                            Apply(groups, names);
+                            Apply(groups, _protectedNames());
                     }
                     catch (Exception e)
                     {
@@ -283,7 +312,11 @@ namespace RamSweep
             finally
             {
                 Interlocked.Exchange(ref _refreshing, 0);
+                rerun = Volatile.Read(ref _dirty) == 1;
             }
+
+            if (rerun && _isActive)
+                ThreadPool.QueueUserWorkItem(_ => Refresh());
         }
 
         /// <summary>

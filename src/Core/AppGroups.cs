@@ -90,6 +90,16 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Tells whether an app is in the exclusion list (any case, with or without ".exe").
+        /// </summary>
+        internal static bool IsExcluded(string? name, IEnumerable<string>? exclusionList)
+        {
+            var key = Settings.NormalizeProcessName(name);
+
+            return !string.IsNullOrEmpty(key) && exclusionList != null && exclusionList.Any(item => string.Equals(Settings.NormalizeProcessName(item), key, StringComparison.OrdinalIgnoreCase));
+        }
+
+        /// <summary>
         /// Picks the instances of an app to trim: not the system processes and not the ones in use.
         /// </summary>
         /// <param name="processes">The running processes.</param>

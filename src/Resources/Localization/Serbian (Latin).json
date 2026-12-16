@@ -103,6 +103,7 @@
   "ProcessExclusionList": "procesi isključeni iz optimizacije",
   "ProcessStart": "pokrenuta aplikacija",
   "ProtectApp": "zaštiti",
+  "ProtectedAppNoFree": "zaštićeno: isključite zaštitu da biste oslobodili memoriju",
   "ProtectedSystemProcess": "sistemski proces, uvek zaštićen",
   "Reason": "razlog",
   "RegistryCache": "keš registra",

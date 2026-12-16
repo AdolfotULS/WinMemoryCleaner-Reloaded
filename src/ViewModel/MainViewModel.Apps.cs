@@ -190,7 +190,7 @@ namespace RamSweep
         {
             if (e.PropertyName == nameof(ProcessExclusionList))
             {
-                // The chips changed the exclusion list: keep the switches in the Apps tab in sync
+                // The chips changed the exclusion list: keep the switches in the Apps tab in sync (RefreshProtection marshals to the UI thread)
                 Apps.RefreshProtection();
 
                 if (_windowShown)
@@ -217,7 +217,12 @@ namespace RamSweep
                 var changed = value ? Settings.AddToProcessExclusionList(name) : Settings.RemoveFromProcessExclusionList(name);
 
                 if (!changed)
+                {
+                    // The list already says that: show what it says
+                    Apps.RefreshProtection();
+
                     return;
+                }
 
                 Settings.Save();
 
@@ -227,6 +232,18 @@ namespace RamSweep
             catch (Exception e)
             {
                 Logger.Error(e);
+
+                // The switch must not say something that was not saved
+                Apps.RefreshProtection();
+
+                try
+                {
+                    NotificationService.Notify(e.GetMessage(), Localizer.String.ProtectApp, windowOnly: true);
+                }
+                catch (Exception notifyException)
+                {
+                    Logger.Debug(notifyException);
+                }
             }
         }
 
@@ -347,8 +364,9 @@ namespace RamSweep
         /// </summary>
         private void RefreshAppsData()
         {
-            RefreshReclaimable();
-            RefreshSystemStatus();
+            // Off the monitor loop: the memory refresh must not wait for these reads (their running guards prevent overlap)
+            ThreadPool.QueueUserWorkItem(_ => RefreshReclaimable());
+            ThreadPool.QueueUserWorkItem(_ => RefreshSystemStatus());
         }
     }
 }

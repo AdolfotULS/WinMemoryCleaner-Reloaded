@@ -486,6 +486,50 @@ namespace RamSweep.Test
             }
 
             [Test]
+            public void ProtectedApp_CannotBeFreed_AndExplainsWhy()
+            {
+                using var apps = Create(out _, out var freed);
+
+                apps.Apply(new[] { Group("a", 300) }, new HashSet<string>());
+                var item = apps.Items[0];
+
+                Assert.IsNull(item.FreeToolTip);
+                Assert.IsTrue(item.FreeCommand.CanExecute(null));
+
+                item.IsProtected = true;
+
+                Assert.IsFalse(item.FreeCommand.CanExecute(null));
+                Assert.AreEqual(Localizer.String.ProtectedAppNoFree, item.FreeToolTip);
+
+                item.SetProtectedSilently(false);
+
+                Assert.IsTrue(item.FreeCommand.CanExecute(null));
+                Assert.IsNull(item.FreeToolTip);
+            }
+
+            [Test]
+            public void FilterChangedDuringARefresh_RunsAgainWhenItFinishes()
+            {
+                var calls = 0;
+                using var release = new System.Threading.ManualResetEventSlim(false);
+                using var apps = new AppsViewModel(() =>
+                {
+                    if (System.Threading.Interlocked.Increment(ref calls) == 1)
+                        release.Wait(5000);
+
+                    return new List<ProcessEntry>();
+                }, () => new HashSet<string>(), (name, value) => { }, item => { }, null);
+
+                apps.SetActive(true);
+                System.Threading.Thread.Sleep(300);
+                apps.Filter = "chrome";
+                release.Set();
+                System.Threading.Thread.Sleep(1000);
+
+                Assert.GreaterOrEqual(calls, 2, "The refresh did not run again with the new filter");
+            }
+
+            [Test]
             public void CountText_IsEmptyForOneProcess()
             {
                 using var apps = Create(out _, out _);
@@ -516,8 +560,49 @@ namespace RamSweep.Test
         }
 
         [TestFixture]
+        public class ExclusionTests
+        {
+            [TestCase("chrome.exe", true)]
+            [TestCase("CHROME", true)]
+            [TestCase(" chrome ", true)]
+            [TestCase("firefox", false)]
+            [TestCase("", false)]
+            [TestCase(null, false)]
+            public void IsExcluded_IgnoresCaseAndExtension(string name, bool expected)
+            {
+                Assert.AreEqual(expected, AppGrouper.IsExcluded(name, new[] { "chrome", "Notepad.exe" }));
+            }
+
+            [Test]
+            public void IsExcluded_EmptyList_IsFalse()
+            {
+                Assert.IsFalse(AppGrouper.IsExcluded("chrome", new string[0]));
+                Assert.IsFalse(AppGrouper.IsExcluded("chrome", null));
+            }
+        }
+
+        [TestFixture]
         public class DiagnosticsTests
         {
+            [TestCase(255, 0, 128, 255, "#FF0080")]
+            [TestCase(0, 100, 0, 255, "#006400")]
+            [TestCase(10, 255, 255, 255, "#0AFFFF")]
+            [TestCase(1, 2, 3, 128, "#80010203")]
+            public void FormatColor_UsesHex(int r, int g, int b, int a, string expected)
+            {
+                Assert.AreEqual(expected, DiagnosticsReport.FormatColor(System.Windows.Media.Color.FromArgb((byte)a, (byte)r, (byte)g, (byte)b)));
+            }
+
+            [Test]
+            public void DescribeSettings_ColorsAreHex_NotTypeNames()
+            {
+                var settings = DiagnosticsReport.DescribeSettings();
+                var color = settings.Single(pair => pair.Key == nameof(Settings.TrayIconDangerColor)).Value;
+
+                StringAssert.IsMatch("^#[0-9A-F]{6}([0-9A-F]{2})?$", color);
+                Assert.IsFalse(settings.Any(pair => pair.Value.Contains("System.Windows") || pair.Value.Contains("System.Drawing")));
+            }
+
             [Test]
             public void GetDefaultFileName_HasTheDateAndTime()
             {
@@ -611,7 +696,7 @@ namespace RamSweep.Test
             private static readonly string[] Keys =
             {
                 "Apps", "AppsDescription", "AppNothingToTrim", "CanFreeAbout", "CommitCharge", "Disabled", "Enabled", "DiagnosticsFailed", "DiagnosticsSaved", "ExportDiagnostics",
-                "FilterApps", "FreeAppMemory", "KernelPools", "MemoryCompression", "NoAppsFound", "PageFile", "ProtectApp", "ProtectedSystemProcess", "Running", "Stopped",
+                "FilterApps", "FreeAppMemory", "KernelPools", "MemoryCompression", "NoAppsFound", "PageFile", "ProtectApp", "ProtectedAppNoFree", "ProtectedSystemProcess", "Running", "Stopped",
                 "SystemStatus", "WarningCommitHigh", "WarningCompressionOff", "WarningNoPageFile"
             };
 
