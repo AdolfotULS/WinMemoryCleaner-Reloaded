@@ -21,6 +21,11 @@ namespace RamSweep
         /// </summary>
         public event EventHandler? OptimizeRequested;
 
+        /// <summary>
+        /// Occurs on the UI thread before a notification is shown, so the app window can show it too.
+        /// </summary>
+        public event EventHandler<NotificationEventArgs>? Notified;
+
         #region Fields
 
         // Approximate taskbar colors (Windows 10/11), used to keep the transparent tray icon text readable
@@ -685,12 +690,32 @@ namespace RamSweep
             if (_notifyIcon == null)
                 return;
 
-            // Respect Focus Assist / full screen apps / presentations: only warnings and errors get through
-            if (icon != Enums.Icon.Notification.Warning && icon != Enums.Icon.Notification.Error && IsUserBusy())
-                return;
-
             RunOnUiThread(() =>
             {
+                // The app window shows it too: Windows notifications may be turned off
+                var args = new NotificationEventArgs(message, title, timeout, icon, link);
+                var notified = Notified;
+
+                if (notified != null)
+                {
+                    try
+                    {
+                        notified(this, args);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Error(ex);
+                    }
+                }
+
+                // Already shown in the window the user is looking at
+                if (args.Handled)
+                    return;
+
+                // Respect Focus Assist / full screen apps / presentations: only warnings and errors get through
+                if (icon != Enums.Icon.Notification.Warning && icon != Enums.Icon.Notification.Error && IsUserBusy())
+                    return;
+
                 lock (_disposeLock)
                 {
                     if (_disposed)

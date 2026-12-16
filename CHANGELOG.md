@@ -2,6 +2,13 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.33
+
+**2026-12-15**
+
+- Notifications also show inside the app window, for people who have Windows notifications turned off: how much memory each optimization freed, the version the app updated to, and when a new version could not be installed (click it to open the download page). A notification that arrives while the window is closed or minimized shows when you open it. When you are looking at the window, the Windows notification is skipped so it does not show twice
+- The optimization notification has a "Memory optimized" title and lists the freed memory below it
+
 ### 3.0.32
 
 **2026-12-15**

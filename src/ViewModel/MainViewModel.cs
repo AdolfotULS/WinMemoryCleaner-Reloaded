@@ -2389,7 +2389,7 @@ namespace RamSweep
 
                     // Notification
                     if (Settings.ShowOptimizationNotifications)
-                        Notify(string.Format(Localizer.Culture, "{1}{0}{0}{2}", Environment.NewLine, Localizer.String.MemoryOptimized.ToUpper(Localizer.Culture), details));
+                        Notify(details, Localizer.String.MemoryOptimized);
                 }
                 finally
                 {

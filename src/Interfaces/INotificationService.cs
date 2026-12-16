@@ -13,6 +13,11 @@ namespace RamSweep
         event EventHandler OptimizeRequested;
 
         /// <summary>
+        /// Occurs on the UI thread before a notification is shown, so the app window can show it too.
+        /// </summary>
+        event EventHandler<NotificationEventArgs> Notified;
+
+        /// <summary>
         /// Initializes
         /// </summary>
         void Initialize();

@@ -246,6 +246,48 @@ namespace RamSweep.Test
             }
         }
 
+        [TestCase(Enums.ThemeMode.Dark)]
+        [TestCase(Enums.ThemeMode.Light)]
+        public void RenderInAppNotification(Enums.ThemeMode theme)
+        {
+            var previousStore = Settings.Store;
+            Settings.Store = new MemorySettingsStore();
+
+            try
+            {
+                Settings.Reset();
+                Settings.ThemeMode = theme;
+                Settings.Save();
+
+                PrepareApplication(theme);
+
+                var window = new MainWindow();
+                var viewModel = (MainViewModel)window.DataContext;
+
+                try
+                {
+                    var showToast = typeof(MainWindow).GetMethod("ShowToast", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                    var details = string.Format(Localizer.Culture, "{1}: {2}{0}{3}: 1.4 GB", Environment.NewLine, Localizer.String.Reason, Enums.Memory.Optimization.Reason.Manual.GetString(), Localizer.String.PhysicalMemory);
+
+                    showToast.Invoke(window, new object[] { new NotificationEventArgs(details, Localizer.String.MemoryOptimized, 5, Enums.Icon.Notification.None, null) });
+                    Render(window, Path.Combine(TestContext.CurrentContext.WorkDirectory, "in-app-notification-" + theme.ToString().ToLowerInvariant() + ".png"));
+
+                    showToast.Invoke(window, new object[] { new NotificationEventArgs(string.Format(Localizer.Culture, Localizer.String.UpdateFailed, "3.0.99").Capitalize(), null, 10, Enums.Icon.Notification.Warning, Constants.App.Repository.LatestReleaseUri) });
+                    Render(window, Path.Combine(TestContext.CurrentContext.WorkDirectory, "in-app-notification-update-" + theme.ToString().ToLowerInvariant() + ".png"));
+                }
+                finally
+                {
+                    viewModel.Dispose();
+                    window.Close();
+                }
+            }
+            finally
+            {
+                Settings.Store = previousStore;
+                Settings.Load();
+            }
+        }
+
         private static readonly string[] TabNames = ["memory", "automation", "tray", "settings"];
 
         private static void PrepareApplication(Enums.ThemeMode theme)
@@ -320,6 +362,12 @@ namespace RamSweep.Test
 
         private sealed class SilentNotificationService : INotificationService
         {
+            public event EventHandler<NotificationEventArgs> Notified
+            {
+                add { }
+                remove { }
+            }
+
             public event EventHandler OptimizeRequested
             {
                 add { }
