@@ -106,6 +106,22 @@ Para comprobarlo: abre `resmon.exe` > **Memoria**, marca solo **Standby List** y
 
 También incluye: atajo global (`CTRL+ALT+M`), icono de bandeja con colores según el uso, modo compacto, lista de procesos excluidos, inicio con Windows, siempre visible y modo de prioridad baja. La configuración se guarda en `HKEY_LOCAL_MACHINE\Software\RamSweep`.
 
+## Comparación con la versión 3.0.8
+
+Qué cambió en la optimización automática desde la versión 3.0.8 del proyecto original. Las optimizaciones manuales siguen ejecutando todas las áreas que elijas.
+
+| | 3.0.8 | RamSweep |
+| :--- | :---: | :---: |
+| Orden de los pasos | Primero el Working Set, luego la lista standby (descarta las páginas recortadas) | Primero las cachés, el Working Set al final |
+| Lista modificada, caché del registro y páginas combinadas en automático | Sí, si están elegidas | No (modo seguro, activado por defecto) |
+| Lista standby en automático | Completa | Solo la de baja prioridad, salvo que la memoria esté casi llena o supere el tamaño que elijas |
+| Apps en uso | Se recortan | Protegidas: primer plano, ventanas visibles, audio, últimos 2 minutos, recién abiertas y sus procesos auxiliares |
+| Qué apps se recortan | Todas, cada vez | Las inactivas, de mayor a menor, con un límite de 3 s, y no otra vez antes de 10 minutos |
+| Disparador | Memoria libre bajo X %, cada 5 minutos | Igual, más el aviso de poca memoria de Windows, esperas más largas tras pasadas que liberan poco y una pausa mientras las apps leen memoria del disco |
+| Juegos a pantalla completa y presentaciones | Se optimiza y se notifica | Se pospone, en silencio |
+| Ver qué haría | No | `/DryRun` |
+| Memoria por app, estado del sistema, diagnóstico | No | Pestaña Apps, Estado del sistema, Exportar diagnóstico |
+
 ## Línea de comandos
 
 Ejecuta como administrador.
