@@ -60,6 +60,27 @@ namespace RamSweep.Test
         }
 
         [Test]
+        public void MainWindow_GetUnansweredQuestion_KeepsTheQuestionForTheNextWindow()
+        {
+            var info = new NotificationEventArgs("freed", null, 0, Enums.Icon.Notification.Information, null);
+            var question = new NotificationEventArgs("update?", null, 0, Enums.Icon.Notification.Information, null) { Accept = () => { }, AcceptText = "now", Decline = () => { }, DeclineText = "later" };
+            var waiting = new NotificationEventArgs("other?", null, 0, Enums.Icon.Notification.Information, null) { Accept = () => { }, AcceptText = "yes", Decline = () => { }, DeclineText = "no" };
+
+            Assert.IsTrue(question.IsQuestion);
+            Assert.IsNull(MainWindow.GetUnansweredQuestion(null, null));
+            Assert.IsNull(MainWindow.GetUnansweredQuestion(info, info), "An informational notification is also shown by Windows");
+            Assert.AreSame(question, MainWindow.GetUnansweredQuestion(question, null), "On screen");
+            Assert.AreSame(question, MainWindow.GetUnansweredQuestion(info, question), "Waiting for the window");
+            Assert.AreSame(waiting, MainWindow.GetUnansweredQuestion(question, waiting), "The waiting one replaced the one on screen");
+        }
+
+        [Test]
+        public void ReleaseMainWindowDelay_KeepsQuickToggleInstant()
+        {
+            Assert.That(App.ReleaseMainWindowDelay, Is.GreaterThanOrEqualTo(TimeSpan.FromSeconds(10)).And.LessThanOrEqualTo(TimeSpan.FromMinutes(2)));
+        }
+
+        [Test]
         public void IsBrokenWindowException_IsTrueForWindowErrors()
         {
             Assert.IsTrue(App.IsBrokenWindowException(new ArgumentException("Invalid window handle")));

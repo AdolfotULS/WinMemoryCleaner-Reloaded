@@ -2,6 +2,13 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.41
+
+**2026-12-16**
+
+- Uses about 29 MB less memory while it waits in the notification area after you open it (82 MB instead of 111 MB of private memory in our measurement): the window is drawn without the GPU, which kept about 30 MB of Direct3D memory for as long as the app ran, and 30 seconds after the window is hidden in the notification area it is closed and created again the next time you open it
+- A question the app asks while its window is hidden (such as "Update now?") waits for the next time you open the window
+
 ### 3.0.40
 
 **2026-12-16**

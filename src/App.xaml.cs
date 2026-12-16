@@ -35,6 +35,16 @@ namespace RamSweep
         private static NotifyIcon _notifyIcon;
         private static readonly List<string> _notifications = new List<string>();
         private static readonly object _showHidelock = new object();
+        private static bool _releasingMainWindow;
+        private static bool _shutdownRequested;
+        private static Window _currentMainWindow;
+        private DispatcherTimer _releaseMainWindowTimer;
+
+        /// <summary>
+        /// How long the main window stays in memory after it is hidden in the notification area. Then it is closed and created again
+        /// the next time it is opened: a hidden WPF window keeps its whole visual tree and render resources (tens of MB).
+        /// </summary>
+        internal static readonly TimeSpan ReleaseMainWindowDelay = TimeSpan.FromSeconds(30);
         private const int ShutdownWatchdogTimeout = 10000; // ms before forcing Environment.Exit
         private const int ShutdownWatchdogKillTimeout = 5000; // ms before terminating the process if Environment.Exit hangs
         private static int _shutdownWatchdogArmed;
@@ -487,8 +497,11 @@ namespace RamSweep
         {
             lock (_showHidelock)
             {
-                if (MainWindow == null)
+                if (_shutdownRequested || Dispatcher.HasShutdownStarted)
                     return;
+
+                if (MainWindow == null)
+                    MainWindow = CreateMainWindow();
 
                 ShowAndActivateMainWindow();
             }
@@ -554,7 +567,7 @@ namespace RamSweep
             var oldWindow = MainWindow;
 
             // Create the new window first: closing the only window before that would shut the app down (ShutdownMode.OnLastWindowClose)
-            MainWindow = new MainWindow();
+            MainWindow = CreateMainWindow();
 
             if (oldWindow == null)
                 return;
@@ -753,8 +766,12 @@ namespace RamSweep
                 {
                     // Show/Hide
                     case MouseButtons.Left:
-                        if (MainWindow == null)
+                        if (_shutdownRequested || Dispatcher.HasShutdownStarted)
                             return;
+
+                        // Released while hidden: create it again
+                        if (MainWindow == null)
+                            MainWindow = CreateMainWindow();
 
                         if (MainWindow.OwnedWindows.Cast<View>().Any(window => window != null && window.IsDialog))
                         {
@@ -788,9 +805,11 @@ namespace RamSweep
                             MainWindow.Hide();
 
                             MainWindow.ShowInTaskbar = false;
+
+                            // Only when hiding: trimming a window that is painting for the first time makes it stutter
+                            ReleaseMemory();
                         }
 
-                        ReleaseMemory();
                         return;
 
                     // Optimize
@@ -885,9 +904,20 @@ namespace RamSweep
                         // DI/IOC
                         DependencyInjection.Container.Register(_notifyIcon);
 
-                        var mainWindow = new MainWindow();
+                        // The app ends with App.Shutdown, not with its last window: the main window is closed while hidden in the notification area
+                        ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
-                        if (!Settings.StartMinimized)
+                        // Software rendering: the GPU path keeps about 30 MB of Direct3D memory for the whole life of the process, even after the window
+                        // is closed, and this small window does not need it. Set before the first window is created.
+                        System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+
+                        var mainWindow = CreateMainWindow();
+
+                        MainWindow = mainWindow;
+
+                        if (Settings.StartMinimized)
+                            ScheduleMainWindowRelease();
+                        else
                         {
                             mainWindow.Show();
                             mainWindow.Activate();
@@ -1027,6 +1057,110 @@ namespace RamSweep
             // (whatever cannot be restored now stays stored and is restored on the next start)
             if (e.IsTerminating)
                 BackgroundEfficiency.Current.RestoreAll(true);
+        }
+
+        /// <summary>
+        /// Creates a main window that frees its memory a while after it is hidden in the notification area (see <see cref="ReleaseMainWindowDelay" />).
+        /// </summary>
+        /// <returns>The window.</returns>
+        private MainWindow CreateMainWindow()
+        {
+            var window = new MainWindow();
+
+            window.IsVisibleChanged += OnMainWindowVisibleChanged;
+            window.Closed += OnMainWindowClosed;
+
+            _currentMainWindow = window;
+
+            return window;
+        }
+
+        /// <summary>
+        /// Starts (hidden) or stops (shown) the countdown that releases the main window.
+        /// </summary>
+        private void OnMainWindowVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if (!ReferenceEquals(sender, _currentMainWindow))
+                return;
+
+            if (e.NewValue is true)
+                _releaseMainWindowTimer?.Stop();
+            else
+                ScheduleMainWindowRelease();
+        }
+
+        /// <summary>
+        /// The user closed the main window itself (for example with Alt+F4): the app ends, as it did before the window could be released.
+        /// </summary>
+        private void OnMainWindowClosed(object sender, EventArgs e)
+        {
+            if (sender is Window window)
+            {
+                window.IsVisibleChanged -= OnMainWindowVisibleChanged;
+                window.Closed -= OnMainWindowClosed;
+            }
+
+            // Compared with the window this app made current (not Application.MainWindow, which a closing window may already have cleared)
+            if (_releasingMainWindow || _shutdownRequested || !ReferenceEquals(sender, _currentMainWindow))
+                return;
+
+            Shutdown();
+        }
+
+        /// <summary>
+        /// Releases the main window after <see cref="ReleaseMainWindowDelay" />, unless it is shown again before.
+        /// </summary>
+        private void ScheduleMainWindowRelease()
+        {
+            if (_releaseMainWindowTimer == null)
+            {
+                _releaseMainWindowTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = ReleaseMainWindowDelay };
+                _releaseMainWindowTimer.Tick += (sender, e) =>
+                {
+                    _releaseMainWindowTimer.Stop();
+                    ReleaseMainWindow();
+                };
+            }
+
+            _releaseMainWindowTimer.Stop();
+            _releaseMainWindowTimer.Start();
+        }
+
+        /// <summary>
+        /// Closes the hidden main window and gives its memory back. The view model keeps running (automatic optimization, tray icon, hotkey)
+        /// and the next click on the tray icon creates a new window. Kept while it shows a dialog or holds a question for the user.
+        /// </summary>
+        private void ReleaseMainWindow()
+        {
+            lock (_showHidelock)
+            {
+                if (_shutdownRequested || MainWindow is not MainWindow window || window.IsVisible || !window.CanBeReleased)
+                    return;
+
+                _releasingMainWindow = true;
+
+                try
+                {
+                    // Close first: if it fails, the window stays the main window instead of living on unreferenced
+                    window.Close();
+
+                    _currentMainWindow = null;
+                    MainWindow = null;
+                }
+                catch (Exception e)
+                {
+                    Logger.Debug(e, "The hidden main window could not be closed.");
+
+                    return;
+                }
+                finally
+                {
+                    _releasingMainWindow = false;
+                }
+            }
+
+            // After the dispatcher has finished tearing the window down, so the collection can free it
+            Dispatcher.BeginInvoke((Action)ReleaseMemory, DispatcherPriority.ApplicationIdle);
         }
 
         /// <summary>
@@ -1260,6 +1394,8 @@ namespace RamSweep
         /// <param name="force">if set to <c>true</c> [force].</param>
         public static void Shutdown(bool force = false)
         {
+            _shutdownRequested = true;
+
             try
             {
                 if (force)
