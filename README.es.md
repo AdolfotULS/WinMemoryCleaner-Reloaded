@@ -1,4 +1,4 @@
-# RamSweep
+# RamSweep: limpiador de RAM gratis para Windows 11, 10 y 7
 
 [English](README.md) · **Español**
 
@@ -6,9 +6,9 @@
 
 **Limpiador de RAM gratuito y portable para Windows 7 a 11.** RamSweep libera memoria (lista en espera, working set, caché de archivos, páginas modificadas y más) con llamadas documentadas a la API de Windows. Un solo `.exe`, sin instalador, sin dependencias y de código abierto.
 
-[![](./docs/assets/images/main-window.png)](#ramsweep)
+[![Ventana principal de RamSweep: áreas de memoria, perfiles y el botón Optimizar](./docs/assets/images/main-window.png)](https://adolfotuls.github.io/ram-sweep/)
 
-**[Descargar la última versión](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe)** · [Changelog](/CHANGELOG.md) · [Línea de comandos](#línea-de-comandos) · [Compilar](#compilar-desde-el-código)
+**[Descargar la última versión](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe)** · [Sitio web](https://adolfotuls.github.io/ram-sweep/) · [Changelog](/CHANGELOG.md) · [Línea de comandos](#línea-de-comandos) · [Compilar](#compilar-desde-el-código)
 
 ## Novedades
 
@@ -160,6 +160,10 @@ Para probar sin recompilar: guarda el archivo como `{nombre-de-locale}.json` (UT
 </details>
 
 ## Preguntas frecuentes
+
+**¿Cómo libero memoria RAM en Windows 11 o 10?** Ejecuta `RamSweep.exe` como administrador y pulsa **Optimizar**. Vacía la lista en espera, recorta el working set de las apps abiertas y vacía la caché de archivos, así esa memoria vuelve a quedar libre.
+
+**¿Cómo vacío la memoria en espera (standby)?** Activa **Lista en espera** y pulsa **Optimizar**, o ejecuta `RamSweep.exe /Optimize`. RamSweep también puede vaciarla solo cuando la memoria libre baja de un nivel que elijas.
 
 **¿Es un "acelerador de RAM" engañoso?** No. Cada acción es una llamada documentada a la API de Windows, el código es abierto y el Monitor de recursos muestra el resultado. Ayuda sobre todo en equipos de 8–16 GB o antes de abrir algo que consume mucha memoria.
 
