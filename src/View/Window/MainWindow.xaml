@@ -953,16 +953,15 @@
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>
                         </GroupBox>
-                        <!-- System status: two columns, the export button takes the last cell -->
+                        <!-- System status: one line per value (labels are long in many languages), the export button on the right -->
                         <GroupBox Header="{Binding Path=(local:Localizer.String).SystemStatus}"
                                   Margin="0, 8, 0, 0">
                             <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
                                 <ItemsControl ItemsSource="{Binding SystemStatusLines}">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid Columns="2" Rows="3" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <DockPanel Margin="0, 0, 12, 2"
@@ -1004,7 +1003,9 @@
                                 <Button AutomationProperties.Name="{Binding Path=(local:Localizer.String).ExportDiagnostics}"
                                         Click="OnExportDiagnosticsClick"
                                         Content="{Binding Path=(local:Localizer.String).ExportDiagnostics}"
+                                        Grid.Column="1"
                                         HorizontalAlignment="Right"
+                                        Margin="12, 0, 0, 0"
                                         Padding="10, 2, 10, 3"
                                         VerticalAlignment="Bottom"
                                         x:Name="ExportDiagnostics" />
