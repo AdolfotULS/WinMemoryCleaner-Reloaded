@@ -35,7 +35,9 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 - **Smarter auto optimization.** Skip while a full-screen app runs. Clear the standby list only above a size you choose.
 - **Windows 11.** Build detection, EcoQoS efficiency mode in low priority, compressed memory and standby/modified list stats.
 - **Light theme.** WCAG AA contrast. System, dark or light, switched without a restart.
-- **Headless runs.** `/Optimize[:areas]` and `/Silent`.
+- **Headless runs.** `/Optimize[:areas]`, `/Silent`, `/Pause[:minutes]` and `/Resume`.
+- **Pause and quiet.** Pause automatic optimization for an hour from the tray. No Windows notifications during games, presentations or Focus Assist.
+- **Honest results.** Free memory gained and the change in available memory are reported separately.
 - **Machine-readable logs.** Event Log entries are one line of JSON with stable Event IDs, identical in every language.
 - **Tabbed window.** Memory, Automation, Tray icon and Settings tabs, with presets on top and the memory bars and Optimize button always at the bottom. Process lists as removable chips. Compact mode keeps the preset selector next to Optimize. Long translations wrap instead of being cut, and every control has a name for screen readers.
 - **Tray color picker.** Pick any tray icon color with a saturation and brightness square, a hue bar, the five default swatches or a `#RRGGBB` code. Works with the keyboard (arrows, Enter, Escape), and Reset goes back to the default. Colors saved by earlier versions read the same.
@@ -105,6 +107,7 @@ Run as administrator.
 | `/Optimize:StandbyList,WorkingSet /Silent` | Optimize the listed areas without the window. |
 | `/StandbyList /WorkingSet ...` | Same, one switch per area: `/CombinedPageList`, `/ModifiedFileCache`, `/ModifiedPageList`, `/RegistryCache`, `/StandbyList` or `/StandbyListLowPriority`, `/SystemFileCache`, `/WorkingSet`. |
 | `/Install`, `/Uninstall` | Install or remove the Windows service. Needs the `.exe` in an admin-only folder, such as `C:\Program Files\RamSweep`. |
+| `/Pause[:minutes]`, `/Resume` | Pause automatic optimization (60 minutes by default) or resume it. Works with or without RamSweep open. |
 | `/Reset` | Close stuck windows, reset settings except language, turn off auto update. |
 
 <details>
