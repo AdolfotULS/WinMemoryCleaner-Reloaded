@@ -304,6 +304,21 @@ jobs:
           $section = @()
           for ($i = $start + 1; $i -lt $lines.Count -and -not $lines[$i].StartsWith("### "); $i++) { $section += $lines[$i] }
           $notes = ($section -join "`n").Trim()
+          # Every release says which file to download; the sizes come from the files being published.
+          $fw = [string]::Format([cultureinfo]::InvariantCulture, "{0:N1} MB", (Get-Item "release_artifacts/RamSweep.exe").Length / 1MB)
+          $sc = [string]::Format([cultureinfo]::InvariantCulture, "{0:N0} MB", (Get-Item "release_artifacts/RamSweep-SelfContained.exe").Length / 1MB)
+          $guide = @(
+            "## Which file do I download?",
+            "",
+            "| File | Runtime | For | Size |",
+            "|---|---|---|---|",
+            "| ``RamSweep.exe`` | .NET Framework 4.8 | **Most people.** Windows 7 SP1 to 11. .NET Framework 4.8 is built into Windows 10 1903+ and 11 | $fw |",
+            "| ``RamSweep-SelfContained.exe`` | .NET 10, built in | Computers without .NET Framework 4.8 that you can't or don't want to install it on. Windows 10 1607+, 64-bit | $sc |",
+            "",
+            "Both are portable: no installer, run as administrator. Each one updates itself to the same kind of file.",
+            "The ``.sha256`` files are the checksum of the exe with the same name; the updater uses them, you don't need to download them."
+          ) -join "`n"
+          $notes = $notes + "`n`n" + $guide
           [System.IO.File]::WriteAllText((Join-Path (Get-Location) "release_notes.md"), $notes + "`n", (New-Object System.Text.UTF8Encoding($false)))
           Write-Host $notes
       - name: Upload GitHub release assets
