@@ -38,7 +38,9 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 - **Light theme.** WCAG AA contrast. System, dark or light, switched without a restart.
 - **Headless runs.** `/Optimize[:areas]`, `/Silent`, `/DryRun`, `/Pause[:minutes]` and `/Resume`.
 - **Pause and quiet.** Pause automatic optimization for an hour from the tray. No Windows notifications during games, presentations or Focus Assist.
-- **Honest results.** Free memory gained and the change in available memory are reported separately.
+- **Honest results.** Free memory gained and the change in available memory are reported separately. The Optimize button shows how much it can free right now.
+- **Apps tab.** Running apps grouped by name with their memory, a filter, a Protect switch shared with the exclusion list and a Free memory button per app.
+- **System status.** Memory compression, commit charge, page file, kernel pools and SysMain, with warnings, and an Export diagnostics button for bug reports.
 - **Machine-readable logs.** Event Log entries are one line of JSON with stable Event IDs, identical in every language.
 - **Tabbed window.** Memory, Automation, Tray icon and Settings tabs, with presets on top and the memory bars and Optimize button always at the bottom. Process lists as removable chips. Compact mode keeps the preset selector next to Optimize. Long translations wrap instead of being cut, and every control has a name for screen readers.
 - **Tray color picker.** Pick any tray icon color with a saturation and brightness square, a hue bar, the five default swatches or a `#RRGGBB` code. Works with the keyboard (arrows, Enter, Escape), and Reset goes back to the default. Colors saved by earlier versions read the same.
@@ -60,6 +62,8 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 | ![](./docs/assets/images/main-window-automation.png) | ![](./docs/assets/images/color-picker.png) |
 | **Settings** | **Compact mode** |
 | ![](./docs/assets/images/main-window-settings.png) | ![](./docs/assets/images/main-window-compact.png) |
+| **Apps** | **Memory** |
+| ![](./docs/assets/images/main-window-apps.png) | ![](./docs/assets/images/main-window.png) |
 
 ## Install
 

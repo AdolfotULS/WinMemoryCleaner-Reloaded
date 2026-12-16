@@ -38,7 +38,9 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 - **Tema claro.** Contraste WCAG AA. Sistema, oscuro o claro, sin reiniciar.
 - **Ejecución sin ventana.** `/Optimize[:áreas]`, `/Silent`, `/DryRun`, `/Pause[:minutos]` y `/Resume`.
 - **Pausa y silencio.** Pausa la optimización automática una hora desde la bandeja. Sin notificaciones de Windows durante juegos, presentaciones o Asistente de concentración.
-- **Resultados honestos.** La memoria libre ganada y el cambio de memoria disponible se muestran por separado.
+- **Resultados honestos.** La memoria libre ganada y el cambio de memoria disponible se muestran por separado. El botón Optimizar muestra cuánto puede liberar en ese momento.
+- **Pestaña Apps.** Las apps abiertas agrupadas por nombre con su memoria, un filtro, un interruptor Proteger que comparte la lista de exclusión y un botón Liberar memoria por app.
+- **Estado del sistema.** Compresión de memoria, memoria comprometida, archivo de paginación, pools del kernel y SysMain, con avisos, y un botón Exportar diagnóstico para reportar errores.
 - **Registros legibles por máquina.** Las entradas del Visor de eventos son una línea de JSON con Event IDs estables, iguales en todos los idiomas.
 - **Ventana en pestañas.** Memoria, Automatización, Icono de la bandeja y Configuración, con los perfiles arriba y las barras de memoria y el botón Optimizar siempre abajo. Listas de procesos como etiquetas que se quitan con un clic. El modo compacto deja el selector de perfil junto a Optimizar. Las traducciones largas pasan a otra línea en vez de cortarse, y cada control tiene nombre para los lectores de pantalla.
 - **Selector de color de la bandeja.** Elige cualquier color del icono de la bandeja con un cuadrado de saturación y brillo, una barra de tono, las cinco muestras por defecto o un código `#RRGGBB`. Funciona con el teclado (flechas, Enter, Escape), y Restablecer vuelve al color por defecto. Los colores guardados por versiones anteriores se leen igual.
@@ -60,6 +62,8 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 | ![](./docs/assets/images/main-window-automation.png) | ![](./docs/assets/images/color-picker.png) |
 | **Configuración** | **Modo compacto** |
 | ![](./docs/assets/images/main-window-settings.png) | ![](./docs/assets/images/main-window-compact.png) |
+| **Apps** | **Memoria** |
+| ![](./docs/assets/images/main-window-apps.png) | ![](./docs/assets/images/main-window.png) |
 
 ## Instalación
 
