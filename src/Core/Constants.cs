@@ -91,7 +91,9 @@ namespace RamSweep
                 public const string Optimize = "Optimize";
                 public const char OptimizeAreasSeparator = ','; // /Optimize:StandbyList,WorkingSet
                 public const char OptimizeValueSeparator = ':';
+                public const string Pause = "Pause"; // /Pause[:minutes]
                 public const string Reset = "Reset";
+                public const string Resume = "Resume";
                 public const string Service = "Service";
                 public const string Silent = "Silent";
                 public const string Uninstall = "Uninstall";

@@ -57,6 +57,8 @@ namespace RamSweep
         private bool _disposed;
         private readonly Icon _imageIcon;
         private readonly NotifyIcon _notifyIcon;
+        private ToolStripMenuItem? _pauseMenuItem;
+        private ToolStripMenuItem? _resumeMenuItem;
         private Uri? _notificationLink;
         // Guards the tray icon state. It is only taken for short, non-blocking work and is never
         // held while waiting on the UI dispatcher, so it cannot take part in a lock-ordering deadlock.
@@ -148,6 +150,12 @@ namespace RamSweep
                 if (optimizeRequested != null)
                     optimizeRequested(this, EventArgs.Empty);
             });
+
+            // Pause / resume the automatic optimization (only the one that applies is shown, see OnContextMenuOpening)
+            _pauseMenuItem = (ToolStripMenuItem)_notifyIcon.ContextMenuStrip.Items.Add(Localizer.String.PauseForOneHour, null, (sender, args) => AutoOptimizationPause.Pause(AutoOptimizationPause.DefaultMinutes));
+            _resumeMenuItem = (ToolStripMenuItem)_notifyIcon.ContextMenuStrip.Items.Add(Localizer.String.ResumeAutoOptimization, null, (sender, args) => AutoOptimizationPause.Resume());
+            _resumeMenuItem.Visible = false;
+            _notifyIcon.ContextMenuStrip.Opening += OnContextMenuOpening;
 
             _notifyIcon.ContextMenuStrip.Items.Add(new ToolStripSeparator());
 
@@ -543,6 +551,12 @@ namespace RamSweep
                         : string.Format(Localizer.Culture, "{0}: {1}%", Localizer.String.PhysicalMemory, memory.Physical.Used.Percentage);
                 }
                 
+                // Paused: say until when (the tooltip is limited to 63 characters, so the memory line comes first)
+                var pausedUntil = AutoOptimizationPause.GetPausedUntilUtc();
+
+                if (!isOptimizing && pausedUntil.HasValue)
+                    text = text.Split('\n')[0].TrimEnd('\r') + Environment.NewLine + GetPausedText(pausedUntil.Value);
+
                 // Truncate to 63 characters
                 if (text.Length > 63)
                     text = text.Substring(0, 63);
@@ -646,36 +660,6 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Determines whether the user should not be disturbed: Focus Assist (quiet hours), a full screen Direct3D app (e.g. a game),
-        /// presentation mode or a busy full screen app.
-        /// </summary>
-        /// <returns><c>true</c> if the user is busy; otherwise, <c>false</c> (also when the state cannot be queried).</returns>
-        public static bool IsUserBusy()
-        {
-            try
-            {
-                // SHQueryUserNotificationState requires Windows Vista or later
-                if (Environment.OSVersion.Version.Major < 6)
-                    return false;
-
-                int state;
-
-                if (NativeMethods.SHQueryUserNotificationState(out state) != 0)
-                    return false;
-
-                return state is 2  // QUNS_BUSY
-                    or 3           // QUNS_RUNNING_D3D_FULL_SCREEN
-                    or 4           // QUNS_PRESENTATION_MODE
-                    or 6;          // QUNS_QUIET_TIME (Windows 8+)
-            }
-            catch (Exception ex)
-            {
-                Logger.Debug(ex);
-                return false;
-            }
-        }
-
-        /// <summary>
         /// Enables/disables the context menu while the app is busy.
         /// No wait cursor: the Windows one ignores the app theme, and the Optimize button already shows the progress.
         /// </summary>
@@ -763,8 +747,8 @@ namespace RamSweep
                 if (args.Handled || args.WindowOnly)
                     return;
 
-                // Respect Focus Assist / full screen apps / presentations: only warnings and errors get through
-                if (icon != Enums.Icon.Notification.Warning && icon != Enums.Icon.Notification.Error && IsUserBusy())
+                // Respect Focus Assist / full screen apps / presentations / away: only warnings and errors get through (and not when away)
+                if (!QuietNotifications.ShouldShow(QuietNotifications.GetState(), icon == Enums.Icon.Notification.Warning || icon == Enums.Icon.Notification.Error))
                     return;
 
                 lock (_disposeLock)
@@ -783,6 +767,37 @@ namespace RamSweep
                     _notifyIcon.ShowBalloonTip((args.IsQuestion ? 10 : args.Timeout) * 1000, args.Title, args.Message, (ToolTipIcon)icon);
                 }
             });
+        }
+
+        /// <summary>
+        /// Shows "Pause" or "Resume" in the menu, whichever applies (the pause may have changed since the menu was built)
+        /// </summary>
+        private void OnContextMenuOpening(object? sender, System.ComponentModel.CancelEventArgs e)
+        {
+            try
+            {
+                var pausedUntil = AutoOptimizationPause.GetPausedUntilUtc();
+
+                if (_pauseMenuItem != null)
+                    _pauseMenuItem.Visible = !pausedUntil.HasValue;
+
+                if (_resumeMenuItem != null)
+                {
+                    _resumeMenuItem.Visible = pausedUntil.HasValue;
+
+                    if (pausedUntil.HasValue)
+                        _resumeMenuItem.ToolTipText = GetPausedText(pausedUntil.Value);
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Debug(ex);
+            }
+        }
+
+        private static string GetPausedText(DateTime pausedUntilUtc)
+        {
+            return string.Format(Localizer.Culture, Localizer.String.AutoOptimizationPausedUntil, AutoOptimizationPause.FormatUntil(pausedUntilUtc.ToLocalTime(), DateTime.Now, Localizer.Culture));
         }
 
         /// <summary>
