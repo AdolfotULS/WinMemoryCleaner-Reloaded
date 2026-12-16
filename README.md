@@ -106,6 +106,22 @@ To see it work: open `resmon.exe` > **Memory**, select only **Standby List**, cl
 
 Also included: global hotkey (`CTRL+ALT+M`), tray icon with usage colors, compact mode, process exclusion list, run on startup, always on top, low priority mode. Settings live in `HKEY_LOCAL_MACHINE\Software\RamSweep`.
 
+## Compared with version 3.0.8
+
+What changed in automatic optimization since version 3.0.8 of the original project. Manual optimizations still run every area you select.
+
+| | 3.0.8 | RamSweep |
+| :--- | :---: | :---: |
+| Order of the steps | Working set first, then the standby list (throws the trimmed pages away) | Caches first, working set last |
+| Modified page list, registry cache, combined pages in automatic runs | Yes, if selected | No (safe mode, on by default) |
+| Standby list in automatic runs | Full | Low priority only, unless memory is almost full or above a size you choose |
+| Apps in use | Trimmed | Protected: foreground, visible windows, audio, last 2 minutes, just started, helpers |
+| Which apps are trimmed | All of them, every time | Idle ones, largest first, 3 s budget, not again within 10 minutes |
+| Trigger | Free memory below X%, every 5 minutes | Same, plus the Windows low memory signal, longer waits after runs that free little, and a pause while apps read memory back from disk |
+| Full-screen games, presentations | Optimized and notified | Postponed and quiet |
+| See what it would do | No | `/DryRun` |
+| Memory per app, system status, diagnostics | No | Apps tab, System status, Export diagnostics |
+
 ## Command line
 
 Run as administrator.

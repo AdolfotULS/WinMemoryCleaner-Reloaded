@@ -15,13 +15,14 @@ Use the templates in this project's [issue tracker](../../issues/new/choose):
 
 1. Branch from `main`.
 2. Make sure `src/RamSweep.sln` builds in `Release` with no warnings and the unit tests pass (see [Build from source](../README.md#build-from-source)). Do not run the `Integration` tests on a machine you care about.
-3. Add tests for new code when possible.
+3. Add tests for new code when possible. Changes to the optimization engine must keep the [engineering rules](ENGINEERING.md).
 4. Fill out the PR template.
 
 Follow the [Microsoft C# coding conventions](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions) and write clear commit messages.
 
 ## Rules
 
+- [Engineering rules](ENGINEERING.md) for the optimization engine
 - [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Security Policy](SECURITY.md)
 - Contributions are licensed under [GPL-3.0](../LICENSE).
