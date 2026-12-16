@@ -2,6 +2,16 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.39
+
+**2026-12-16**
+
+- Automatic optimization by memory usage reacts as soon as Windows reports low memory, instead of waiting for the next check. The cooldown, back-off, pause and full-screen rules still apply
+- New "Away-time maintenance" option (off by default): when you have been away for a few minutes (10 by default) and memory is running low, idle background apps are trimmed and low-priority standby memory is cleared. With safe mode off it also clears the combined page list. It stops as soon as you touch the keyboard or mouse, and runs at most every 30 minutes
+- New "Efficiency mode for busy background apps" option (off by default): while you use the PC, background apps that use a lot of CPU get a lower priority, Windows efficiency mode and a low memory priority until they calm down. Apps in use, excluded apps and Windows processes are never touched. Everything is restored when the app calms down, when you step away, turn the option off, sign out or close RamSweep, and at the next start if RamSweep was closed unexpectedly
+- "Protect apps in use" is now on by default, also in the Balanced preset (the Aggressive preset still includes them)
+- The automatic optimization options on the Automation tab are in two columns, so the window stays shorter
+
 ### 3.0.38
 
 **2026-12-16**

@@ -63,9 +63,9 @@ namespace RamSweep
             null);
 
         /// <summary>
-        /// Balanced: the default settings. Every area, and no automatic optimization until the user turns it on.
+        /// Balanced: the default settings. Every area, no automatic optimization until the user turns it on, and the apps in use protected.
         /// </summary>
-        private static readonly OptimizationPreset Balanced = new OptimizationPreset(BalancedName, true, DefaultAreas, 0, 0, 0, false, true, null, null);
+        private static readonly OptimizationPreset Balanced = new OptimizationPreset(BalancedName, true, DefaultAreas, 0, 0, 0, true, true, null, null);
 
         /// <summary>
         /// Aggressive: every area, every hour and whenever free memory drops below 20%, with no standby list threshold and the app in

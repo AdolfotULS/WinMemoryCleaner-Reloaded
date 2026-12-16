@@ -511,7 +511,7 @@ namespace RamSweep
             CloseToTheNotificationArea = false;
             CompactMode = false;
             CreateStartMenuShortcut = true;
-            ExcludeForegroundApp = false;
+            ExcludeForegroundApp = true;
             FontSize = 14;
             Language = Constants.Windows.Locale.Name.English;
             MemoryAreas = Enums.Memory.Areas.CombinedPageList | Enums.Memory.Areas.ModifiedFileCache | Enums.Memory.Areas.ModifiedPageList | Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.SystemFileCache | Enums.Memory.Areas.WorkingSet;
