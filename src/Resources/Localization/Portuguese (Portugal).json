@@ -15,7 +15,7 @@
   "AutoOptimizationSafeModeDescription": "As otimizações automáticas ignoram a lista de páginas modificadas, a cache do registo e a lista de páginas combinadas, e só limpam a memória em espera de baixa prioridade, a menos que a memória esteja quase cheia. As otimizações manuais não mudam.",
   "AutoUpdate": "atualização automática",
   "AwayMaintenance": "manutenção enquanto está ausente",
-  "AwayMaintenanceDescription": "Após algum tempo sem teclado nem rato, se a memória estiver a esgotar-se, reduz as aplicações inativas em segundo plano e limpa a memória em espera de baixa prioridade e a lista de páginas combinadas. Para assim que regressa e é executada no máximo a cada 30 minutos.",
+  "AwayMaintenanceDescription": "Após algum tempo sem teclado nem rato, se a memória estiver a esgotar-se, reduz as aplicações inativas em segundo plano e limpa a memória em espera de baixa prioridade e a lista de páginas combinadas. Para assim que regressa e é executada no máximo a cada 30 minutos. A lista de páginas combinadas só é limpa com o modo seguro desativado.",
   "AwayMaintenanceMinutes": "ausente após {0} min sem utilização",
   "Background": "plano de fundo",
   "BackgroundEfficiencyMode": "modo de eficiência para aplicações em segundo plano ocupadas",

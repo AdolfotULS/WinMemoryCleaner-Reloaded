@@ -15,7 +15,7 @@
   "AutoOptimizationSafeModeDescription": "As otimizações automáticas ignoram a lista de páginas modificadas, o cache do registro e a lista de páginas combinadas, e só limpam a memória em espera de baixa prioridade, a menos que a memória esteja quase cheia. As otimizações manuais não mudam.",
   "AutoUpdate": "atualização automática",
   "AwayMaintenance": "manutenção enquanto você está ausente",
-  "AwayMaintenanceDescription": "Depois de um tempo sem teclado ou mouse, se a memória estiver acabando, reduz os apps ociosos em segundo plano e limpa a memória em espera de baixa prioridade e a lista de páginas combinadas. Para assim que você volta e roda no máximo a cada 30 minutos.",
+  "AwayMaintenanceDescription": "Depois de um tempo sem teclado ou mouse, se a memória estiver acabando, reduz os apps ociosos em segundo plano e limpa a memória em espera de baixa prioridade e a lista de páginas combinadas. Para assim que você volta e roda no máximo a cada 30 minutos. A lista de páginas combinadas só é limpa com o modo seguro desativado.",
   "AwayMaintenanceMinutes": "ausente após {0} min sem uso",
   "Background": "plano de fundo",
   "BackgroundEfficiencyMode": "modo de eficiência para apps em segundo plano ocupados",

@@ -15,7 +15,7 @@
   "AutoOptimizationSafeModeDescription": "Optimizimet automatike anashkalojnë listën e faqeve të modifikuara, cache e regjistrit dhe listën e kombinuar të faqeve, dhe pastrojnë vetëm memorien në gatishmëri me prioritet të ulët, përveç kur memoria është pothuajse plot. Optimizimet manuale nuk ndryshojnë.",
   "AutoUpdate": "përditësim automatik",
   "AwayMaintenance": "mirëmbajtje kur jeni larg",
-  "AwayMaintenanceDescription": "Pas një kohe pa përdorur tastierën ose miun, nëse memoria po mbaron, shkurton aplikacionet joaktive në sfond dhe pastron memorien në pritje me përparësi të ulët dhe listën e faqeve të kombinuara. Ndalon sapo të ktheheni dhe ekzekutohet më së shumti çdo 30 minuta.",
+  "AwayMaintenanceDescription": "Pas një kohe pa përdorur tastierën ose miun, nëse memoria po mbaron, shkurton aplikacionet joaktive në sfond dhe pastron memorien në pritje me përparësi të ulët dhe listën e faqeve të kombinuara. Ndalon sapo të ktheheni dhe ekzekutohet më së shumti çdo 30 minuta. Lista e faqeve të kombinuara pastrohet vetëm kur modaliteti i sigurt është i fikur.",
   "AwayMaintenanceMinutes": "larg pas {0} min pa përdorim",
   "Background": "sfond",
   "BackgroundEfficiencyMode": "modaliteti i efikasitetit për aplikacionet e zëna në sfond",

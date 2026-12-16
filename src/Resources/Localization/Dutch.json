@@ -15,7 +15,7 @@
   "AutoOptimizationSafeModeDescription": "Automatische optimalisaties slaan de gewijzigde paginalijst, de register-cache en de gecombineerde paginalijst over en wissen alleen stand-bygeheugen met lage prioriteit, tenzij het geheugen bijna vol is. Handmatige optimalisaties veranderen niet.",
   "AutoUpdate": "automatisch updaten",
   "AwayMaintenance": "onderhoud terwijl je weg bent",
-  "AwayMaintenanceDescription": "Na een tijd zonder toetsenbord- of muisinvoer, als het geheugen bijna op is, worden inactieve achtergrondapps ingekort en worden stand-bygeheugen met lage prioriteit en de lijst met gecombineerde pagina's gewist. Het stopt zodra je terug bent en draait hoogstens eens per 30 minuten.",
+  "AwayMaintenanceDescription": "Na een tijd zonder toetsenbord- of muisinvoer, als het geheugen bijna op is, worden inactieve achtergrondapps ingekort en worden stand-bygeheugen met lage prioriteit en de lijst met gecombineerde pagina's gewist. Het stopt zodra je terug bent en draait hoogstens eens per 30 minuten. De lijst met gecombineerde pagina's wordt alleen gewist als de veilige modus uit staat.",
   "AwayMaintenanceMinutes": "weg na {0} min zonder invoer",
   "Background": "achtergrond",
   "BackgroundEfficiencyMode": "efficiëntiemodus voor drukke achtergrondapps",

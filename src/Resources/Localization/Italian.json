@@ -15,7 +15,7 @@
   "AutoOptimizationSafeModeDescription": "Le ottimizzazioni automatiche saltano l'elenco delle pagine modificate, la cache del registro e l'elenco delle pagine combinate, e svuotano solo la memoria in standby a bassa priorità, a meno che la memoria sia quasi piena. Le ottimizzazioni manuali non cambiano.",
   "AutoUpdate": "aggiornamento automatico",
   "AwayMaintenance": "manutenzione mentre sei via",
-  "AwayMaintenanceDescription": "Dopo un po' senza tastiera né mouse, se la memoria sta per esaurirsi, riduce le app inattive in background e svuota la memoria in standby a bassa priorità e l'elenco delle pagine combinate. Si ferma appena torni e viene eseguita al massimo ogni 30 minuti.",
+  "AwayMaintenanceDescription": "Dopo un po' senza tastiera né mouse, se la memoria sta per esaurirsi, riduce le app inattive in background e svuota la memoria in standby a bassa priorità e l'elenco delle pagine combinate. Si ferma appena torni e viene eseguita al massimo ogni 30 minuti. L'elenco delle pagine combinate viene svuotato solo con la modalità sicura disattivata.",
   "AwayMaintenanceMinutes": "assente dopo {0} min senza input",
   "Background": "sfondo",
   "BackgroundEfficiencyMode": "modalità efficienza per le app in background impegnate",

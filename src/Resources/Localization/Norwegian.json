@@ -15,7 +15,7 @@
   "AutoOptimizationSafeModeDescription": "Automatiske optimaliseringer hopper over den modifiserte sidelisten, registerbufferen og den kombinerte sidelisten, og tømmer bare ventende minne med lav prioritet, med mindre minnet er nesten fullt. Manuelle optimaliseringer endres ikke.",
   "AutoUpdate": "automatisk oppdatering",
   "AwayMaintenance": "vedlikehold mens du er borte",
-  "AwayMaintenanceDescription": "Etter en stund uten tastatur- eller musebruk, hvis minnet er i ferd med å gå tomt, krympes inaktive bakgrunnsapper, og ventelisteminne med lav prioritet og listen over kombinerte sider tømmes. Stopper så snart du er tilbake og kjører høyst hvert 30. minutt.",
+  "AwayMaintenanceDescription": "Etter en stund uten tastatur- eller musebruk, hvis minnet er i ferd med å gå tomt, krympes inaktive bakgrunnsapper, og ventelisteminne med lav prioritet og listen over kombinerte sider tømmes. Stopper så snart du er tilbake og kjører høyst hvert 30. minutt. Listen over kombinerte sider tømmes bare når sikker modus er av.",
   "AwayMaintenanceMinutes": "borte etter {0} min uten bruk",
   "Background": "bakgrunn",
   "BackgroundEfficiencyMode": "effektivitetsmodus for travle bakgrunnsapper",

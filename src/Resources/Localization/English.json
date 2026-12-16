@@ -15,7 +15,7 @@
   "AutoOptimizationSafeModeDescription": "Automatic optimizations skip the modified page list, registry cache and combined page list, and clear only low-priority standby memory unless memory is almost full. Manual optimizations are not affected.",
   "AutoUpdate": "update automatically",
   "AwayMaintenance": "away-time maintenance",
-  "AwayMaintenanceDescription": "After a while without keyboard or mouse input, if memory is running low, trims idle background apps and clears low-priority standby memory and the combined page list. It stops as soon as you are back and runs at most every 30 minutes.",
+  "AwayMaintenanceDescription": "After a while without keyboard or mouse input, if memory is running low, trims idle background apps and clears low-priority standby memory and the combined page list. It stops as soon as you are back and runs at most every 30 minutes. The combined page list is cleared only when safe mode is off.",
   "AwayMaintenanceMinutes": "away after {0} min without input",
   "Background": "background",
   "BackgroundEfficiencyMode": "efficiency mode for busy background apps",

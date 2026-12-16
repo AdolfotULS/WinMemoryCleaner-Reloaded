@@ -703,8 +703,8 @@ namespace RamSweep
         /// <param name="e">The <see cref="SessionEndingCancelEventArgs" /> instance containing the event data.</param>
         private static void OnSessionEnding(object sender, SessionEndingCancelEventArgs e)
         {
-            // Sign out or shut down: give back what the efficiency mode took from other apps
-            BackgroundEfficiency.Current.RestoreAll();
+            // Sign out or shut down: give back what the efficiency mode took from other apps, and demote nothing more
+            BackgroundEfficiency.Current.RestoreAll(true);
         }
 
         /// <summary>
@@ -867,6 +867,9 @@ namespace RamSweep
                         using (var currentProcess = Process.GetCurrentProcess())
                             NativeMethods.AllowSetForegroundWindow(currentProcess.Id);
 
+                        // Efficiency mode: give back what a previous run left demoted (it crashed or was killed)
+                        BackgroundEfficiency.Current.RestoreAll();
+
                         // App startup shortcut
                         Helper.StartMenuShortcut(Settings.CreateStartMenuShortcut);
 
@@ -1019,6 +1022,11 @@ namespace RamSweep
                 Logger.Error(exception);
             else
                 Logger.Error(Convert.ToString(e.ExceptionObject, CultureInfo.InvariantCulture));
+
+            // Best effort: the process is going down, so give back what the efficiency mode took from other apps
+            // (whatever cannot be restored now stays stored and is restored on the next start)
+            if (e.IsTerminating)
+                BackgroundEfficiency.Current.RestoreAll(true);
         }
 
         /// <summary>

@@ -15,7 +15,7 @@
   "AutoOptimizationSafeModeDescription": "Automatske optimizacije preskaču listu izmenjenih stranica, keš registra i kombinovanu listu stranica i čiste samo memoriju pripravnosti niskog prioriteta, osim ako je memorija skoro puna. Ručne optimizacije se ne menjaju.",
   "AutoUpdate": "automatsko ažuriranje",
   "AwayMaintenance": "održavanje dok ste odsutni",
-  "AwayMaintenanceDescription": "Posle nekog vremena bez unosa sa tastature ili miša, ako memorija ponestaje, smanjuje neaktivne aplikacije u pozadini i čisti memoriju u pripravnosti niskog prioriteta i listu kombinovanih stranica. Zaustavlja se čim se vratite i pokreće se najviše jednom u 30 minuta.",
+  "AwayMaintenanceDescription": "Posle nekog vremena bez unosa sa tastature ili miša, ako memorija ponestaje, smanjuje neaktivne aplikacije u pozadini i čisti memoriju u pripravnosti niskog prioriteta i listu kombinovanih stranica. Zaustavlja se čim se vratite i pokreće se najviše jednom u 30 minuta. Lista kombinovanih stranica se čisti samo kada je bezbedan režim isključen.",
   "AwayMaintenanceMinutes": "odsutan posle {0} min bez unosa",
   "Background": "pozadina",
   "BackgroundEfficiencyMode": "režim efikasnosti za opterećene aplikacije u pozadini",

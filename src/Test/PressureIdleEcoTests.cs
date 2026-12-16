@@ -53,10 +53,15 @@ namespace RamSweep.Test
                 OptimizationPolicy.ResetLowGainRuns();
             }
 
+            private static bool ShouldEvaluate(DateTime? lastEvaluationUtc, DateTime nowUtc, int threshold, DateTimeOffset lastByMemoryUsage, DateTimeOffset now, int lowGainRuns = 0, bool severe = false, bool paused = false)
+            {
+                return MemoryPressureSignal.ShouldEvaluate(lastEvaluationUtc, nowUtc, threshold, lastByMemoryUsage, now, lowGainRuns, () => severe, () => paused);
+            }
+
             [Test]
             public void ShouldEvaluate_MemoryUsageTriggerOff_IsFalse()
             {
-                Assert.IsFalse(MemoryPressureSignal.ShouldEvaluate(null, Now, 0, DateTimeOffset.Now.AddHours(-1), DateTimeOffset.Now));
+                Assert.IsFalse(ShouldEvaluate(null, Now, 0, DateTimeOffset.Now.AddHours(-1), DateTimeOffset.Now));
             }
 
             [Test]
@@ -64,24 +69,65 @@ namespace RamSweep.Test
             {
                 var lastRun = DateTimeOffset.Now.AddHours(-1);
 
-                Assert.IsTrue(MemoryPressureSignal.ShouldEvaluate(null, Now, 30, lastRun, DateTimeOffset.Now));
-                Assert.IsFalse(MemoryPressureSignal.ShouldEvaluate(Now, Now.AddSeconds(1.9), 30, lastRun, DateTimeOffset.Now));
-                Assert.IsTrue(MemoryPressureSignal.ShouldEvaluate(Now, Now.AddSeconds(2), 30, lastRun, DateTimeOffset.Now));
+                Assert.IsTrue(ShouldEvaluate(null, Now, 30, lastRun, DateTimeOffset.Now));
+                Assert.IsFalse(ShouldEvaluate(Now, Now.AddSeconds(1.9), 30, lastRun, DateTimeOffset.Now));
+                Assert.IsTrue(ShouldEvaluate(Now, Now.AddSeconds(2), 30, lastRun, DateTimeOffset.Now));
             }
 
             [Test]
             public void ShouldEvaluate_ClockMovedBack_IsNotThrottled()
             {
-                Assert.IsTrue(MemoryPressureSignal.ShouldEvaluate(Now, Now.AddMinutes(-10), 30, DateTimeOffset.Now.AddHours(-1), DateTimeOffset.Now));
+                Assert.IsTrue(ShouldEvaluate(Now, Now.AddMinutes(-10), 30, DateTimeOffset.Now.AddHours(-1), DateTimeOffset.Now));
             }
 
             [Test]
-            public void ShouldEvaluate_WithinTheShortestCooldown_IsFalse()
+            public void ShouldEvaluate_WithinTheCooldown_IsFalse()
             {
                 var now = DateTimeOffset.Now;
 
-                Assert.IsFalse(MemoryPressureSignal.ShouldEvaluate(null, Now, 30, now.AddMinutes(-(Constants.App.AutoOptimizationMemoryUsageInterval - 1)), now));
-                Assert.IsTrue(MemoryPressureSignal.ShouldEvaluate(null, Now, 30, now.AddMinutes(-Constants.App.AutoOptimizationMemoryUsageInterval), now));
+                Assert.IsFalse(ShouldEvaluate(null, Now, 30, now.AddMinutes(-(Constants.App.AutoOptimizationMemoryUsageInterval - 1)), now, severe: true));
+                Assert.IsTrue(ShouldEvaluate(null, Now, 30, now.AddMinutes(-Constants.App.AutoOptimizationMemoryUsageInterval), now));
+            }
+
+            [Test]
+            public void ShouldEvaluate_AppliesTheLowGainBackOffUnlessThePressureIsSevere()
+            {
+                var now = DateTimeOffset.Now;
+                var lastRun = now.AddMinutes(-Constants.App.AutoOptimizationMemoryUsageInterval);
+
+                // Two low-gain runs: the cooldown is backed off (x4)
+                Assert.IsFalse(ShouldEvaluate(null, Now, 30, lastRun, now, lowGainRuns: 2), "backed off");
+                Assert.IsTrue(ShouldEvaluate(null, Now, 30, lastRun, now, lowGainRuns: 2, severe: true), "severe pressure skips the back-off");
+                Assert.IsTrue(ShouldEvaluate(null, Now, 30, now.AddMinutes(-4 * Constants.App.AutoOptimizationMemoryUsageInterval), now, lowGainRuns: 2), "the backed off cooldown passed");
+            }
+
+            [Test]
+            public void ShouldEvaluate_Paused_IsFalse()
+            {
+                Assert.IsFalse(ShouldEvaluate(null, Now, 30, DateTimeOffset.Now.AddHours(-1), DateTimeOffset.Now, paused: true));
+            }
+
+            [Test]
+            public void ShouldEvaluate_ReadsTheSeverityAndThePauseOnlyWhenNeeded()
+            {
+                var now = DateTimeOffset.Now;
+                var severityReads = 0;
+                var pauseReads = 0;
+                Func<bool> severe = () => { severityReads++; return false; };
+                Func<bool> paused = () => { pauseReads++; return false; };
+
+                // Trigger off, throttled, within the shortest cooldown: nothing read
+                MemoryPressureSignal.ShouldEvaluate(null, Now, 0, now.AddHours(-1), now, 0, severe, paused);
+                MemoryPressureSignal.ShouldEvaluate(Now, Now.AddSeconds(1), 30, now.AddHours(-1), now, 0, severe, paused);
+                MemoryPressureSignal.ShouldEvaluate(null, Now, 30, now, now, 0, severe, paused);
+
+                Assert.AreEqual(0, severityReads);
+                Assert.AreEqual(0, pauseReads);
+
+                // No back-off: the severity is not needed
+                Assert.IsTrue(MemoryPressureSignal.ShouldEvaluate(null, Now, 30, now.AddHours(-1), now, 0, severe, paused));
+                Assert.AreEqual(0, severityReads);
+                Assert.AreEqual(1, pauseReads);
             }
 
             [Test]
@@ -229,15 +275,35 @@ namespace RamSweep.Test
                 const Enums.Memory.Areas forbidden = Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.ModifiedPageList | Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.ModifiedFileCache | Enums.Memory.Areas.SystemFileCache;
 
                 Assert.AreEqual(Enums.Memory.Areas.None, AwayMaintenancePolicy.Areas & forbidden);
-                Assert.AreEqual(AwayMaintenancePolicy.Areas, AwayMaintenancePolicy.GetAreas(true, true, true, false));
+                Assert.AreEqual(AwayMaintenancePolicy.Areas, AwayMaintenancePolicy.GetAreas(true, true, true, false, false));
             }
 
             [Test]
             public void GetAreas_DropsWhatTheSystemCannotDoAndTheDeferredWorkingSet()
             {
-                Assert.AreEqual(Enums.Memory.Areas.StandbyListLowPriority | Enums.Memory.Areas.CombinedPageList, AwayMaintenancePolicy.GetAreas(true, true, true, true));
-                Assert.AreEqual(Enums.Memory.Areas.StandbyListLowPriority | Enums.Memory.Areas.WorkingSet, AwayMaintenancePolicy.GetAreas(true, true, false, false));
-                Assert.AreEqual(Enums.Memory.Areas.None, AwayMaintenancePolicy.GetAreas(false, false, false, false));
+                Assert.AreEqual(Enums.Memory.Areas.StandbyListLowPriority | Enums.Memory.Areas.CombinedPageList, AwayMaintenancePolicy.GetAreas(true, true, true, true, false));
+                Assert.AreEqual(Enums.Memory.Areas.StandbyListLowPriority | Enums.Memory.Areas.WorkingSet, AwayMaintenancePolicy.GetAreas(true, true, false, false, false));
+                Assert.AreEqual(Enums.Memory.Areas.None, AwayMaintenancePolicy.GetAreas(false, false, false, false, false));
+            }
+
+            [Test]
+            public void GetAreas_SafeMode_NeverFlushesTheCombinedPageList()
+            {
+                var areas = AwayMaintenancePolicy.GetAreas(true, true, true, false, true);
+
+                Assert.AreEqual(Enums.Memory.Areas.None, areas & OptimizationPolicy.UnsafeAutomaticAreas);
+                Assert.AreEqual(Enums.Memory.Areas.StandbyListLowPriority | Enums.Memory.Areas.WorkingSet, areas);
+            }
+
+            [Test]
+            public void CanStart_NotWhileAnotherOptimizationOrTheServiceRuns()
+            {
+                var serviceReads = 0;
+
+                Assert.IsTrue(AwayMaintenancePolicy.CanStart(false, () => { serviceReads++; return false; }));
+                Assert.IsFalse(AwayMaintenancePolicy.CanStart(false, () => true), "the service runs the automatic optimizations");
+                Assert.IsFalse(AwayMaintenancePolicy.CanStart(true, () => { serviceReads++; return false; }), "another optimization runs");
+                Assert.AreEqual(1, serviceReads, "the service state is read only when no optimization runs");
             }
 
             [Test]
@@ -380,6 +446,76 @@ namespace RamSweep.Test
                 Assert.IsFalse(NativeProcessThrottle.IsRaisedPriority(NativeProcessThrottle.NormalPriorityClass));
                 Assert.IsFalse(NativeProcessThrottle.IsRaisedPriority(NativeProcessThrottle.BelowNormalPriorityClass));
             }
+
+            [Test]
+            public void AccessAttempts_FullQueryFirst_ThenLimited()
+            {
+                const int set = Constants.Windows.ProcessAccess.SetInformation;
+
+                CollectionAssert.AreEqual(new[] { Constants.Windows.ProcessAccess.QueryInformation | set, Constants.Windows.ProcessAccess.QueryLimitedInformation | set }, NativeProcessThrottle.AccessAttempts);
+            }
+
+            [Test]
+            public void IsGone_OnlyForAnInvalidProcessId()
+            {
+                Assert.IsTrue(NativeProcessThrottle.IsGone(87));
+                Assert.IsFalse(NativeProcessThrottle.IsGone(5), "access denied: retried");
+                Assert.IsFalse(NativeProcessThrottle.IsGone(0));
+            }
+
+            [Test]
+            public void ShouldSetEfficiencyMode_OnlyWhenThePowerThrottlingIsKnownToBeLeftToWindows()
+            {
+                Assert.IsTrue(NativeProcessThrottle.ShouldSetEfficiencyMode(false));
+                Assert.IsFalse(NativeProcessThrottle.ShouldSetEfficiencyMode(true), "chosen by the process");
+                Assert.IsFalse(NativeProcessThrottle.ShouldSetEfficiencyMode(null), "unknown");
+            }
+
+            [Test]
+            public void IsWindows11OrGreater_UsesTheRealBuild()
+            {
+                Assert.IsTrue(NativeProcessThrottle.IsWindows11OrGreater(new Version(10, 0, 22000)));
+                Assert.IsTrue(NativeProcessThrottle.IsWindows11OrGreater(new Version(10, 0, 26200)));
+                Assert.IsFalse(NativeProcessThrottle.IsWindows11OrGreater(new Version(10, 0, 19045)));
+                Assert.IsFalse(NativeProcessThrottle.IsWindows11OrGreater(new Version(6, 2, 9200)), "the version a manifest shim reports");
+            }
+
+            [Test]
+            public void DemotionStore_FormatAndParse_RoundTrip()
+            {
+                var record = new DemotionRecord("my|app", Now, true, false, true, 3);
+                var value = RegistryDemotionStore.Format(new ProcessKey(1234, 5678), record);
+
+                ProcessKey key;
+                DemotionRecord parsed;
+
+                Assert.IsTrue(RegistryDemotionStore.TryParse(value.Key, value.Value, out key, out parsed));
+                Assert.AreEqual(new ProcessKey(1234, 5678), key);
+                Assert.AreEqual("my|app", parsed.Name);
+                Assert.AreEqual(Now, parsed.DemotedAt);
+                Assert.IsTrue(parsed.PriorityLowered);
+                Assert.IsFalse(parsed.EfficiencyModeSet);
+                Assert.IsTrue(parsed.MemoryPriorityLowered);
+                Assert.AreEqual(3u, parsed.OriginalMemoryPriority);
+            }
+
+            [TestCase(null, "1|5|0|x")]
+            [TestCase("1234", "1|5|0|x")]
+            [TestCase("1234:0", "1|5|0|x")]
+            [TestCase("0:5678", "1|5|0|x")]
+            [TestCase("x:5678", "1|5|0|x")]
+            [TestCase("1234:5678", "")]
+            [TestCase("1234:5678", "1|5|0")]
+            [TestCase("1234:5678", "a|5|0|x")]
+            [TestCase("1234:5678", "1|-1|0|x")]
+            [TestCase("1234:5678", "0|5|0|x")]  // nothing changed
+            public void DemotionStore_Parse_RejectsInvalidValues(string name, string data)
+            {
+                ProcessKey key;
+                DemotionRecord record;
+
+                Assert.IsFalse(RegistryDemotionStore.TryParse(name, data, out key, out record));
+            }
         }
 
         [TestFixture]
@@ -397,11 +533,14 @@ namespace RamSweep.Test
             private HashSet<string> _excluded;
             private DateTime _now;
 
+            private FakeStore _store;
+
             [SetUp]
             public void SetUp()
             {
                 _throttle = new FakeThrottle();
-                _efficiency = new BackgroundEfficiency(_throttle);
+                _store = new FakeStore();
+                _efficiency = new BackgroundEfficiency(_throttle, _store);
                 _inUse = new HashSet<int>();
                 _excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 _now = Now;
@@ -435,6 +574,104 @@ namespace RamSweep.Test
 
                 CollectionAssert.AreEqual(new[] { 100 }, _throttle.Demoted.Select(key => key.Id).ToArray());
                 Assert.IsTrue(_efficiency.IsDemoted(new ProcessKey(100, 1000)));
+            }
+
+            [Test]
+            public void UserAway_RestoresEverything_AndKeepsTheCpuSamples()
+            {
+                Step(true, true, Busy(100, "worker", 0));
+                Step(true, true, Busy(100, "worker", 6));   // demoted (30%)
+                Step(true, false, Busy(100, "worker", 12)); // still busy, but the user is away
+
+                CollectionAssert.AreEqual(new[] { 100 }, _throttle.Restored.Select(key => key.Id).ToArray());
+                Assert.AreEqual(0, _efficiency.DemotedCount);
+
+                // Back: demoted again at once, the CPU baseline was kept
+                Step(true, true, Busy(100, "worker", 18));
+
+                Assert.AreEqual(2, _throttle.Demoted.Count);
+            }
+
+            [Test]
+            public void RestoreThatCannotOpen_IsRetried_UpToThreeAttempts()
+            {
+                Step(true, true, Busy(100, "worker", 0));
+                Step(true, true, Busy(100, "worker", 6));
+
+                _throttle.FailRestores = true;
+
+                _efficiency.RestoreAll();
+                _efficiency.RestoreAll();
+
+                Assert.AreEqual(1, _efficiency.DemotedCount, "kept for a retry");
+                Assert.AreEqual(1, _store.Saved.Count, "still stored");
+
+                _efficiency.RestoreAll();
+
+                Assert.AreEqual(3, _throttle.Restored.Count);
+                Assert.AreEqual(0, _efficiency.DemotedCount, "given up after three attempts");
+                Assert.AreEqual(0, _store.Saved.Count);
+            }
+
+            [Test]
+            public void RestoreThatCannotOpen_IsRetriedOnTheNextStep()
+            {
+                Step(true, true, Busy(100, "worker", 0));
+                Step(true, true, Busy(100, "worker", 6));
+
+                _throttle.FailRestores = true;
+                Step(false, true, Busy(100, "worker", 6));
+
+                Assert.AreEqual(1, _efficiency.DemotedCount);
+
+                _throttle.FailRestores = false;
+                Step(false, true, Busy(100, "worker", 6));
+
+                Assert.AreEqual(2, _throttle.Restored.Count);
+                Assert.AreEqual(0, _efficiency.DemotedCount);
+            }
+
+            [Test]
+            public void Demotions_AreStored_AndClearedOnRestore()
+            {
+                Step(true, true, Busy(100, "worker", 0));
+
+                Assert.AreEqual(0, _store.Saves, "nothing changed, nothing written");
+
+                Step(true, true, Busy(100, "worker", 6));
+
+                CollectionAssert.AreEqual(new[] { new ProcessKey(100, 1000) }, _store.Saved.Select(pair => pair.Key).ToArray());
+
+                _efficiency.RestoreAll(true);
+
+                Assert.AreEqual(0, _store.Saved.Count);
+            }
+
+            [Test]
+            public void StoredDemotions_OfAPreviousRun_AreRestoredOnStart()
+            {
+                _store.Saved.Add(new KeyValuePair<ProcessKey, DemotionRecord>(new ProcessKey(100, 1000), new DemotionRecord("worker", Now.AddHours(-1), true, true, false, 0)));
+
+                var efficiency = new BackgroundEfficiency(_throttle, _store);
+
+                efficiency.RestoreAll();
+
+                CollectionAssert.AreEqual(new[] { new ProcessKey(100, 1000) }, _throttle.Restored.ToArray());
+                Assert.AreEqual(0, _store.Saved.Count);
+                Assert.AreEqual(0, efficiency.DemotedCount);
+            }
+
+            [Test]
+            public void StoredDemotions_OfAnExitedProcess_AreDropped()
+            {
+                _store.Saved.Add(new KeyValuePair<ProcessKey, DemotionRecord>(new ProcessKey(100, 1000), new DemotionRecord("worker", Now.AddHours(-1), true, true, false, 0)));
+
+                var efficiency = new BackgroundEfficiency(_throttle, _store);
+
+                efficiency.Update(new[] { Busy(100, "newcomer", 0, createTime: 2000) }, _now, true, true, () => _inUse, _excluded, OwnSession, OwnProcess, Processors);
+
+                Assert.AreEqual(0, _throttle.Restored.Count, "the ID was reused");
+                Assert.AreEqual(0, _store.Saved.Count);
             }
 
             [Test]
@@ -558,9 +795,29 @@ namespace RamSweep.Test
                 Assert.AreEqual(0, _throttle.Restored.Count);
             }
 
+            private sealed class FakeStore : IDemotionStore
+            {
+                public List<KeyValuePair<ProcessKey, DemotionRecord>> Saved { get; private set; } = new List<KeyValuePair<ProcessKey, DemotionRecord>>();
+
+                public int Saves { get; private set; }
+
+                public IList<KeyValuePair<ProcessKey, DemotionRecord>> Load()
+                {
+                    return Saved.ToList();
+                }
+
+                public void Save(ICollection<KeyValuePair<ProcessKey, DemotionRecord>> demotions)
+                {
+                    Saves++;
+                    Saved = demotions.ToList();
+                }
+            }
+
             private sealed class FakeThrottle : IProcessThrottle
             {
                 public bool ChangeNothing { get; set; }
+
+                public bool FailRestores { get; set; }
 
                 public List<ProcessKey> Demoted { get; } = new List<ProcessKey>();
 
@@ -573,9 +830,67 @@ namespace RamSweep.Test
                     return ChangeNothing ? null : new DemotionRecord(process.Name, now, true, true, true, NativeProcessThrottle.NormalMemoryPriority);
                 }
 
-                public void Restore(ProcessKey key, DemotionRecord record)
+                public bool Restore(ProcessKey key, DemotionRecord record)
                 {
                     Restored.Add(key);
+
+                    return !FailRestores;
+                }
+            }
+        }
+
+        [TestFixture, Category("Integration"), Explicit("Starts a child process and changes its memory priority. Run only on demand.")]
+        public class NativeProcessThrottleIntegrationTests
+        {
+            [Test]
+            public void MemoryPriority_SetsAndReadsBack_OnAChildProcess()
+            {
+                var startInfo = new System.Diagnostics.ProcessStartInfo("ping.exe", "-n 30 127.0.0.1") { CreateNoWindow = true, UseShellExecute = false };
+
+                using (var child = System.Diagnostics.Process.Start(startInfo))
+                {
+                    var handle = IntPtr.Zero;
+
+                    try
+                    {
+                        long creationTime, exitTime, kernelTime, userTime;
+
+                        Assert.IsTrue(NativeMethods.GetProcessTimes(child.Handle, out creationTime, out exitTime, out kernelTime, out userTime));
+                        Assert.AreEqual(NativeProcessThrottle.OpenResult.Opened, NativeProcessThrottle.Open(new ProcessKey(child.Id, creationTime), out handle));
+
+                        uint memoryPriority;
+
+                        Assert.IsTrue(NativeProcessThrottle.TryGetMemoryPriority(handle, out memoryPriority), "read with the access the throttle opens");
+                        Assert.AreEqual(NativeProcessThrottle.NormalMemoryPriority, memoryPriority);
+
+                        Assert.IsTrue(NativeProcessThrottle.SetMemoryPriority(handle, NativeProcessThrottle.LowMemoryPriority));
+                        Assert.IsTrue(NativeProcessThrottle.TryGetMemoryPriority(handle, out memoryPriority));
+                        Assert.AreEqual(NativeProcessThrottle.LowMemoryPriority, memoryPriority);
+
+                        Assert.IsTrue(NativeProcessThrottle.SetMemoryPriority(handle, NativeProcessThrottle.NormalMemoryPriority));
+                        Assert.IsTrue(NativeProcessThrottle.TryGetMemoryPriority(handle, out memoryPriority));
+                        Assert.AreEqual(NativeProcessThrottle.NormalMemoryPriority, memoryPriority);
+
+                        // A reused ID (another start time) is never opened
+                        IntPtr other;
+
+                        Assert.AreEqual(NativeProcessThrottle.OpenResult.Gone, NativeProcessThrottle.Open(new ProcessKey(child.Id, creationTime + 1), out other));
+                        Assert.AreEqual(IntPtr.Zero, other);
+                    }
+                    finally
+                    {
+                        if (handle != IntPtr.Zero)
+                            NativeMethods.CloseHandle(handle);
+
+                        try
+                        {
+                            child.Kill();
+                        }
+                        catch (InvalidOperationException)
+                        {
+                            // Already exited
+                        }
+                    }
                 }
             }
         }

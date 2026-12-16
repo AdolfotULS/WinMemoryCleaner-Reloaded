@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
+using Microsoft.Win32;
 
 namespace RamSweep
 {
@@ -39,6 +40,9 @@ namespace RamSweep
         /// <summary>Gets whether the app lowered the priority class from normal to below normal.</summary>
         public bool PriorityLowered { get; }
 
+        /// <summary>Gets or sets how many restores failed because the process could not be opened (retried up to <see cref="BackgroundEfficiency.MaxRestoreAttempts" /> times).</summary>
+        internal int RestoreFailures { get; set; }
+
         /// <summary>Gets whether the app changed anything.</summary>
         public bool ChangedAnything
         {
@@ -64,7 +68,142 @@ namespace RamSweep
         /// </summary>
         /// <param name="key">The process.</param>
         /// <param name="record">What was changed.</param>
-        void Restore(ProcessKey key, DemotionRecord record);
+        /// <returns><c>true</c> when it is done (restored, nothing left to undo or the process is gone); <c>false</c> when the process
+        /// could not be opened now (retried later).</returns>
+        bool Restore(ProcessKey key, DemotionRecord record);
+    }
+
+    /// <summary>
+    /// Keeps the demotions outside the process, so a crash or a kill does not leave processes throttled for good: the next start restores them.
+    /// </summary>
+    internal interface IDemotionStore
+    {
+        /// <summary>
+        /// Reads the demotions a previous run left.
+        /// </summary>
+        IList<KeyValuePair<ProcessKey, DemotionRecord>> Load();
+
+        /// <summary>
+        /// Replaces the stored demotions (an empty list clears them).
+        /// </summary>
+        void Save(ICollection<KeyValuePair<ProcessKey, DemotionRecord>> demotions);
+    }
+
+    /// <summary>
+    /// Stores the demotions under HKCU (one value per process: "id:createTime" = "flags|memoryPriority|demotedAtTicks|name").
+    /// Every call fails safe (logged at debug level).
+    /// </summary>
+    internal sealed class RegistryDemotionStore : IDemotionStore
+    {
+        internal const string Key = @"SOFTWARE\RamSweep\DemotedProcesses";
+
+        private const int EfficiencyModeFlag = 2;
+        private const int MemoryPriorityFlag = 4;
+        private const int PriorityFlag = 1;
+
+        /// <summary>
+        /// Formats a demotion as a registry value name and data.
+        /// </summary>
+        internal static KeyValuePair<string, string> Format(ProcessKey key, DemotionRecord record)
+        {
+            var flags = (record.PriorityLowered ? PriorityFlag : 0) | (record.EfficiencyModeSet ? EfficiencyModeFlag : 0) | (record.MemoryPriorityLowered ? MemoryPriorityFlag : 0);
+
+            return new KeyValuePair<string, string>
+            (
+                string.Format(CultureInfo.InvariantCulture, "{0}:{1}", key.Id, key.CreateTime),
+                string.Format(CultureInfo.InvariantCulture, "{0}|{1}|{2}|{3}", flags, record.OriginalMemoryPriority, record.DemotedAt.Ticks, record.Name)
+            );
+        }
+
+        /// <summary>
+        /// Parses a registry value written by <see cref="Format" />.
+        /// </summary>
+        /// <returns><c>false</c> when it is not a valid demotion (ignored).</returns>
+        internal static bool TryParse(string? name, string? data, out ProcessKey key, out DemotionRecord? record)
+        {
+            key = default(ProcessKey);
+            record = null;
+
+            if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(data))
+                return false;
+
+            var ids = name!.Split(':');
+            var parts = data!.Split(new[] { '|' }, 4);
+
+            int id, flags;
+            long createTime, ticks;
+            uint memoryPriority;
+
+            if (ids.Length != 2 || parts.Length != 4 ||
+                !int.TryParse(ids[0], NumberStyles.None, CultureInfo.InvariantCulture, out id) || id <= 0 ||
+                !long.TryParse(ids[1], NumberStyles.None, CultureInfo.InvariantCulture, out createTime) || createTime <= 0 ||
+                !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out flags) ||
+                !uint.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out memoryPriority) ||
+                !long.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out ticks) || ticks > DateTime.MaxValue.Ticks)
+                return false;
+
+            record = new DemotionRecord(parts[3], new DateTime(ticks, DateTimeKind.Utc), (flags & PriorityFlag) != 0, (flags & EfficiencyModeFlag) != 0, (flags & MemoryPriorityFlag) != 0, memoryPriority);
+            key = new ProcessKey(id, createTime);
+
+            return record.ChangedAnything;
+        }
+
+        public IList<KeyValuePair<ProcessKey, DemotionRecord>> Load()
+        {
+            var demotions = new List<KeyValuePair<ProcessKey, DemotionRecord>>();
+
+            try
+            {
+                using (var key = Registry.CurrentUser.OpenSubKey(Key))
+                {
+                    if (key == null)
+                        return demotions;
+
+                    foreach (var name in key.GetValueNames())
+                    {
+                        ProcessKey processKey;
+                        DemotionRecord? record;
+
+                        if (TryParse(name, key.GetValue(name) as string, out processKey, out record))
+                            demotions.Add(new KeyValuePair<ProcessKey, DemotionRecord>(processKey, record!));
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.Debug(e);
+            }
+
+            return demotions;
+        }
+
+        public void Save(ICollection<KeyValuePair<ProcessKey, DemotionRecord>> demotions)
+        {
+            try
+            {
+                Registry.CurrentUser.DeleteSubKeyTree(Key, false);
+
+                if (demotions.Count == 0)
+                    return;
+
+                using (var key = Registry.CurrentUser.CreateSubKey(Key))
+                {
+                    if (key == null)
+                        return;
+
+                    foreach (var demotion in demotions)
+                    {
+                        var value = Format(demotion.Key, demotion.Value);
+
+                        key.SetValue(value.Key, value.Value, RegistryValueKind.String);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Logger.Debug(e);
+            }
+        }
     }
 
     /// <summary>
@@ -176,27 +315,35 @@ namespace RamSweep
     /// <summary>
     /// Background efficiency mode (app only): while the user is active, background processes that use a lot of CPU get a lower
     /// priority class (below normal, only from normal), EcoQoS and a low memory priority, and get them back once they calm down,
-    /// come into use, or the mode is turned off or the app exits. Processes are tracked by ID and start time, and only what the app
-    /// changed is undone.
+    /// come into use, the user stops being active, or the mode is turned off or the app exits. Processes are tracked by ID and start
+    /// time, and only what the app changed is undone. The demotions are also stored (<see cref="IDemotionStore" />), so the next start
+    /// undoes what a crash or a kill left behind.
     /// </summary>
     internal sealed class BackgroundEfficiency
     {
+        /// <summary>A restore that cannot open the process is retried on the next steps, up to this many attempts.</summary>
+        internal const int MaxRestoreAttempts = 3;
+
         private readonly Dictionary<ProcessKey, DemotionRecord> _demoted = new Dictionary<ProcessKey, DemotionRecord>();
         private readonly object _lock = new object();
+        private readonly IDemotionStore? _store;
         private readonly IProcessThrottle _throttle;
+        private bool _changed;
+        private bool _loaded;
         private Dictionary<ProcessKey, long> _previousCpuTimes = new Dictionary<ProcessKey, long>();
         private DateTime? _previousSample;
         private bool _stopped;
 
-        public BackgroundEfficiency(IProcessThrottle throttle)
+        public BackgroundEfficiency(IProcessThrottle throttle, IDemotionStore? store = null)
         {
             _throttle = throttle;
+            _store = store;
         }
 
         /// <summary>
         /// Gets the instance the app's monitor loop drives.
         /// </summary>
-        public static BackgroundEfficiency Current { get; } = new BackgroundEfficiency(new NativeProcessThrottle());
+        public static BackgroundEfficiency Current { get; } = new BackgroundEfficiency(new NativeProcessThrottle(), new RegistryDemotionStore());
 
         /// <summary>
         /// Gets the processes demoted now.
@@ -236,79 +383,101 @@ namespace RamSweep
         {
             lock (_lock)
             {
-                if (!enabled || _stopped)
+                try
                 {
-                    RestoreAllCore("efficiency mode off");
-                    _previousCpuTimes = new Dictionary<ProcessKey, long>();
-                    _previousSample = null;
-                    return;
+                    UpdateCore(processes, now, enabled, userActive, getInUseProcessIds, excludedNames, ownSessionId, ownProcessId, processorCount);
                 }
-
-                var cpu = MeasureCpu(processes, now, processorCount);
-                var running = new HashSet<ProcessKey>(processes.Select(process => process.Key));
-
-                // Exited (or the ID was reused): nothing to restore
-                foreach (var gone in _demoted.Keys.Where(key => !running.Contains(key)).ToList())
+                finally
                 {
-                    Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Efficiency mode: {0} ({1}) exited", _demoted[gone].Name, gone.Id));
-                    _demoted.Remove(gone);
-                }
-
-                if (cpu == null)
-                    return;
-
-                ISet<int>? inUse = null;
-
-                // Restore
-                foreach (var pair in _demoted.ToList())
-                {
-                    inUse ??= getInUseProcessIds();
-
-                    double processCpu;
-
-                    cpu.TryGetValue(pair.Key, out processCpu);
-
-                    var isInUse = inUse.Contains(pair.Key.Id) || excludedNames.Contains(pair.Value.Name);
-
-                    if (BackgroundEfficiencyPolicy.ShouldRestore(processCpu, now - pair.Value.DemotedAt, isInUse))
-                        Restore(pair.Key, pair.Value, isInUse ? "in use" : string.Format(CultureInfo.InvariantCulture, "{0:0.#}% CPU", processCpu));
-                }
-
-                if (!userActive)
-                    return;
-
-                // Demote
-                var total = Math.Min(100, cpu.Where(pair => pair.Key.Id != 0).Sum(pair => pair.Value));
-
-                foreach (var process in processes)
-                {
-                    double processCpu;
-
-                    if (!cpu.TryGetValue(process.Key, out processCpu) || !BackgroundEfficiencyPolicy.ShouldDemote(total, processCpu))
-                        continue;
-
-                    if (_demoted.ContainsKey(process.Key) || !BackgroundEfficiencyPolicy.IsCandidate(process, ownSessionId, ownProcessId, excludedNames))
-                        continue;
-
-                    inUse ??= getInUseProcessIds();
-
-                    if (inUse.Contains(process.Id))
-                        continue;
-
-                    var record = _throttle.Demote(process, now);
-
-                    if (record == null || !record.ChangedAnything)
-                        continue;
-
-                    _demoted[process.Key] = record;
-
-                    Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Efficiency mode: {0} ({1}) demoted at {2:0.#}% CPU (total {3:0.#}%): priority {4}, EcoQoS {5}, memory priority {6}", process.Name, process.Id, processCpu, total, record.PriorityLowered, record.EfficiencyModeSet, record.MemoryPriorityLowered));
+                    Persist();
                 }
             }
         }
 
+        private void UpdateCore(IList<ProcessEntry> processes, DateTime now, bool enabled, bool userActive, Func<ISet<int>> getInUseProcessIds, ISet<string> excludedNames, int ownSessionId, int ownProcessId, int processorCount)
+        {
+            LoadPersisted();
+
+            if (!enabled || _stopped)
+            {
+                RestoreAllCore("efficiency mode off");
+                _previousCpuTimes = new Dictionary<ProcessKey, long>();
+                _previousSample = null;
+                return;
+            }
+
+            // The CPU samples are kept while the user is away, so demoting can start at once when the user is back
+            var cpu = MeasureCpu(processes, now, processorCount);
+            var running = new HashSet<ProcessKey>(processes.Select(process => process.Key));
+
+            // Exited (or the ID was reused): nothing to restore
+            foreach (var gone in _demoted.Keys.Where(key => !running.Contains(key)).ToList())
+            {
+                Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Efficiency mode: {0} ({1}) exited", _demoted[gone].Name, gone.Id));
+                _demoted.Remove(gone);
+                _changed = true;
+            }
+
+            // Nothing competes with the user while away: everything gets its normal priority back
+            if (!userActive)
+            {
+                RestoreAllCore("the user is away");
+                return;
+            }
+
+            if (cpu == null)
+                return;
+
+            ISet<int>? inUse = null;
+
+            // Restore
+            foreach (var pair in _demoted.ToList())
+            {
+                inUse ??= getInUseProcessIds();
+
+                double processCpu;
+
+                cpu.TryGetValue(pair.Key, out processCpu);
+
+                var isInUse = inUse.Contains(pair.Key.Id) || excludedNames.Contains(pair.Value.Name);
+
+                if (BackgroundEfficiencyPolicy.ShouldRestore(processCpu, now - pair.Value.DemotedAt, isInUse))
+                    Restore(pair.Key, pair.Value, isInUse ? "in use" : string.Format(CultureInfo.InvariantCulture, "{0:0.#}% CPU", processCpu));
+            }
+
+            // Demote
+            var total = Math.Min(100, cpu.Where(pair => pair.Key.Id != 0).Sum(pair => pair.Value));
+
+            foreach (var process in processes)
+            {
+                double processCpu;
+
+                if (!cpu.TryGetValue(process.Key, out processCpu) || !BackgroundEfficiencyPolicy.ShouldDemote(total, processCpu))
+                    continue;
+
+                if (_demoted.ContainsKey(process.Key) || !BackgroundEfficiencyPolicy.IsCandidate(process, ownSessionId, ownProcessId, excludedNames))
+                    continue;
+
+                inUse ??= getInUseProcessIds();
+
+                if (inUse.Contains(process.Id))
+                    continue;
+
+                var record = _throttle.Demote(process, now);
+
+                if (record == null || !record.ChangedAnything)
+                    continue;
+
+                _demoted[process.Key] = record;
+                _changed = true;
+
+                Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Efficiency mode: {0} ({1}) demoted at {2:0.#}% CPU (total {3:0.#}%): priority {4}, EcoQoS {5}, memory priority {6}", process.Name, process.Id, processCpu, total, record.PriorityLowered, record.EfficiencyModeSet, record.MemoryPriorityLowered));
+            }
+        }
+
         /// <summary>
-        /// Restores every demoted process (the mode was turned off, the session ends or the app exits).
+        /// Restores every demoted process, including the ones a previous run stored (the app starts, the mode was turned off, the session
+        /// ends, the app exits or crashes). The ones that cannot be opened now stay stored, so they are retried later or on the next start.
         /// </summary>
         /// <param name="stop">Whether to stop demoting for good (the app exits).</param>
         public void RestoreAll(bool stop = false)
@@ -320,7 +489,15 @@ namespace RamSweep
                     if (stop)
                         _stopped = true;
 
-                    RestoreAllCore(stop ? "the app exits" : "restore all");
+                    try
+                    {
+                        LoadPersisted();
+                        RestoreAllCore(stop ? "the app exits" : "restore all");
+                    }
+                    finally
+                    {
+                        Persist();
+                    }
                 }
             }
             catch (Exception e)
@@ -362,20 +539,67 @@ namespace RamSweep
             return cpu;
         }
 
+        /// <summary>
+        /// Takes the demotions a previous run stored (once).
+        /// </summary>
+        private void LoadPersisted()
+        {
+            if (_loaded)
+                return;
+
+            _loaded = true;
+
+            if (_store == null)
+                return;
+
+            foreach (var demotion in _store.Load())
+            {
+                if (!_demoted.ContainsKey(demotion.Key))
+                {
+                    _demoted[demotion.Key] = demotion.Value;
+                    _changed = true;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Stores the demotions when they changed.
+        /// </summary>
+        private void Persist()
+        {
+            if (!_changed)
+                return;
+
+            _changed = false;
+
+            if (_store != null)
+                _store.Save(_demoted.ToList());
+        }
+
         private void Restore(ProcessKey key, DemotionRecord record, string why)
         {
-            _demoted.Remove(key);
+            bool done;
 
             try
             {
-                _throttle.Restore(key, record);
-
-                Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Efficiency mode: {0} ({1}) restored ({2})", record.Name, key.Id, why));
+                done = _throttle.Restore(key, record);
             }
             catch (Exception e)
             {
                 Logger.Debug(e);
+                done = false;
             }
+
+            if (!done && ++record.RestoreFailures < MaxRestoreAttempts)
+            {
+                Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Efficiency mode: {0} ({1}) not restored yet ({2}), attempt {3} of {4}", record.Name, key.Id, why, record.RestoreFailures, MaxRestoreAttempts));
+                return;
+            }
+
+            _demoted.Remove(key);
+            _changed = true;
+
+            Logger.Debug(string.Format(CultureInfo.InvariantCulture, done ? "Efficiency mode: {0} ({1}) restored ({2})" : "Efficiency mode: {0} ({1}) given up after {3} attempts ({2})", record.Name, key.Id, why, MaxRestoreAttempts));
         }
 
         private void RestoreAllCore(string why)
@@ -401,9 +625,60 @@ namespace RamSweep
         internal const uint LowMemoryPriority = 2;
         internal const uint NormalMemoryPriority = 5;
 
+        private const int ErrorInvalidParameter = 87;
         private const int Windows11Build = 22000;
 
-        private static readonly int _access = Constants.Windows.ProcessAccess.SetInformation | Constants.Windows.ProcessAccess.QueryLimitedInformation;
+        /// <summary>
+        /// The access rights tried in order: reading the memory priority and the power throttling state needs PROCESS_QUERY_INFORMATION;
+        /// a protected or elevated process may only grant PROCESS_QUERY_LIMITED_INFORMATION (then those reads fail and are left alone).
+        /// </summary>
+        internal static readonly int[] AccessAttempts =
+        {
+            Constants.Windows.ProcessAccess.QueryInformation | Constants.Windows.ProcessAccess.SetInformation,
+            Constants.Windows.ProcessAccess.QueryLimitedInformation | Constants.Windows.ProcessAccess.SetInformation
+        };
+
+        private static readonly Lazy<bool> _isWindows11OrGreater = new Lazy<bool>(() => IsWindows11OrGreater(ComputerService.GetOperatingSystemVersion()));
+
+        /// <summary>
+        /// The result of opening a process.
+        /// </summary>
+        internal enum OpenResult
+        {
+            Opened,
+
+            /// <summary>It exited or its ID was reused: nothing to do.</summary>
+            Gone,
+
+            /// <summary>It could not be opened now (access denied...): try again later.</summary>
+            Failed
+        }
+
+        /// <summary>
+        /// Determines whether an OpenProcess error means the process no longer exists (ERROR_INVALID_PARAMETER).
+        /// </summary>
+        internal static bool IsGone(int error)
+        {
+            return error == ErrorInvalidParameter;
+        }
+
+        /// <summary>
+        /// Determines whether the app may turn EcoQoS on: only when it knows the process left its power throttling to Windows.
+        /// When the state cannot be read (unknown), it is left alone, and therefore never reset on restore either.
+        /// </summary>
+        /// <param name="hasOwnPowerThrottling">Whether the process chose its power throttling; <c>null</c> when unknown.</param>
+        internal static bool ShouldSetEfficiencyMode(bool? hasOwnPowerThrottling)
+        {
+            return hasOwnPowerThrottling == false;
+        }
+
+        /// <summary>
+        /// Determines whether the (real, RtlGetVersion) version is Windows 11 or later, where EcoQoS can ignore timer resolution requests.
+        /// </summary>
+        internal static bool IsWindows11OrGreater(Version version)
+        {
+            return version.Major > 10 || (version.Major == 10 && version.Build >= Windows11Build);
+        }
 
         /// <summary>
         /// Determines whether a priority class was chosen on purpose to run faster (above normal, high or realtime): left alone.
@@ -416,9 +691,9 @@ namespace RamSweep
 
         public DemotionRecord? Demote(ProcessEntry process, DateTime now)
         {
-            var handle = Open(process.Key);
+            IntPtr handle;
 
-            if (handle == IntPtr.Zero)
+            if (Open(process.Key, out handle) != OpenResult.Opened)
                 return null;
 
             try
@@ -429,7 +704,7 @@ namespace RamSweep
                     return null;
 
                 var priorityLowered = priorityClass == NormalPriorityClass && SetPriorityClass(handle, BelowNormalPriorityClass);
-                var efficiencyModeSet = !HasOwnPowerThrottling(handle) && SetEfficiencyMode(handle);
+                var efficiencyModeSet = ShouldSetEfficiencyMode(HasOwnPowerThrottling(handle)) && SetEfficiencyMode(handle);
 
                 uint originalMemoryPriority;
                 var memoryPriorityLowered = TryGetMemoryPriority(handle, out originalMemoryPriority) && originalMemoryPriority > LowMemoryPriority && SetMemoryPriority(handle, LowMemoryPriority);
@@ -442,12 +717,13 @@ namespace RamSweep
             }
         }
 
-        public void Restore(ProcessKey key, DemotionRecord record)
+        public bool Restore(ProcessKey key, DemotionRecord record)
         {
-            var handle = Open(key);
+            IntPtr handle;
+            var result = Open(key, out handle);
 
-            if (handle == IntPtr.Zero)
-                return;
+            if (result != OpenResult.Opened)
+                return result == OpenResult.Gone;
 
             try
             {
@@ -463,6 +739,8 @@ namespace RamSweep
 
                 if (record.MemoryPriorityLowered && TryGetMemoryPriority(handle, out memoryPriority) && memoryPriority == LowMemoryPriority)
                     SetMemoryPriority(handle, record.OriginalMemoryPriority > LowMemoryPriority ? record.OriginalMemoryPriority : NormalMemoryPriority);
+
+                return true;
             }
             finally
             {
@@ -471,35 +749,60 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Opens the process if it is still the one in the snapshot (same start time).
+        /// Opens the process (see <see cref="AccessAttempts" />) if it is still the one in the snapshot (same start time).
         /// </summary>
-        private static IntPtr Open(ProcessKey key)
+        /// <param name="key">The process.</param>
+        /// <param name="handle">The handle when opened (the caller closes it); otherwise <see cref="IntPtr.Zero" />.</param>
+        internal static OpenResult Open(ProcessKey key, out IntPtr handle)
         {
+            handle = IntPtr.Zero;
+
             try
             {
-                var handle = NativeMethods.OpenProcess(_access, false, key.Id);
+                var error = 0;
+
+                foreach (var access in AccessAttempts)
+                {
+                    handle = NativeMethods.OpenProcess(access, false, key.Id);
+
+                    if (handle != IntPtr.Zero)
+                        break;
+
+                    error = Marshal.GetLastWin32Error();
+
+                    if (IsGone(error))
+                        break;
+                }
 
                 if (handle == IntPtr.Zero)
                 {
-                    Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Efficiency mode: cannot open process {0}: {1}", key.Id, new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()).Message));
-                    return IntPtr.Zero;
+                    Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Efficiency mode: cannot open process {0}: {1}", key.Id, new System.ComponentModel.Win32Exception(error).Message));
+                    return IsGone(error) ? OpenResult.Gone : OpenResult.Failed;
                 }
 
                 long creationTime, exitTime, kernelTime, userTime;
                 var actualCreateTime = NativeMethods.GetProcessTimes(handle, out creationTime, out exitTime, out kernelTime, out userTime) ? creationTime : (long?)null;
 
                 if (ComputerService.IsSameProcess(key.CreateTime, actualCreateTime))
-                    return handle;
+                    return OpenResult.Opened;
 
                 Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Efficiency mode: process {0} skipped, its ID was reused", key.Id));
                 NativeMethods.CloseHandle(handle);
+                handle = IntPtr.Zero;
+
+                return actualCreateTime.HasValue ? OpenResult.Gone : OpenResult.Failed;
             }
             catch (Exception e)
             {
                 Logger.Debug(e);
+
+                if (handle != IntPtr.Zero)
+                    NativeMethods.CloseHandle(handle);
+
+                handle = IntPtr.Zero;
             }
 
-            return IntPtr.Zero;
+            return OpenResult.Failed;
         }
 
         private static uint GetPriorityClass(IntPtr handle)
@@ -534,15 +837,18 @@ namespace RamSweep
 
         /// <summary>
         /// Determines whether the process (or someone for it) already chose its power throttling: then the app leaves it alone.
-        /// The state can only be queried on recent Windows 11 builds; elsewhere it counts as not chosen.
         /// </summary>
-        private static bool HasOwnPowerThrottling(IntPtr handle)
+        /// <returns><c>null</c> when the state cannot be read (older Windows, or not enough access): unknown, so EcoQoS is not applied.</returns>
+        private static bool? HasOwnPowerThrottling(IntPtr handle)
         {
             try
             {
                 var state = new NativeMethods.ProcessPowerThrottlingState { Version = Constants.Windows.PowerThrottling.CurrentVersion };
 
-                return NativeMethods.GetProcessInformation(handle, Constants.Windows.PowerThrottling.ProcessPowerThrottling, ref state, Marshal.SizeOf(typeof(NativeMethods.ProcessPowerThrottlingState))) && state.ControlMask != 0;
+                if (NativeMethods.GetProcessInformation(handle, Constants.Windows.PowerThrottling.ProcessPowerThrottling, ref state, Marshal.SizeOf(typeof(NativeMethods.ProcessPowerThrottlingState))))
+                    return state.ControlMask != 0;
+
+                Logger.Debug("Efficiency mode: power throttling state unknown: " + new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error()).Message);
             }
             catch (EntryPointNotFoundException)
             {
@@ -553,7 +859,7 @@ namespace RamSweep
                 Logger.Debug(e);
             }
 
-            return false;
+            return null;
         }
 
         /// <summary>
@@ -564,7 +870,7 @@ namespace RamSweep
             const uint executionSpeed = Constants.Windows.PowerThrottling.ExecutionSpeed;
             const uint withTimerResolution = executionSpeed | Constants.Windows.PowerThrottling.IgnoreTimerResolution;
 
-            if (Environment.OSVersion.Version.Build >= Windows11Build && SetPowerThrottling(handle, withTimerResolution, withTimerResolution))
+            if (_isWindows11OrGreater.Value && SetPowerThrottling(handle, withTimerResolution, withTimerResolution))
                 return true;
 
             return SetPowerThrottling(handle, executionSpeed, executionSpeed);
@@ -598,7 +904,7 @@ namespace RamSweep
             return false;
         }
 
-        private static bool TryGetMemoryPriority(IntPtr handle, out uint memoryPriority)
+        internal static bool TryGetMemoryPriority(IntPtr handle, out uint memoryPriority)
         {
             memoryPriority = NormalMemoryPriority;
 
@@ -624,7 +930,7 @@ namespace RamSweep
             return false;
         }
 
-        private static bool SetMemoryPriority(IntPtr handle, uint memoryPriority)
+        internal static bool SetMemoryPriority(IntPtr handle, uint memoryPriority)
         {
             try
             {

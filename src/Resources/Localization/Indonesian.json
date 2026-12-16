@@ -15,7 +15,7 @@
   "AutoOptimizationSafeModeDescription": "Optimalisasi otomatis melewati daftar page termodifikasi, cache registry, dan daftar page gabungan, serta hanya membersihkan memori standby berprioritas rendah kecuali memori hampir penuh. Optimalisasi manual tidak berubah.",
   "AutoUpdate": "perbarui secara otomatis",
   "AwayMaintenance": "pemeliharaan saat Anda pergi",
-  "AwayMaintenanceDescription": "Setelah beberapa saat tanpa input keyboard atau mouse, jika memori hampir habis, memangkas aplikasi latar belakang yang tidak aktif serta mengosongkan memori siaga berprioritas rendah dan daftar halaman gabungan. Berhenti begitu Anda kembali dan berjalan paling sering setiap 30 menit.",
+  "AwayMaintenanceDescription": "Setelah beberapa saat tanpa input keyboard atau mouse, jika memori hampir habis, memangkas aplikasi latar belakang yang tidak aktif serta mengosongkan memori siaga berprioritas rendah dan daftar halaman gabungan. Berhenti begitu Anda kembali dan berjalan paling sering setiap 30 menit. Daftar halaman gabungan hanya dikosongkan saat mode aman nonaktif.",
   "AwayMaintenanceMinutes": "dianggap pergi setelah {0} menit tanpa input",
   "Background": "latar belakang",
   "BackgroundEfficiencyMode": "mode efisiensi untuk aplikasi latar belakang yang sibuk",

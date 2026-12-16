@@ -153,7 +153,9 @@ namespace RamSweep
         /// <param name="hasStandbyList">Whether the standby list can be purged.</param>
         /// <param name="hasCombinedPageList">Whether the combined page list can be flushed.</param>
         /// <param name="deferWorkingSet">Whether apps are paging in (<see cref="OptimizationPolicy.ShouldDeferWorkingSet" />).</param>
-        internal static Enums.Memory.Areas GetAreas(bool hasWorkingSet, bool hasStandbyList, bool hasCombinedPageList, bool deferWorkingSet)
+        /// <param name="safeMode">Whether <see cref="Settings.AutoOptimizationSafeMode" /> is on: the combined page list (it cannot be
+        /// interrupted when the user comes back) is flushed only with safe mode off.</param>
+        internal static Enums.Memory.Areas GetAreas(bool hasWorkingSet, bool hasStandbyList, bool hasCombinedPageList, bool deferWorkingSet, bool safeMode)
         {
             var areas = Areas;
 
@@ -166,7 +168,22 @@ namespace RamSweep
             if (!hasCombinedPageList)
                 areas &= ~Enums.Memory.Areas.CombinedPageList;
 
+            // Same policy as the other automatic runs
+            if (safeMode)
+                areas &= ~OptimizationPolicy.UnsafeAutomaticAreas;
+
             return areas;
+        }
+
+        /// <summary>
+        /// Determines whether a pass may start now: not while another optimization runs, nor while the Windows service runs (it does the
+        /// automatic optimizations then). The service state is read only when no optimization runs.
+        /// </summary>
+        /// <param name="optimizationRunning">Whether an optimization runs.</param>
+        /// <param name="isServiceRunning">Gets whether the Windows service is installed and running.</param>
+        internal static bool CanStart(bool optimizationRunning, Func<bool> isServiceRunning)
+        {
+            return !optimizationRunning && !isServiceRunning();
         }
     }
 

@@ -78,16 +78,19 @@ namespace RamSweep
 
         /// <summary>
         /// Determines whether a low memory signal is worth handling now: the memory usage trigger is on, the signal was not handled
-        /// within <see cref="MinimumEvaluationInterval" />, and the shortest memory usage cooldown (no back-off) has passed, so a run
-        /// could be due. It only says whether to check: <see cref="OptimizationPolicy.GetDueReason(Memory, DateTimeOffset, DateTimeOffset, bool)" />
-        /// still applies the cooldown, back-off, pause and fullscreen rules.
+        /// within <see cref="MinimumEvaluationInterval" />, the effective memory usage cooldown has passed (with the low-gain back-off,
+        /// unless the pressure is severe) and automatic optimizations are not paused. The checks run from the cheapest; the severity
+        /// and the pause are read only when the rest allows a run.
         /// </summary>
         /// <param name="lastEvaluationUtc">When the signal was handled last; <c>null</c> if never.</param>
         /// <param name="nowUtc">The current time (UTC).</param>
         /// <param name="memoryUsageThreshold">The memory usage trigger (<see cref="Settings.AutoOptimizationMemoryUsage" />, 0 = off).</param>
         /// <param name="lastByMemoryUsage">The last automatic optimization by memory usage.</param>
         /// <param name="now">The current time.</param>
-        internal static bool ShouldEvaluate(DateTime? lastEvaluationUtc, DateTime nowUtc, int memoryUsageThreshold, DateTimeOffset lastByMemoryUsage, DateTimeOffset now)
+        /// <param name="lowGainRuns">The consecutive automatic runs that freed little memory (<see cref="OptimizationPolicy.LowGainRuns" />).</param>
+        /// <param name="isSeverePressure">Whether the memory pressure is severe (no back-off).</param>
+        /// <param name="isPaused">Whether automatic optimizations are paused.</param>
+        internal static bool ShouldEvaluate(DateTime? lastEvaluationUtc, DateTime nowUtc, int memoryUsageThreshold, DateTimeOffset lastByMemoryUsage, DateTimeOffset now, int lowGainRuns, Func<bool> isSeverePressure, Func<bool> isPaused)
         {
             if (memoryUsageThreshold <= 0)
                 return false;
@@ -96,7 +99,37 @@ namespace RamSweep
             if (lastEvaluationUtc.HasValue && nowUtc >= lastEvaluationUtc.Value && nowUtc - lastEvaluationUtc.Value < MinimumEvaluationInterval)
                 return false;
 
-            return now - lastByMemoryUsage >= OptimizationPolicy.GetMemoryUsageCooldown(Constants.App.AutoOptimizationMemoryUsageInterval, 0, true);
+            var elapsed = now - lastByMemoryUsage;
+
+            if (elapsed < OptimizationPolicy.GetMemoryUsageCooldown(Constants.App.AutoOptimizationMemoryUsageInterval, lowGainRuns, true))
+                return false;
+
+            // Backed off after low-gain runs: only severe pressure skips the back-off
+            if (elapsed < OptimizationPolicy.GetMemoryUsageCooldown(Constants.App.AutoOptimizationMemoryUsageInterval, lowGainRuns, false) && !isSeverePressure())
+                return false;
+
+            return !isPaused();
+        }
+
+        /// <summary>
+        /// Determines whether the memory pressure is severe (<see cref="OptimizationPolicy.IsSevereMemoryPressure" />) with a single
+        /// GlobalMemoryStatusEx call, cheaper than the full memory info. Fails safe (not severe).
+        /// </summary>
+        internal static bool IsSeverePressure()
+        {
+            try
+            {
+                var memoryStatusEx = new Structs.Windows.MemoryStatusEx();
+
+                if (NativeMethods.GlobalMemoryStatusEx(memoryStatusEx))
+                    return OptimizationPolicy.IsSevereMemoryPressure(new Memory(memoryStatusEx));
+            }
+            catch (Exception e)
+            {
+                Logger.Debug(e);
+            }
+
+            return false;
         }
 
         /// <summary>

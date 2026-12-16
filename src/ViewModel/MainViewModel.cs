@@ -2070,8 +2070,8 @@ namespace RamSweep
                 AutoOptimizationPause.Changed -= OnPauseChanged;
                 DisposeApps();
 
-                // Give back what the efficiency mode took from other apps
-                BackgroundEfficiency.Current.RestoreAll();
+                // Give back what the efficiency mode took from other apps, and demote nothing more (the app exits)
+                BackgroundEfficiency.Current.RestoreAll(true);
 
                 if (NotificationService != null)
                     NotificationService.OptimizeRequested -= OnOptimizeRequested;
@@ -2406,33 +2406,47 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Windows signaled low memory (called at most once every 2 seconds while it lasts): checks the automatic optimization now,
-        /// with the usual cooldown, back-off, pause and fullscreen rules.
+        /// Windows signaled low memory (polled every second while it lasts): starts the automatic optimization now when it is due,
+        /// with the usual cooldown, back-off, pause and fullscreen rules. Nothing else runs on this path (no started apps check and no
+        /// property changes) unless an optimization starts.
         /// </summary>
         private void OnLowMemorySignal()
         {
             var nowUtc = DateTime.UtcNow;
 
-            // Cheap check first: the signal stays on while memory is low, and no run can be due during the cooldown
-            if (!MemoryPressureSignal.ShouldEvaluate(_lastPressureEvaluationUtc, nowUtc, Settings.AutoOptimizationMemoryUsage, _lastAutoOptimizationByMemoryUsage, DateTimeOffset.Now))
+            // The signal stays on while memory is low: no run can be due during the effective cooldown or the pause
+            if (!MemoryPressureSignal.ShouldEvaluate(_lastPressureEvaluationUtc, nowUtc, Settings.AutoOptimizationMemoryUsage, _lastAutoOptimizationByMemoryUsage, DateTimeOffset.Now, OptimizationPolicy.LowGainRuns, MemoryPressureSignal.IsSeverePressure, AutoOptimizationPause.IsPaused))
                 return;
 
             _lastPressureEvaluationUtc = nowUtc;
 
-            if (IsBusy || WinService.Status == Enums.ServiceStatus.Running)
+            if (IsBusy || !CanOptimize || WinService.Status == Enums.ServiceStatus.Running)
                 return;
 
-            Logger.Debug("Windows signaled low memory: checking the automatic optimization now");
-
-            RefreshPauseState();
-
-            // Fresh numbers: the monitor refreshes them only every few seconds
             lock (_lockObject)
-                Computer.Memory = _computerService.Memory;
+            {
+                // Fresh numbers: the monitor refreshes them only every few seconds
+                var memory = _computerService.Memory;
+                var reason = OptimizationPolicy.GetDueReason(memory, _lastAutoOptimizationByInterval, _lastAutoOptimizationByMemoryUsage, true);
+
+                if (!reason.HasValue)
+                    return;
+
+                Logger.Debug("Windows signaled low memory: automatic optimization now");
+
+                Computer.Memory = memory;
+
+                // Only move the timestamp when the optimization really started (it is ignored while another one runs)
+                if (!OptimizeAsync(reason.Value))
+                    return;
+
+                if (reason.Value == Enums.Memory.Optimization.Reason.Schedule)
+                    _lastAutoOptimizationByInterval = DateTimeOffset.Now;
+                else
+                    _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+            }
 
             RaisePropertyChanged(() => Computer);
-
-            CheckAutoOptimization(true);
         }
 
         /// <summary>
@@ -2593,13 +2607,17 @@ namespace RamSweep
             if (!AwayMaintenancePolicy.IsDue(true, AutoOptimizationPause.IsPaused(), OptimizationPolicy.IsUserBusy(), idle, Settings.AwayMaintenanceMinutes, memory.Physical.Free.Percentage, memory.Virtual.Used.Percentage, Settings.AutoOptimizationMemoryUsage, _lastAwayMaintenanceUtc, nowUtc))
                 return;
 
+            if (!AwayMaintenancePolicy.CanStart(IsOptimizationRunning, () => WinService.Status == Enums.ServiceStatus.Running))
+                return;
+
             var operatingSystem = Computer.OperatingSystem;
             var areas = AwayMaintenancePolicy.GetAreas
             (
                 operatingSystem.HasWorkingSet,
                 operatingSystem.HasStandbyList,
                 operatingSystem.HasCombinedPageList,
-                OptimizationPolicy.ShouldDeferWorkingSet(HardFaultMonitor.GetPagesReadPerSecond(), memory)
+                OptimizationPolicy.ShouldDeferWorkingSet(HardFaultMonitor.GetPagesReadPerSecond(), memory),
+                Settings.AutoOptimizationSafeMode
             );
 
             if (!OptimizationPolicy.HasWorkToDo(areas))

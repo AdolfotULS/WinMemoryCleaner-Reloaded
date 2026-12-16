@@ -262,7 +262,7 @@ namespace RamSweep
         /// Falls back to <see cref="Environment.OSVersion" /> on failure.
         /// </summary>
         /// <returns>The operating system version (major, minor, build)</returns>
-        private static Version GetOperatingSystemVersion()
+        internal static Version GetOperatingSystemVersion()
         {
             try
             {

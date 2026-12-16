@@ -15,7 +15,7 @@
   "AutoOptimizationSafeModeDescription": "自動最佳化會略過已修改的分頁清單、登錄檔快取和已合併的分頁清單，並且只清除低優先權的待命記憶體，除非記憶體幾乎已滿。手動最佳化不受影響。",
   "AutoUpdate": "自動更新",
   "AwayMaintenance": "離開時維護",
-  "AwayMaintenanceDescription": "一段時間沒有鍵盤或滑鼠輸入且記憶體不足時，修剪閒置的背景應用程式，並清除低優先順序的待命記憶體和合併頁面清單。您一回來就會停止，且最多每 30 分鐘執行一次。",
+  "AwayMaintenanceDescription": "一段時間沒有鍵盤或滑鼠輸入且記憶體不足時，修剪閒置的背景應用程式，並清除低優先順序的待命記憶體和合併頁面清單。您一回來就會停止，且最多每 30 分鐘執行一次。僅在關閉安全模式時才清除合併頁面清單。",
   "AwayMaintenanceMinutes": "{0} 分鐘無輸入視為離開",
   "Background": "背景",
   "BackgroundEfficiencyMode": "忙碌背景應用程式的效率模式",
