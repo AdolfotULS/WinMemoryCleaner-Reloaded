@@ -80,7 +80,8 @@
             BorderThickness="{x:Static local:WindowCorners.BorderThickness}"
             CornerRadius="{x:Static local:WindowCorners.CornerRadius}"
             IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBooleanConverter}, FallbackValue=True}">
-        <StackPanel>
+        <Grid>
+        <StackPanel x:Name="WindowContent">
             <StackPanel.Style>
                 <Style TargetType="{x:Type StackPanel}">
                     <Setter Property="Width" Value="640" />
@@ -1194,5 +1195,60 @@
                 </DockPanel>
             </Grid>
         </StackPanel>
+        <!-- In-app notification (optimization result, updates): Windows notifications may be turned off.
+             As wide as the content, so a long text wraps instead of widening the window -->
+        <Border Padding="12, 46, 12, 0"
+                Panel.ZIndex="1"
+                VerticalAlignment="Top"
+                Width="{Binding ActualWidth, ElementName=WindowContent}">
+        <Border AutomationProperties.LiveSetting="Polite"
+                Background="{DynamicResource SurfaceContainerHighest}"
+                BorderBrush="{DynamicResource OutlineVariant}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource SmallCornerRadius}"
+                MouseEnter="OnToastMouseEnter"
+                MouseLeave="OnToastMouseLeave"
+                MouseLeftButtonUp="OnToastMouseLeftButtonUp"
+                Visibility="Collapsed"
+                x:Name="Toast">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="12" Opacity="0.3" ShadowDepth="2" />
+            </Border.Effect>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Background="{DynamicResource Accent}"
+                        CornerRadius="3, 0, 0, 3"
+                        Grid.Column="0"
+                        Width="4"
+                        x:Name="ToastStripe" />
+                <StackPanel Grid.Column="1"
+                            Margin="12, 10, 4, 10"
+                            VerticalAlignment="Center">
+                    <TextBlock Foreground="{DynamicResource OnSurface}"
+                               Margin="0, 0, 0, 2"
+                               Style="{StaticResource TextLabelLg}"
+                               TextWrapping="Wrap"
+                               x:Name="ToastTitle" />
+                    <TextBlock Foreground="{DynamicResource OnSurfaceVariant}"
+                               Style="{StaticResource TextBodySm}"
+                               TextWrapping="Wrap"
+                               x:Name="ToastMessage" />
+                </StackPanel>
+                <Button AutomationProperties.Name="{Binding Path=(local:Localizer.String).Close}"
+                        Click="OnToastCloseButtonClick"
+                        Grid.Column="2"
+                        Margin="0, 6, 6, 0"
+                        Style="{StaticResource IconButton}"
+                        Tag="{StaticResource IconClose}"
+                        ToolTip="{Binding Path=(local:Localizer.String).Close}"
+                        VerticalAlignment="Top" />
+            </Grid>
+        </Border>
+        </Border>
+        </Grid>
     </Border>
 </local:View>

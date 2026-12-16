@@ -227,6 +227,12 @@ namespace RamSweep.Test
 
         internal sealed class SilentNotificationService : INotificationService
         {
+            public event EventHandler<NotificationEventArgs> Notified
+            {
+                add { }
+                remove { }
+            }
+
             public event EventHandler OptimizeRequested
             {
                 add { }

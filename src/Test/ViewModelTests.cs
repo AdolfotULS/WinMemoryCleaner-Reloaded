@@ -117,6 +117,12 @@ namespace RamSweep.Test
             {
                 public int OptimizeRequestedSubscribers { get; private set; }
 
+                public event EventHandler<NotificationEventArgs> Notified
+                {
+                    add { }
+                    remove { }
+                }
+
                 public event EventHandler OptimizeRequested
                 {
                     add { OptimizeRequestedSubscribers++; }

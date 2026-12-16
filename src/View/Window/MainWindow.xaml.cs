@@ -4,7 +4,9 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Automation.Peers;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace RamSweep
 {
@@ -15,6 +17,10 @@ namespace RamSweep
     /// <seealso cref="System.Windows.Markup.IComponentConnector" />
     public partial class MainWindow : View
     {
+        private INotificationService _notificationService;
+        private NotificationEventArgs _pendingToast;
+        private readonly DispatcherTimer _toastTimer = new DispatcherTimer();
+        private Uri _toastLink;
         private readonly MainViewModel _viewModel;
 
         /// <summary>
@@ -37,6 +43,7 @@ namespace RamSweep
             };
 
             IsVisibleChanged += OnWindowVisibleChanged;
+            StateChanged += (s, e) => ShowPendingToast();
             ContentRendered += (s, e) => LimitContentHeight();
             LocationChanged += (s, e) => LimitContentHeight();
             SizeChanged += (s, e) => LimitContentHeight();
@@ -53,6 +60,25 @@ namespace RamSweep
 
                 // The view model outlives this window (it is replaced when it breaks), so stop listening once closed
                 Closed += (s, e) => DetachViewModel();
+            }
+
+            // In-app notifications
+            _toastTimer.Tick += (s, e) => HideToast();
+
+            try
+            {
+                _notificationService = DependencyInjection.Container.Resolve<INotificationService>();
+                _notificationService.Notified += OnNotified;
+
+                Closed += (s, e) =>
+                {
+                    _notificationService.Notified -= OnNotified;
+                    _toastTimer.Stop();
+                };
+            }
+            catch (InvalidOperationException)
+            {
+                // No notification service (design time): no in-app notifications
             }
 
             // Slider
@@ -457,6 +483,8 @@ namespace RamSweep
         {
             if (!IsVisible)
                 SavePosition();
+            else
+                ShowPendingToast();
 
             foreach (var window in OwnedWindows.Cast<View>().Where(window => window != null && !window.IsDialog))
             {
@@ -509,5 +537,107 @@ namespace RamSweep
                 FocusManager.SetFocusedElement(this, inputElement);
             }
         }
+    
+
+        #region In-app notification
+
+        /// <summary>
+        /// Hides the in-app notification.
+        /// </summary>
+        private void HideToast()
+        {
+            _toastTimer.Stop();
+            _toastLink = null;
+            Toast.Visibility = Visibility.Collapsed;
+        }
+
+        /// <summary>
+        /// Shows a notification inside the window too, since Windows notifications may be turned off.
+        /// A notification that arrives while the window is hidden or minimized is shown when it opens.
+        /// </summary>
+        private void OnNotified(object sender, NotificationEventArgs e)
+        {
+            if (!IsVisible || WindowState == WindowState.Minimized)
+            {
+                _pendingToast = e;
+                return;
+            }
+
+            ShowToast(e);
+
+            // The user is looking at the window: the Windows notification would repeat it
+            if (IsActive)
+                e.Handled = true;
+        }
+
+        private void OnToastCloseButtonClick(object sender, RoutedEventArgs e)
+        {
+            HideToast();
+        }
+
+        private void OnToastMouseEnter(object sender, MouseEventArgs e)
+        {
+            // Keep it while the user reads it
+            _toastTimer.Stop();
+        }
+
+        private void OnToastMouseLeave(object sender, MouseEventArgs e)
+        {
+            if (Toast.Visibility == Visibility.Visible)
+                _toastTimer.Start();
+        }
+
+        private void OnToastMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+        {
+            var link = _toastLink;
+
+            if (link == null)
+                return;
+
+            HideToast();
+            App.Navigate(link);
+        }
+
+        /// <summary>
+        /// Shows the notification that arrived while the window was hidden or minimized.
+        /// </summary>
+        private void ShowPendingToast()
+        {
+            var pending = _pendingToast;
+
+            if (pending == null || !IsVisible || WindowState == WindowState.Minimized)
+                return;
+
+            _pendingToast = null;
+            ShowToast(pending);
+        }
+
+        /// <summary>
+        /// Shows the in-app notification.
+        /// </summary>
+        private void ShowToast(NotificationEventArgs notification)
+        {
+            _toastLink = notification.Link;
+
+            ToastTitle.Text = string.IsNullOrWhiteSpace(notification.Title) ? Constants.App.Title : notification.Title;
+            ToastMessage.Text = notification.Message;
+            ToastStripe.SetResourceReference(Border.BackgroundProperty, notification.Icon == Enums.Icon.Notification.Error ? "Danger" : notification.Icon == Enums.Icon.Notification.Warning ? "Warning" : "Accent");
+            Toast.Cursor = notification.Link != null ? Cursors.Hand : null;
+            Toast.Visibility = Visibility.Visible;
+
+            _toastTimer.Stop();
+            _toastTimer.Interval = TimeSpan.FromSeconds(Math.Max(notification.Timeout, 6));
+
+            if (!Toast.IsMouseOver)
+                _toastTimer.Start();
+
+            // Screen readers announce it (AutomationProperties.LiveSetting)
+            var peer = UIElementAutomationPeer.FromElement(Toast) ?? UIElementAutomationPeer.CreatePeerForElement(Toast);
+
+            if (peer != null)
+                peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+        }
+
+        #endregion
     }
 }

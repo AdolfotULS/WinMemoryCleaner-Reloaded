@@ -1,4 +1,4 @@
-using NUnit.Framework;
+﻿using NUnit.Framework;
 using System;
 using System.Linq;
 using System.Windows.Forms;
@@ -495,6 +495,31 @@ namespace RamSweep.Test
                 Assert.DoesNotThrow(() =>
                     _notificationService.Notify("Test message")
                 );
+            }
+
+            [Test]
+            public void Notify_RaisesNotifiedWithTheNotification()
+            {
+                NotificationEventArgs received = null;
+                var link = new Uri("https://example.com/release");
+
+                _notificationService.Notified += (sender, e) => received = e;
+                _notificationService.Notify("1.4 GB", "Memory optimized", 10, Enums.Icon.Notification.Warning, link);
+
+                Assert.IsNotNull(received);
+                Assert.AreEqual("1.4 GB", received.Message);
+                Assert.AreEqual("Memory optimized", received.Title);
+                Assert.AreEqual(10, received.Timeout);
+                Assert.AreEqual(Enums.Icon.Notification.Warning, received.Icon);
+                Assert.AreEqual(link, received.Link);
+            }
+
+            [Test]
+            public void Notify_WhenTheWindowHandlerThrows_DoesNotThrow()
+            {
+                _notificationService.Notified += (sender, e) => { throw new InvalidOperationException("window closed"); };
+
+                Assert.DoesNotThrow(() => _notificationService.Notify("test"));
             }
 
             [Test]
