@@ -15,6 +15,8 @@ namespace RamSweep
         private const long BytesPerMegabyte = 1024L * 1024L;
         private const string ForegroundProcessUntilValueName = "ForegroundProcessUntil";
         private const string ForegroundProcessValueName = "ForegroundProcess";
+        private const string AppSessionUntilValueName = "AppSessionUntil";
+        private const string AppSessionValueName = "AppSession";
         private const string ProtectedProcessesUntilValueName = "ProtectedProcessesUntil";
         private const string ProtectedProcessesValueName = "ProtectedProcesses";
 
@@ -212,13 +214,14 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Records how much available physical memory an optimization freed. Manual runs do not count.
+        /// Records how much available physical memory an optimization freed. Only runs by memory usage count: the back-off
+        /// is for the memory usage check, and scheduled or process start runs say nothing about it.
         /// </summary>
         /// <param name="reason">The optimization reason.</param>
         /// <param name="availableGainBytes">The available physical memory it freed (negative if it dropped).</param>
         public static void RecordOptimizationResult(Enums.Memory.Optimization.Reason reason, long availableGainBytes)
         {
-            if (reason == Enums.Memory.Optimization.Reason.Manual)
+            if (reason != Enums.Memory.Optimization.Reason.LowMemory)
                 return;
 
             var lowGainRuns = GetNextLowGainRuns(LowGainRuns, availableGainBytes);
@@ -235,6 +238,30 @@ namespace RamSweep
         internal static void ResetLowGainRuns()
         {
             Volatile.Write(ref _lowGainRuns, 0);
+        }
+
+        /// <summary>
+        /// Determines whether an automatic run can start: there is still something to optimize after the policy
+        /// (e.g. the hard page fault gate can remove the only selected area). When it cannot, the caller must not
+        /// start it, record a result or move its timestamps, so it is retried on the next check.
+        /// </summary>
+        /// <param name="areas">The memory areas after <see cref="GetMemoryAreas(Enums.Memory.Optimization.Reason, Enums.Memory.Areas, Memory)" />.</param>
+        public static bool HasWorkToDo(Enums.Memory.Areas areas)
+        {
+            return areas != Enums.Memory.Areas.None;
+        }
+
+        /// <summary>
+        /// Determines whether the service must leave the working set alone in an automatic run: the user wants the apps in use
+        /// protected, but the app has not published them (not running, or the list expired) and there is no idle information
+        /// to fall back on, so the service cannot tell which apps are in use.
+        /// </summary>
+        /// <param name="protectAppsInUse">Whether <see cref="Settings.ExcludeForegroundApp" /> is on.</param>
+        /// <param name="hasPublishedProtection">Whether a fresh list of apps in use was published.</param>
+        /// <param name="hasIdleInformation">Whether the idle filter applies (tracker sampling and idle minutes above 0).</param>
+        internal static bool ShouldSkipUnprotectedWorkingSet(bool protectAppsInUse, bool hasPublishedProtection, bool hasIdleInformation)
+        {
+            return protectAppsInUse && !hasPublishedProtection && !hasIdleInformation;
         }
 
         /// <summary>
@@ -305,6 +332,10 @@ namespace RamSweep
                     key.DeleteValue(ProtectedProcessesValueName, false);
                     key.DeleteValue(ProtectedProcessesUntilValueName, false);
                 }
+
+                // The app's session: the service (session 0) trims only that interactive session
+                key.SetValue(AppSessionValueName, GetCurrentSessionId(), Microsoft.Win32.RegistryValueKind.DWord);
+                key.SetValue(AppSessionUntilValueName, DateTime.UtcNow.Add(UserBusyExpiration).Ticks, Microsoft.Win32.RegistryValueKind.QWord);
 
                 // Kept for services of 3.0.35 and earlier, which only read the foreground app
 
@@ -442,6 +473,38 @@ namespace RamSweep
                 names.Add(foreground!);
 
             return names;
+        }
+
+        /// <summary>
+        /// Gets the session the app published (<see cref="PublishUserBusy" />), if it has not expired.
+        /// </summary>
+        /// <returns>The session ID; <c>null</c> when missing or expired.</returns>
+        public static int? GetPublishedSessionId()
+        {
+            try
+            {
+                using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(Constants.App.Registry.Key.Settings);
+                if (key == null)
+                    return null;
+
+                var until = key.GetValue(AppSessionUntilValueName);
+
+                if (!(until is long) || DateTime.UtcNow.Ticks >= (long)until)
+                    return null;
+
+                return key.GetValue(AppSessionValueName) is int session && session > 0 ? session : (int?)null;
+            }
+            catch (Exception e)
+            {
+                Logger.Debug(e);
+                return null;
+            }
+        }
+
+        private static int GetCurrentSessionId()
+        {
+            using (var current = System.Diagnostics.Process.GetCurrentProcess())
+                return current.SessionId;
         }
 
         private static string? GetPublishedForegroundProcessName()

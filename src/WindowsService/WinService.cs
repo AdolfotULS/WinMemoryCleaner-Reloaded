@@ -145,8 +145,8 @@ namespace RamSweep
             // Update memory info
             _computer.Memory = _computerService.Memory;
 
-            // Hard page fault rate since the previous check (automatic runs skip the working set while apps page in)
-            HardFaultMonitor.Sample();
+            // Process activity (CPU time per process), so automatic runs trim only idle processes in the service too
+            ProcessActivityTracker.Current.Sample();
 
             // Paused (/Pause, tray menu): no automatic optimizations. The started apps are still read, so they do not trigger one when it resumes
             if (AutoOptimizationPause.IsPaused())
@@ -168,19 +168,33 @@ namespace RamSweep
             if (!reason.HasValue)
                 return;
 
+            // Hard page fault rate right now (a short window, not the average of the one-minute tick): automatic runs skip the working set while apps page in
+            if ((Settings.MemoryAreas & Enums.Memory.Areas.WorkingSet) != 0)
+                HardFaultMonitor.Measure(HardFaultMonitor.ShortWindow);
+
             var areas = OptimizationPolicy.GetMemoryAreas(reason.Value, Settings.MemoryAreas, _computer.Memory);
 
-            if (areas != Enums.Memory.Areas.None)
+            // The app republishes its session with the apps in use every minute: when it has expired the list is stale or missing,
+            // and without idle information either the service cannot tell what the user is using
+            if ((areas & Enums.Memory.Areas.WorkingSet) != 0 &&
+                OptimizationPolicy.ShouldSkipUnprotectedWorkingSet(Settings.ExcludeForegroundApp, OptimizationPolicy.GetPublishedSessionId().HasValue, Settings.AutoOptimizationIdleMinutes > 0 && ProcessActivityTracker.Current.IsActive(DateTime.UtcNow)))
             {
-                var availableBefore = _computer.Memory.Physical.Free.Bytes;
-
-                using (Helper.SuspendEfficiencyMode())
-                    _computerService.Optimize(reason.Value, areas);
-
-                // Runs that free little back off the memory usage check
-                _computer.Memory = _computerService.Memory;
-                OptimizationPolicy.RecordOptimizationResult(reason.Value, _computer.Memory.Physical.Free.Bytes - availableBefore);
+                Logger.Debug("Automatic optimization: working set skipped, the app has not published the apps in use and there is no idle information");
+                areas &= ~Enums.Memory.Areas.WorkingSet;
             }
+
+            // Nothing left (e.g. deferred by the hard page fault gate): not a run, retried on the next check
+            if (!OptimizationPolicy.HasWorkToDo(areas))
+                return;
+
+            var availableBefore = _computer.Memory.Physical.Free.Bytes;
+
+            using (Helper.SuspendEfficiencyMode())
+                _computerService.Optimize(reason.Value, areas);
+
+            // Runs that free little back off the memory usage check
+            _computer.Memory = _computerService.Memory;
+            OptimizationPolicy.RecordOptimizationResult(reason.Value, _computer.Memory.Physical.Free.Bytes - availableBefore);
 
             if (reason.Value == Enums.Memory.Optimization.Reason.Schedule)
                 _lastAutoOptimizationByInterval = DateTimeOffset.Now;

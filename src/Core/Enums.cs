@@ -79,6 +79,7 @@ namespace RamSweep
                     Protected,
                     NotIdle,
                     OtherSession,
+                    RecentlyStarted,
                     RecentlyTrimmed,
                     Budget
                 }

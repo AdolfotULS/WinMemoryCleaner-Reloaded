@@ -45,7 +45,7 @@ namespace RamSweep
 
         public DateTime Now { get; }
 
-        /// <summary>Gets or sets the session whose processes are trimmed (-1 = no session filter).</summary>
+        /// <summary>Gets or sets the session whose processes are trimmed (-1 = unknown: only session 0 processes are trimmed).</summary>
         public int OwnSessionId { get; set; } = -1;
 
         /// <summary>Gets or sets the apps in use.</summary>
@@ -97,6 +97,11 @@ namespace RamSweep
         private static readonly string[] _memoryCompressionProcessNames = { "Memory Compression", "MemCompression" };
 
         /// <summary>
+        /// Automatic runs leave alone processes younger than this.
+        /// </summary>
+        internal static readonly TimeSpan MinimumProcessAge = TimeSpan.FromMinutes(3);
+
+        /// <summary>
         /// Gets the time budget of the trim loop.
         /// </summary>
         /// <param name="isAutomatic">Whether the run is automatic.</param>
@@ -109,14 +114,43 @@ namespace RamSweep
         /// Determines whether a process belongs to another interactive user session (not the own one and not session 0).
         /// </summary>
         /// <param name="sessionId">The process session (-1 when unknown).</param>
-        /// <param name="ownSessionId">The own session (-1 when unknown: no filter).</param>
+        /// <param name="ownSessionId">The own session; -1 when unknown, and then every interactive session counts as another user's
+        /// (the service never trims every session because it could not tell which one is in use).</param>
         internal static bool IsOtherSession(int sessionId, int ownSessionId)
         {
-            return ownSessionId >= 0 && sessionId > 0 && sessionId != ownSessionId;
+            return sessionId > 0 && sessionId != ownSessionId;
+        }
+
+        /// <summary>
+        /// Determines whether a process started less than <see cref="MinimumProcessAge" /> ago: it is loading, likely the app the user
+        /// just opened (also the one a process start optimization makes room for), so automatic runs leave it alone.
+        /// </summary>
+        /// <param name="createTime">The start time, in FILETIME ticks (0 when unknown).</param>
+        /// <param name="now">The current time (UTC).</param>
+        internal static bool IsRecentlyStarted(long createTime, DateTime now)
+        {
+            if (createTime <= 0)
+                return false;
+
+            DateTime started;
+
+            try
+            {
+                started = DateTime.FromFileTimeUtc(createTime);
+            }
+            catch (ArgumentOutOfRangeException)
+            {
+                return false;
+            }
+
+            return now - started < MinimumProcessAge;
         }
 
         /// <summary>
         /// Determines whether a process was trimmed within <see cref="RetrimWindow" /> and has not grown past <see cref="RetrimGrowth" /> since.
+        /// The comparison is against the working set right BEFORE that trim, on purpose: it is the anti-thrash rule. A process that
+        /// refills to the size it had (its real working set) is not trimmed again for 10 minutes; only one that grew to more than
+        /// 1.5 times that size is. Comparing with the size right after the trim (near zero) would re-trim every process every run.
         /// </summary>
         /// <param name="record">The last trim of the process; <c>null</c> if it was not trimmed.</param>
         /// <param name="workingSet">The current working set.</param>
@@ -187,6 +221,9 @@ namespace RamSweep
 
             if (context.Protected.Contains(process))
                 return Enums.Memory.Optimization.TrimDecision.Protected;
+
+            if (IsRecentlyStarted(process.CreateTime, context.Now))
+                return Enums.Memory.Optimization.TrimDecision.RecentlyStarted;
 
             TrimRecord? record = null;
 

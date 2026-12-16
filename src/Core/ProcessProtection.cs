@@ -47,6 +47,7 @@ namespace RamSweep
         /// </summary>
         internal static readonly TimeSpan RecentForegroundWindow = TimeSpan.FromMinutes(2);
 
+        private const string ApplicationFrameWindowClass = "ApplicationFrameWindow";
         private const int DwmwaCloaked = 14; // DWMWA_CLOAKED (Windows 8+): hidden by the shell, e.g. on another virtual desktop
 
         /// <summary>
@@ -149,11 +150,7 @@ namespace RamSweep
         {
             var seeds = new HashSet<int>();
 
-            var foreground = GetForegroundProcessId();
-
-            if (foreground > 0)
-                seeds.Add(foreground);
-
+            seeds.UnionWith(GetForegroundProcessIds());
             seeds.UnionWith(GetVisibleWindowProcessIds());
             seeds.UnionWith(AudioSessions.GetActiveProcessIds());
 
@@ -170,54 +167,144 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Gets the process that owns the foreground window.
+        /// Gets the processes that own the foreground window. For a packaged (UWP) app the top-level window belongs to
+        /// ApplicationFrameHost and the app owns a child window, so the owners of its child windows are included.
         /// </summary>
-        /// <returns>The process ID; 0 when there is none (always in the service).</returns>
-        public static int GetForegroundProcessId()
+        /// <returns>The process IDs; empty when there is no foreground window (always in the service).</returns>
+        public static HashSet<int> GetForegroundProcessIds()
         {
             try
             {
                 var window = NativeMethods.GetForegroundWindow();
 
-                if (window == IntPtr.Zero)
-                    return 0;
-
-                int processId;
-
-                NativeMethods.GetWindowThreadProcessId(window, out processId);
-
-                return Math.Max(0, processId);
+                if (window != IntPtr.Zero)
+                    return GetWindowProcessIds(window);
             }
             catch (Exception e)
             {
                 Logger.Debug(e);
-                return 0;
             }
+
+            return new HashSet<int>();
+        }
+
+        /// <summary>
+        /// Determines whether a window class is the frame ApplicationFrameHost draws around packaged (UWP) apps.
+        /// </summary>
+        /// <param name="className">The window class name.</param>
+        internal static bool IsApplicationFrameWindow(string? className)
+        {
+            return string.Equals(className, ApplicationFrameWindowClass, StringComparison.Ordinal);
+        }
+
+        /// <summary>
+        /// Resolves the session whose processes automatic optimizations trim.
+        /// </summary>
+        /// <param name="currentSessionId">The session of this process (0 in the service).</param>
+        /// <param name="publishedSessionId">The session the app published for the service; <c>null</c> when missing or expired.</param>
+        /// <param name="consoleSessionId">The session at the physical console (0xFFFFFFFF when there is none).</param>
+        /// <returns>The session ID; -1 when unknown (then every interactive session counts as another user's).</returns>
+        internal static int ResolveOwnSessionId(int currentSessionId, int? publishedSessionId, uint consoleSessionId)
+        {
+            if (currentSessionId > 0)
+                return currentSessionId;
+
+            if (publishedSessionId.HasValue && publishedSessionId.Value > 0)
+                return publishedSessionId.Value;
+
+            return consoleSessionId == uint.MaxValue || consoleSessionId > int.MaxValue ? -1 : (int)consoleSessionId;
         }
 
         /// <summary>
         /// Gets the session whose processes automatic optimizations trim: the session of this process, or for the service
-        /// (session 0) the session at the physical console.
+        /// (session 0) the session of the app (published with the apps in use), else the session at the physical console.
         /// </summary>
-        /// <returns>The session ID; -1 when unknown (no session filter).</returns>
+        /// <returns>The session ID; -1 when unknown (then every interactive session counts as another user's).</returns>
         public static int GetOwnSessionId()
         {
             try
             {
+                int currentSessionId;
+
                 using (var current = Process.GetCurrentProcess())
-                {
-                    if (current.SessionId != 0)
-                        return current.SessionId;
-                }
+                    currentSessionId = current.SessionId;
 
-                var console = NativeMethods.WTSGetActiveConsoleSessionId();
+                if (currentSessionId > 0)
+                    return currentSessionId;
 
-                return console == uint.MaxValue ? -1 : (int)console;
+                return ResolveOwnSessionId(currentSessionId, OptimizationPolicy.GetPublishedSessionId(), NativeMethods.WTSGetActiveConsoleSessionId());
             }
             catch (Exception e)
             {
                 Logger.Debug(e);
                 return -1;
+            }
+        }
+
+        /// <summary>
+        /// Gets the process that owns a window and, for an ApplicationFrameWindow, the processes that own its child windows.
+        /// </summary>
+        /// <param name="window">The top-level window.</param>
+        /// <returns>The process IDs (empty on error).</returns>
+        private static HashSet<int> GetWindowProcessIds(IntPtr window)
+        {
+            var processIds = new HashSet<int>();
+
+            try
+            {
+                int processId;
+
+                NativeMethods.GetWindowThreadProcessId(window, out processId);
+
+                if (processId > 0)
+                    processIds.Add(processId);
+
+                if (!IsApplicationFrameWindow(GetClassName(window)))
+                    return processIds;
+
+                NativeMethods.EnumWindowsProc callback = (child, parameter) =>
+                {
+                    try
+                    {
+                        int childProcessId;
+
+                        NativeMethods.GetWindowThreadProcessId(child, out childProcessId);
+
+                        if (childProcessId > 0)
+                            processIds.Add(childProcessId);
+                    }
+                    catch (Exception e)
+                    {
+                        Logger.Debug(e);
+                    }
+
+                    return true;
+                };
+
+                NativeMethods.EnumChildWindows(window, callback, IntPtr.Zero);
+
+                GC.KeepAlive(callback);
+            }
+            catch (Exception e)
+            {
+                Logger.Debug(e);
+            }
+
+            return processIds;
+        }
+
+        private static string? GetClassName(IntPtr window)
+        {
+            try
+            {
+                var className = new System.Text.StringBuilder(256);
+
+                return NativeMethods.GetClassName(window, className, className.Capacity) > 0 ? className.ToString() : null;
+            }
+            catch (Exception e)
+            {
+                Logger.Debug(e);
+                return null;
             }
         }
 
@@ -238,12 +325,7 @@ namespace RamSweep
                         if (!NativeMethods.IsWindowVisible(window) || NativeMethods.IsIconic(window) || IsCloaked(window))
                             return true;
 
-                        int processId;
-
-                        NativeMethods.GetWindowThreadProcessId(window, out processId);
-
-                        if (processId > 0)
-                            processIds.Add(processId);
+                        processIds.UnionWith(GetWindowProcessIds(window));
                     }
                     catch (Exception e)
                     {

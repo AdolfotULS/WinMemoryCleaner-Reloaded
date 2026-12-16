@@ -117,7 +117,7 @@ namespace RamSweep.Test
             [Test]
             public void Plan_Automatic_WithoutIdleFilter_TrimsBusyProcesses()
             {
-                var candidates = TrimPlanner.Plan(new[] { Process(16, "busy") }, new TrimContext(true, Now));
+                var candidates = TrimPlanner.Plan(new[] { Process(16, "busy") }, new TrimContext(true, Now) { OwnSessionId = 1 });
 
                 Assert.AreEqual(Enums.Memory.Optimization.TrimDecision.Trim, candidates[0].Decision);
             }
@@ -127,7 +127,8 @@ namespace RamSweep.Test
             {
                 var context = new TrimContext(true, Now)
                 {
-                    History = new Dictionary<ProcessKey, TrimRecord> { { new ProcessKey(15, 7), new TrimRecord(Now, 100 * Megabyte) } }
+                    History = new Dictionary<ProcessKey, TrimRecord> { { new ProcessKey(15, 7), new TrimRecord(Now, 100 * Megabyte) } },
+                    OwnSessionId = 1
                 };
 
                 var candidates = TrimPlanner.Plan(new[] { Process(15, "new", createTime: 8) }, context);
@@ -138,11 +139,62 @@ namespace RamSweep.Test
             [TestCase(1, 1, false)]
             [TestCase(0, 1, false)]
             [TestCase(2, 1, true)]
-            [TestCase(2, -1, false)]
+            [TestCase(2, -1, true)]
+            [TestCase(0, -1, false)]
             [TestCase(-1, 1, false)]
             public void IsOtherSession(int sessionId, int ownSessionId, bool expected)
             {
                 Assert.AreEqual(expected, TrimPlanner.IsOtherSession(sessionId, ownSessionId));
+            }
+
+            [Test]
+            public void Plan_Automatic_UnknownOwnSession_LeavesEveryInteractiveSessionAlone()
+            {
+                var processes = new[] { Process(10, "service", sessionId: 0), Process(11, "user", sessionId: 1), Process(12, "other", sessionId: 2) };
+
+                var candidates = TrimPlanner.Plan(processes, new TrimContext(true, Now) { OwnSessionId = -1 });
+
+                Assert.AreEqual(Enums.Memory.Optimization.TrimDecision.Trim, DecisionOf(candidates, 10));
+                Assert.AreEqual(Enums.Memory.Optimization.TrimDecision.OtherSession, DecisionOf(candidates, 11));
+                Assert.AreEqual(Enums.Memory.Optimization.TrimDecision.OtherSession, DecisionOf(candidates, 12));
+            }
+
+            [TestCase(-1, true)]
+            [TestCase(2.9, true)]
+            [TestCase(3, false)]
+            [TestCase(60, false)]
+            public void IsRecentlyStarted_UsesThreeMinutes(double minutesAgo, bool expected)
+            {
+                Assert.AreEqual(expected, TrimPlanner.IsRecentlyStarted(Now.AddMinutes(-minutesAgo).ToFileTimeUtc(), Now));
+            }
+
+            [Test]
+            public void IsRecentlyStarted_UnknownStartTime_IsNotRecent()
+            {
+                Assert.IsFalse(TrimPlanner.IsRecentlyStarted(0, Now));
+            }
+
+            [Test]
+            public void Plan_YoungProcess_AutomaticSkipsItManualTrimsIt()
+            {
+                var processes = new[] { Process(10, "new", createTime: Now.AddMinutes(-1).ToFileTimeUtc()), Process(11, "old", createTime: Now.AddHours(-1).ToFileTimeUtc()) };
+
+                var automatic = TrimPlanner.Plan(processes, new TrimContext(true, Now) { OwnSessionId = 1 });
+                var manual = TrimPlanner.Plan(processes, new TrimContext(false, Now));
+
+                Assert.AreEqual(Enums.Memory.Optimization.TrimDecision.RecentlyStarted, DecisionOf(automatic, 10));
+                Assert.AreEqual(Enums.Memory.Optimization.TrimDecision.Trim, DecisionOf(automatic, 11));
+                Assert.AreEqual(Enums.Memory.Optimization.TrimDecision.Trim, DecisionOf(manual, 10));
+            }
+
+            [TestCase(0, null, true)]
+            [TestCase(0, 5L, true)]
+            [TestCase(5, 5L, true)]
+            [TestCase(5, 6L, false)]
+            [TestCase(5, null, false)]
+            public void IsSameProcess_ComparesTheStartTime(long snapshotCreateTime, long? actualCreateTime, bool expected)
+            {
+                Assert.AreEqual(expected, ComputerService.IsSameProcess(snapshotCreateTime, actualCreateTime));
             }
 
             [TestCase(1, 100, true)]
@@ -214,6 +266,32 @@ namespace RamSweep.Test
         [TestFixture]
         public class ProcessProtectionTests
         {
+            [TestCase("ApplicationFrameWindow", true)]
+            [TestCase("applicationframewindow", false)]
+            [TestCase("Windows.UI.Core.CoreWindow", false)]
+            [TestCase(null, false)]
+            public void IsApplicationFrameWindow(string className, bool expected)
+            {
+                Assert.AreEqual(expected, ProcessProtection.IsApplicationFrameWindow(className));
+            }
+
+            [Test]
+            public void GetForegroundProcessIds_DoesNotThrow()
+            {
+                Assert.IsNotNull(ProcessProtection.GetForegroundProcessIds());
+            }
+
+            [TestCase(2, null, 1u, 2)]
+            [TestCase(0, 3, 1u, 3)]
+            [TestCase(0, null, 1u, 1)]
+            [TestCase(0, 0, 1u, 1)]
+            [TestCase(0, null, 0xFFFFFFFFu, -1)]
+            [TestCase(0, 3, 0xFFFFFFFFu, 3)]
+            public void ResolveOwnSessionId(int current, int? published, uint console, int expected)
+            {
+                Assert.AreEqual(expected, ProcessProtection.ResolveOwnSessionId(current, published, console));
+            }
+
             [Test]
             public void Expand_AddsTheParentChainInTheSameSession()
             {
@@ -326,6 +404,41 @@ namespace RamSweep.Test
             }
 
             [Test]
+            public void Update_AfterAGap_StartsOver()
+            {
+                var tracker = new ProcessActivityTracker();
+                var key = new ProcessKey(10, 1000);
+
+                for (var i = 0; i <= 60; i++)
+                    tracker.Update(new[] { Process(10, "app", cpuTime: 0) }, Now.AddSeconds(5 * i));
+
+                Assert.IsTrue(tracker.IsIdle(key, Now.AddMinutes(5), TimeSpan.FromMinutes(4)));
+
+                // Sleep: a long gap with no CPU time is not proof of idleness
+                var resumed = Now.AddMinutes(5) + ProcessActivityTracker.MaxSampleGap + TimeSpan.FromMinutes(1);
+                tracker.Update(new[] { Process(10, "app", cpuTime: 0) }, resumed);
+
+                Assert.IsFalse(tracker.IsIdle(key, resumed, TimeSpan.Zero));
+                Assert.IsTrue(tracker.IsActive(resumed));
+
+                tracker.Update(new[] { Process(10, "app", cpuTime: 0) }, resumed.AddSeconds(5));
+                Assert.IsFalse(tracker.IsIdle(key, resumed.AddSeconds(5), TimeSpan.FromMinutes(1)), "Idle time counts again from the resume");
+            }
+
+            [Test]
+            public void Update_ServiceInterval_StaysActiveAndCountsIdleTime()
+            {
+                var tracker = new ProcessActivityTracker();
+                var key = new ProcessKey(10, 1000);
+
+                for (var i = 0; i <= 6; i++)
+                    tracker.Update(new[] { Process(10, "app", cpuTime: 0) }, Now.AddMinutes(i));
+
+                Assert.IsTrue(tracker.IsActive(Now.AddMinutes(6).AddSeconds(90)), "A late one-minute tick is not stale");
+                Assert.IsTrue(tracker.IsIdle(key, Now.AddMinutes(6), TimeSpan.FromMinutes(5)));
+            }
+
+            [Test]
             public void IsIdle_NeedsTheMinimumIdleTime()
             {
                 var tracker = new ProcessActivityTracker();
@@ -347,8 +460,8 @@ namespace RamSweep.Test
             {
                 var tracker = new ProcessActivityTracker();
 
-                tracker.Update(new[] { Process(10, "app", cpuTime: 0) }, Now);
-                tracker.Update(new[] { Process(10, "app", cpuTime: 0) }, Now.AddMinutes(10));
+                for (var i = 0; i <= 10; i++)
+                    tracker.Update(new[] { Process(10, "app", cpuTime: 0) }, Now.AddMinutes(i));
 
                 Assert.IsTrue(tracker.IsIdle(new ProcessKey(10, 1000), Now.AddMinutes(10), TimeSpan.FromMinutes(5)));
 
@@ -363,8 +476,8 @@ namespace RamSweep.Test
             {
                 var tracker = new ProcessActivityTracker();
 
-                tracker.Update(new[] { Process(10, "old", createTime: 1) }, Now);
-                tracker.Update(new[] { Process(10, "old", createTime: 1) }, Now.AddMinutes(10));
+                for (var i = 0; i <= 10; i++)
+                    tracker.Update(new[] { Process(10, "old", createTime: 1) }, Now.AddMinutes(i));
 
                 Assert.IsTrue(tracker.IsIdle(new ProcessKey(10, 1), Now.AddMinutes(10), TimeSpan.FromMinutes(5)));
 
@@ -385,7 +498,8 @@ namespace RamSweep.Test
                 tracker.Update(new ProcessEntry[0], Now);
 
                 Assert.IsTrue(tracker.IsActive(Now.AddSeconds(30)));
-                Assert.IsFalse(tracker.IsActive(Now.AddMinutes(2)));
+                Assert.IsTrue(tracker.IsActive(Now.AddMinutes(2)), "The service samples once a minute");
+                Assert.IsFalse(tracker.IsActive(Now.AddMinutes(4)));
             }
 
             [Test]
@@ -638,13 +752,33 @@ namespace RamSweep.Test
             }
 
             [Test]
-            public void RecordOptimizationResult_CountsAutomaticRunsOnly()
+            public void HasWorkToDo_NoneIsNotARun()
+            {
+                Assert.IsFalse(OptimizationPolicy.HasWorkToDo(Enums.Memory.Areas.None));
+                Assert.IsTrue(OptimizationPolicy.HasWorkToDo(Enums.Memory.Areas.StandbyListLowPriority));
+            }
+
+            [TestCase(true, false, false, true)]
+            [TestCase(true, true, false, false)]
+            [TestCase(true, false, true, false)]
+            [TestCase(false, false, false, false)]
+            public void ShouldSkipUnprotectedWorkingSet(bool protect, bool published, bool idleInfo, bool expected)
+            {
+                Assert.AreEqual(expected, OptimizationPolicy.ShouldSkipUnprotectedWorkingSet(protect, published, idleInfo));
+            }
+
+            [Test]
+            public void RecordOptimizationResult_CountsMemoryUsageRunsOnly()
             {
                 OptimizationPolicy.RecordOptimizationResult(Enums.Memory.Optimization.Reason.Manual, 0);
                 Assert.AreEqual(0, OptimizationPolicy.LowGainRuns);
 
-                OptimizationPolicy.RecordOptimizationResult(Enums.Memory.Optimization.Reason.LowMemory, 10 * Megabyte);
                 OptimizationPolicy.RecordOptimizationResult(Enums.Memory.Optimization.Reason.Schedule, 10 * Megabyte);
+                OptimizationPolicy.RecordOptimizationResult(Enums.Memory.Optimization.Reason.ProcessStart, 10 * Megabyte);
+                Assert.AreEqual(0, OptimizationPolicy.LowGainRuns, "Only runs by memory usage count");
+
+                OptimizationPolicy.RecordOptimizationResult(Enums.Memory.Optimization.Reason.LowMemory, 10 * Megabyte);
+                OptimizationPolicy.RecordOptimizationResult(Enums.Memory.Optimization.Reason.LowMemory, 10 * Megabyte);
                 Assert.AreEqual(2, OptimizationPolicy.LowGainRuns);
 
                 OptimizationPolicy.RecordOptimizationResult(Enums.Memory.Optimization.Reason.LowMemory, 500 * Megabyte);

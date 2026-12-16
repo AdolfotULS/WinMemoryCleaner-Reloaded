@@ -2598,8 +2598,15 @@ namespace RamSweep
 
             try
             {
-                // Standby list threshold (automatic optimizations only)
+                // Standby list threshold, safe mode and hard page faults (automatic optimizations only)
                 var areas = OptimizationPolicy.GetMemoryAreas(reason, Settings.MemoryAreas, Computer.Memory);
+
+                // Nothing left for an automatic run: not started, so its timestamp does not move and it is retried on the next check
+                if (reason != Enums.Memory.Optimization.Reason.Manual && !OptimizationPolicy.HasWorkToDo(areas))
+                {
+                    Interlocked.Exchange(ref _optimizationClaimed, 0);
+                    return false;
+                }
 
                 OptimizationProgressStep = Localizer.String.Optimize;
                 OptimizationProgressValue = 0;

@@ -939,6 +939,19 @@ namespace RamSweep
             }
         }
 
+        /// <summary>
+        /// Determines whether an opened process is the one in the snapshot (same start time), so a reused process ID is not trimmed.
+        /// </summary>
+        /// <param name="snapshotCreateTime">The start time in the snapshot (0 when unknown: nothing to compare).</param>
+        /// <param name="actualCreateTime">The start time of the opened process; <c>null</c> when it could not be read.</param>
+        internal static bool IsSameProcess(long snapshotCreateTime, long? actualCreateTime)
+        {
+            if (snapshotCreateTime == 0)
+                return true;
+
+            return actualCreateTime.HasValue && actualCreateTime.Value == snapshotCreateTime;
+        }
+
         private static void RecordTrim(ProcessEntry process, DateTime now)
         {
             // Without a start time a reused ID could be taken for the same process
@@ -1004,6 +1017,16 @@ namespace RamSweep
 
                         try
                         {
+                            // The ID may have been reused since the snapshot: trim only the process that was planned
+                            long creationTime, exitTime, kernelTime, userTime;
+                            var actualCreateTime = NativeMethods.GetProcessTimes(processHandle, out creationTime, out exitTime, out kernelTime, out userTime) ? creationTime : (long?)null;
+
+                            if (!IsSameProcess(candidate.Process.CreateTime, actualCreateTime))
+                            {
+                                Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Working set: {0} skipped, its process ID was reused", candidate.Process));
+                                continue;
+                            }
+
                             if (!NativeMethods.EmptyWorkingSet(processHandle))
                                 throw new Win32Exception(Marshal.GetLastWin32Error());
 

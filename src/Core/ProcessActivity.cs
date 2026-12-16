@@ -19,8 +19,15 @@ namespace RamSweep
 
         /// <summary>
         /// The tracker is considered stale (not sampling) when the last sample is older than this.
+        /// The app samples every 5 seconds and the service every minute, so this leaves room for a late tick.
         /// </summary>
-        internal static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(1);
+        internal static readonly TimeSpan StaleAfter = TimeSpan.FromMinutes(3);
+
+        /// <summary>
+        /// A gap between two samples longer than this (sleep, hibernation, a stalled loop) says nothing about activity:
+        /// the process starts over instead of looking idle for the whole gap.
+        /// </summary>
+        internal static readonly TimeSpan MaxSampleGap = TimeSpan.FromTicks(StaleAfter.Ticks * 2);
 
         private readonly Dictionary<ProcessKey, DateTime> _foreground = new Dictionary<ProcessKey, DateTime>();
         private readonly object _lock = new object();
@@ -119,7 +126,13 @@ namespace RamSweep
                     {
                         var elapsed = now - state.LastSample;
 
-                        if (elapsed > TimeSpan.Zero)
+                        if (elapsed > MaxSampleGap)
+                        {
+                            state.IdleSince = null;
+                            state.CpuTime = process.CpuTime;
+                            state.LastSample = now;
+                        }
+                        else if (elapsed > TimeSpan.Zero)
                         {
                             state.IdleSince = IsIdleInterval(state.CpuTime, process.CpuTime, elapsed)
                                 ? state.IdleSince ?? state.LastSample
@@ -169,18 +182,18 @@ namespace RamSweep
 
                 Update(processes, now);
 
-                var foregroundId = ProcessProtection.GetForegroundProcessId();
-                ProcessKey? foreground = null;
+                // A packaged (UWP) app in front counts as the frame host and the app itself
+                var foregroundIds = ProcessProtection.GetForegroundProcessIds();
+                var recorded = false;
 
-                if (foregroundId > 0)
+                foreach (var entry in processes.Where(process => foregroundIds.Contains(process.Id)))
                 {
-                    var entry = processes.FirstOrDefault(process => process.Id == foregroundId);
-
-                    if (entry != null)
-                        foreground = entry.Key;
+                    RecordForeground(entry.Key, now, ProcessProtection.RecentForegroundWindow);
+                    recorded = true;
                 }
 
-                RecordForeground(foreground, now, ProcessProtection.RecentForegroundWindow);
+                if (!recorded)
+                    RecordForeground(null, now, ProcessProtection.RecentForegroundWindow);
             }
             catch (Exception e)
             {
@@ -243,6 +256,22 @@ namespace RamSweep
 
                 return _rate;
             }
+        }
+
+        /// <summary>
+        /// Short window the service measures right before an automatic run, instead of averaging over its one-minute tick.
+        /// </summary>
+        internal static readonly TimeSpan ShortWindow = TimeSpan.FromSeconds(2);
+
+        /// <summary>
+        /// Measures the current rate over a short window (two reads, <paramref name="window" /> apart). Fails silently.
+        /// </summary>
+        /// <param name="window">The window.</param>
+        public static void Measure(TimeSpan window)
+        {
+            Sample();
+            System.Threading.Thread.Sleep(window);
+            Sample();
         }
 
         /// <summary>
