@@ -2,6 +2,13 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.35
+
+**2026-12-16**
+
+- Fixed: the app had no icon in the taskbar after updating itself. The update kept the permissions of its download folder (only Administrators and SYSTEM), so Windows could not read the exe to show its icon. The app now gives its exe the permissions of the folder it is in when it starts, which also repairs copies updated by earlier versions. Each window also carries the icon in its window class, so the taskbar finds it without asking the elevated window
+- The optimization result always shows inside the app window when it is open, with the freed memory and its share of the RAM (for example "1.4 GB (4%)"). The "Show optimization notifications" setting now only turns the Windows notification on or off
+
 ### 3.0.34
 
 **2026-12-15**

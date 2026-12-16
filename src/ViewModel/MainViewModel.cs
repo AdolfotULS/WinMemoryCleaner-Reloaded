@@ -2381,15 +2381,18 @@ namespace RamSweep
                     var physicalReleased = (Computer.Memory.Physical.Free.Bytes > tempPhysicalAvailable ? Computer.Memory.Physical.Free.Bytes - tempPhysicalAvailable : tempPhysicalAvailable - Computer.Memory.Physical.Free.Bytes).ToMemoryUnit();
                     var virtualReleased = (Computer.Memory.Virtual.Free.Bytes > tempVirtualAvailable ? Computer.Memory.Virtual.Free.Bytes - tempVirtualAvailable : tempVirtualAvailable - Computer.Memory.Virtual.Free.Bytes).ToMemoryUnit();
 
+                    // Freed physical memory as a share of the installed RAM
+                    var physicalReleasedPercentage = OptimizationPolicy.GetPercentage(Math.Abs(Computer.Memory.Physical.Free.Bytes - tempPhysicalAvailable), Computer.Memory.Physical.Total.Bytes);
+
                     var details = Settings.ShowVirtualMemory
-                        ? string.Format(Localizer.Culture, "{1}: {2}{0}{3}: {4:0.#} {5}{0}{6}: {7:0.#} {8}", Environment.NewLine, Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value, Localizer.String.VirtualMemory, virtualReleased.Key, virtualReleased.Value)
-                        : string.Format(Localizer.Culture, "{1}: {2}{0}{3}: {4:0.#} {5}", Environment.NewLine, Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value);
+                        ? string.Format(Localizer.Culture, "{1}: {2}{0}{3}: {4:0.#} {5} ({9:0.#}%){0}{6}: {7:0.#} {8}", Environment.NewLine, Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value, Localizer.String.VirtualMemory, virtualReleased.Key, virtualReleased.Value, physicalReleasedPercentage)
+                        : string.Format(Localizer.Culture, "{1}: {2}{0}{3}: {4:0.#} {5} ({6:0.#}%)", Environment.NewLine, Localizer.String.Reason, reason.GetString(), Localizer.String.PhysicalMemory, physicalReleased.Key, physicalReleased.Value, physicalReleasedPercentage);
 
                     LastOptimization = string.Format(Localizer.Culture, "{1} ({2:t}){0}{3}", Environment.NewLine, Localizer.String.MemoryOptimized, DateTime.Now, details);
 
                     // Notification
-                    if (Settings.ShowOptimizationNotifications)
-                        Notify(details, Localizer.String.MemoryOptimized);
+                    // The result always shows in the open window; the setting only turns the Windows notification on or off
+                    NotificationService.Notify(details, Localizer.String.MemoryOptimized, windowOnly: !Settings.ShowOptimizationNotifications);
                 }
                 finally
                 {

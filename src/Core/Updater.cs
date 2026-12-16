@@ -72,6 +72,47 @@ namespace RamSweep
             return security;
         }
 
+        /// <summary>
+        /// An update moved from the download folder keeps that folder's permissions (only Administrators and SYSTEM), so the
+        /// taskbar and Explorer, which do not run elevated, cannot read the exe and show it without an icon. Gives the exe the
+        /// permissions of the folder it is in, like any downloaded file. Only an exe with exactly those permissions is changed.
+        /// </summary>
+        /// <param name="path">The exe path.</param>
+        /// <returns><c>true</c> if the permissions were reset.</returns>
+        internal static bool RepairUpdatedFileAccess(string? path)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(path) || !File.Exists(path))
+                    return false;
+
+                var file = new FileInfo(path);
+                var identities = file.GetAccessControl().GetAccessRules(true, true, typeof(SecurityIdentifier))
+                    .Cast<FileSystemAccessRule>()
+                    .Select(rule => rule.IdentityReference)
+                    .Distinct()
+                    .ToList();
+
+                var administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+                var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
+
+                if (identities.Count == 0 || identities.Any(identity => !identity.Equals(administrators) && !identity.Equals(system)))
+                    return false;
+
+                // No explicit rules and inheritance on: Windows gives the file the permissions of its folder again
+                var security = new FileSecurity();
+                security.SetAccessRuleProtection(false, false);
+                file.SetAccessControl(security);
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Logger.Debug(ex);
+                return false;
+            }
+        }
+
         private static void DeleteTempDirectory(UpdateInfo? updateInfo)
         {
             try

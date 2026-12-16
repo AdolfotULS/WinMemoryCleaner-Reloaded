@@ -1421,6 +1421,42 @@ namespace RamSweep.Test
             }
 
             [Test]
+            public void RepairUpdatedFileAccess_GivesTheFileItsFolderPermissions()
+            {
+                var directory = Path.Combine(Path.GetTempPath(), "RamSweepAcl" + Guid.NewGuid().ToString("N"));
+                var path = Path.Combine(directory, "RamSweep.exe");
+
+                Directory.CreateDirectory(directory);
+                File.WriteAllText(path, "test");
+
+                try
+                {
+                    // The permissions an update brings from the download folder
+                    var restricted = new System.Security.AccessControl.FileSecurity();
+                    restricted.SetAccessRuleProtection(true, false);
+                    restricted.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.BuiltinAdministratorsSid, null), System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+                    restricted.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(new System.Security.Principal.SecurityIdentifier(System.Security.Principal.WellKnownSidType.LocalSystemSid, null), System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+                    new FileInfo(path).SetAccessControl(restricted);
+
+                    Assert.IsTrue(Updater.RepairUpdatedFileAccess(path));
+
+                    var security = new FileInfo(path).GetAccessControl();
+                    var user = System.Security.Principal.WindowsIdentity.GetCurrent().User;
+
+                    Assert.IsFalse(security.AreAccessRulesProtected);
+                    Assert.IsTrue(security.GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier)).Cast<System.Security.AccessControl.FileSystemAccessRule>().Any(rule => rule.IsInherited));
+                    Assert.DoesNotThrow(() => File.ReadAllText(path), "readable again by a non elevated process (" + user + ")");
+
+                    // A file with ordinary permissions is left alone
+                    Assert.IsFalse(Updater.RepairUpdatedFileAccess(path));
+                }
+                finally
+                {
+                    Directory.Delete(directory, true);
+                }
+            }
+
+            [Test]
             public void CreateUpdateDirectorySecurity_GrantsOnlyAdministratorsAndSystem_WithoutInheritance()
             {
                 var security = Updater.CreateUpdateDirectorySecurity();

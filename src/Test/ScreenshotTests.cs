@@ -393,7 +393,7 @@ namespace RamSweep.Test
             {
             }
 
-            public void Notify(string message, string title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None, Uri link = null)
+            public void Notify(string message, string title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None, Uri link = null, bool windowOnly = false)
             {
             }
 

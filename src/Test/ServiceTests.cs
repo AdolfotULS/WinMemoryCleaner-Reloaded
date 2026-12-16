@@ -560,6 +560,27 @@ namespace RamSweep.Test
             }
 
             [Test]
+            public void Notify_WindowOnly_IsMarkedForTheWindow()
+            {
+                NotificationEventArgs received = null;
+
+                _notificationService.Notified += (sender, e) => received = e;
+                _notificationService.Notify("1.4 GB (4%)", "Memory optimized", windowOnly: true);
+
+                Assert.IsNotNull(received);
+                Assert.IsTrue(received.WindowOnly);
+            }
+
+            [TestCase(0L, 0L, 0d)]
+            [TestCase(1L, 0L, 0d)]
+            [TestCase(1L, 4L, 25d)]
+            [TestCase(4L, 4L, 100d)]
+            public void OptimizationPolicy_GetPercentage(long part, long total, double expected)
+            {
+                Assert.AreEqual(expected, OptimizationPolicy.GetPercentage(part, total), 0.001);
+            }
+
+            [Test]
             public void Notify_WhenTheWindowHandlerThrows_DoesNotThrow()
             {
                 _notificationService.Notified += (sender, e) => { throw new InvalidOperationException("window closed"); };

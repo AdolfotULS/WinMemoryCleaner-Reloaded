@@ -561,6 +561,10 @@ namespace RamSweep
         {
             if (!IsVisible || WindowState == WindowState.Minimized)
             {
+                // Only meant for an open window
+                if (e.WindowOnly)
+                    return;
+
                 // A question waiting for an answer is not replaced by a plain notification
                 if (_pendingToast == null || !_pendingToast.IsQuestion || e.IsQuestion)
                     _pendingToast = e;

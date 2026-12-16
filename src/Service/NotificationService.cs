@@ -705,12 +705,13 @@ namespace RamSweep
         /// <param name="timeout">The time period in seconds to display the notification</param>
         /// <param name="icon">The notification icon type</param>
         /// <param name="link">The page opened when the notification is clicked</param>
-        public void Notify(string message, string? title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None, Uri? link = null)
+        /// <param name="windowOnly">Shown only in the app window, if it is open (never as a Windows notification)</param>
+        public void Notify(string message, string? title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None, Uri? link = null, bool windowOnly = false)
         {
             if (_notifyIcon == null)
                 return;
 
-            Show(new NotificationEventArgs(message, title, timeout, icon, link));
+            Show(new NotificationEventArgs(message, title, timeout, icon, link) { WindowOnly = windowOnly });
         }
 
         /// <summary>
@@ -758,8 +759,8 @@ namespace RamSweep
                     }
                 }
 
-                // Already shown in the window the user is looking at
-                if (args.Handled)
+                // Already shown in the window the user is looking at, or only meant for it
+                if (args.Handled || args.WindowOnly)
                     return;
 
                 // Respect Focus Assist / full screen apps / presentations: only warnings and errors get through

@@ -23,6 +23,7 @@ namespace RamSweep
             Closed += OnWindowClosed;
             Loaded += OnWindowLoaded;
             WindowCorners.Attach(this);
+            WindowIcon.Attach(this);
             ContentRendered += OnWindowContentRendered;
 
             IsDialog = isDialog;

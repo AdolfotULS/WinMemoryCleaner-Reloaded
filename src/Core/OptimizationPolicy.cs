@@ -222,6 +222,14 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Gets the share of the total, as a percentage (0 when the total is unknown).
+        /// </summary>
+        public static double GetPercentage(long part, long total)
+        {
+            return total > 0 ? part * 100.0 / total : 0;
+        }
+
+        /// <summary>
         /// Determines whether a fullscreen app or game, a presentation or a busy fullscreen app is running (SHQueryUserNotificationState).
         /// In the service (session 0) this always returns <c>false</c>.
         /// </summary>

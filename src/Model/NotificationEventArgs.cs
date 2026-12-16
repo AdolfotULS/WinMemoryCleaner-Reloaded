@@ -49,6 +49,11 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Shown only in the app window, if it is open: never as a Windows notification, and not kept for later.
+        /// </summary>
+        public bool WindowOnly { get; set; }
+
+        /// <summary>
         /// Set when the notification was already shown in the app window, so the tray notification is skipped.
         /// </summary>
         public bool Handled { get; set; }

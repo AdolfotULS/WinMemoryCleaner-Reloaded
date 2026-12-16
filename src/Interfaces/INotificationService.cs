@@ -36,7 +36,8 @@ namespace RamSweep
         /// <param name="timeout">The time period, in seconds</param>
         /// <param name="icon">The icon</param>
         /// <param name="link">The page opened when the notification is clicked</param>
-        void Notify(string message, string title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None, Uri link = null);
+        /// <param name="windowOnly">Shown only in the app window, if it is open (never as a Windows notification)</param>
+        void Notify(string message, string title = null, int timeout = 5, Enums.Icon.Notification icon = Enums.Icon.Notification.None, Uri link = null, bool windowOnly = false);
 
         /// <summary>
         /// Asks the user a question in the app window (two buttons). The Windows notification only says it and opens the window when clicked.
