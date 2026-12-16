@@ -51,6 +51,7 @@
   "ExportDiagnostics": "ייצוא אבחון",
   "FilterApps": "סינון אפליקציות",
   "FontSize": "גודל גופן",
+  "FontSizeFollowsWindows": "שימוש בגודל הטקסט של Windows",
   "Free": "פנוי",
   "FreeAppMemory": "שחרור זיכרון",
   "GarbageCollector": "אספן זבל",

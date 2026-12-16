@@ -51,6 +51,7 @@
   "ExportDiagnostics": "eksporto diagnostikimin",
   "FilterApps": "filtro aplikacionet",
   "FontSize": "madhësia e shkronjave",
+  "FontSizeFollowsWindows": "përdor madhësinë e tekstit të Windows",
   "Free": "falas",
   "FreeAppMemory": "çliro memorien",
   "GarbageCollector": "mbledhës mbeturinash",

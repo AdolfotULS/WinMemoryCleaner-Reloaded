@@ -51,6 +51,7 @@
   "ExportDiagnostics": "تصدير التشخيص",
   "FilterApps": "تصفية التطبيقات",
   "FontSize": "حجم الخط",
+  "FontSizeFollowsWindows": "استخدام حجم نص Windows",
   "Free": "متاحة",
   "FreeAppMemory": "تحرير الذاكرة",
   "GarbageCollector": "جامع القمامة",

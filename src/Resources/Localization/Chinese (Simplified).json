@@ -51,6 +51,7 @@
   "ExportDiagnostics": "导出诊断信息",
   "FilterApps": "筛选应用",
   "FontSize": "字体大小",
+  "FontSizeFollowsWindows": "跟随 Windows 文本大小",
   "Free": "可用",
   "FreeAppMemory": "释放内存",
   "GarbageCollector": "垃圾回收器",

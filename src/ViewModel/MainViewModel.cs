@@ -108,7 +108,7 @@ namespace RamSweep
                 notificationService.OptimizeRequested += OnOptimizeRequested;
 
             // Properties
-            ApplyFontSize(Settings.FontSize);
+            ApplyFontSize(EffectiveFontSize);
 
             // Models
             Computer = new Computer();
@@ -493,25 +493,69 @@ namespace RamSweep
         /// </value>
         public double FontSize
         {
-            get { return Settings.FontSize; }
+            get { return EffectiveFontSize; }
             set
             {
+                // The slider writes back the size it shows; only a real change leaves the Windows text size
+                if (value.Equals(EffectiveFontSize))
+                    return;
+
                 try
                 {
                     IsBusy = true;
 
                     Settings.FontSize = value;
+                    Settings.FontSizeFollowsWindows = false;
                     Settings.Save();
 
-                    ApplyFontSize(value);
+                    ApplyFontSize(EffectiveFontSize);
 
                     RaisePropertyChanged();
+                    RaisePropertyChanged(() => FontSizeFollowsWindows);
                 }
                 finally
                 {
                     IsBusy = false;
                 }
             }
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the font size follows the Windows text size.
+        /// </summary>
+        public bool FontSizeFollowsWindows
+        {
+            get { return Settings.FontSizeFollowsWindows; }
+            set
+            {
+                if (Settings.FontSizeFollowsWindows == value)
+                    return;
+
+                try
+                {
+                    IsBusy = true;
+
+                    Settings.FontSizeFollowsWindows = value;
+                    Settings.Save();
+
+                    ApplyFontSize(EffectiveFontSize);
+
+                    RaisePropertyChanged();
+                    RaisePropertyChanged(() => FontSize);
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Gets the font size in use (the Windows text size or the slider).
+        /// </summary>
+        private static double EffectiveFontSize
+        {
+            get { return TypeScale.Resolve(Settings.FontSizeFollowsWindows, Settings.FontSize, System.Windows.SystemFonts.MessageFontSize); }
         }
 
         /// <summary>
@@ -3248,7 +3292,7 @@ namespace RamSweep
                 Settings.Reset(true);
                 ThemeManager.Apply(Settings.ThemeMode);
 
-                ApplyFontSize(Settings.FontSize);
+                ApplyFontSize(EffectiveFontSize);
 
                 if (Settings.UseHotkey)
                     RegisterOptimizationHotkey(Settings.OptimizationModifiers, Settings.OptimizationKey);

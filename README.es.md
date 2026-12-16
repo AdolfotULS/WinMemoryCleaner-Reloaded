@@ -48,6 +48,7 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 - **Ventana en pestañas.** Memoria, Automatización, Icono de la bandeja y Configuración, con los perfiles arriba y las barras de memoria y el botón Optimizar siempre abajo. Listas de procesos como etiquetas que se quitan con un clic. El modo compacto deja el selector de perfil junto a Optimizar. Las traducciones largas pasan a otra línea en vez de cortarse, y cada control tiene nombre para los lectores de pantalla.
 - **Selector de color de la bandeja.** Elige cualquier color del icono de la bandeja con un cuadrado de saturación y brillo, una barra de tono, las cinco muestras por defecto o un código `#RRGGBB`. Funciona con el teclado (flechas, Enter, Escape), y Restablecer vuelve al color por defecto. Los colores guardados por versiones anteriores se leen igual.
 - **Mejor interfaz.** Descripción emergente por área de memoria (traducida), último resultado en el botón Optimizar, excluir apps eligiendo su `.exe`, la ventana se abre donde la dejaste y texto más nítido en la bandeja con alta densidad de píxeles.
+- **Sigue a Windows.** El tamaño de letra sigue el tamaño de texto de Windows salvo que elijas el tuyo, y el primer arranque usa el idioma de Windows.
 - **Idiomas.** Se agregaron tamil y serbio en cirílico y latino por separado, y se actualizó el coreano. 32 en total.
 
 ### Ingeniería

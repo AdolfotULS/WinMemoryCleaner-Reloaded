@@ -51,6 +51,7 @@
   "ExportDiagnostics": "진단 내보내기",
   "FilterApps": "앱 필터",
   "FontSize": "글꼴 크기",
+  "FontSizeFollowsWindows": "Windows 텍스트 크기 사용",
   "Free": "여유",
   "FreeAppMemory": "메모리 확보",
   "GarbageCollector": "쓰레기 수거",

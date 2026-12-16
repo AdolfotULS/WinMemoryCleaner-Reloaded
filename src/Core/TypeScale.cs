@@ -17,6 +17,46 @@ namespace RamSweep
         public const double DesignBodySize = 13;
 
         /// <summary>
+        /// The smallest font size (the font size slider minimum).
+        /// </summary>
+        public const double MinimumFontSize = 10;
+
+        /// <summary>
+        /// The largest font size (the font size slider maximum).
+        /// </summary>
+        public const double MaximumFontSize = 18;
+
+        /// <summary>
+        /// Rounds a Windows message font size to a whole slider step inside the slider range.
+        /// The message font is 12 at 100 % and grows with Settings > Accessibility > Text size;
+        /// WPF applies the display scaling on top, as for every other size.
+        /// </summary>
+        /// <param name="messageFontSize">The Windows message font size, in device-independent pixels.</param>
+        /// <returns>The font size.</returns>
+        public static double FromWindows(double messageFontSize)
+        {
+            if (double.IsNaN(messageFontSize) || double.IsInfinity(messageFontSize) || messageFontSize <= 0)
+                return 12;
+
+            return Math.Min(MaximumFontSize, Math.Max(MinimumFontSize, Math.Round(messageFontSize, MidpointRounding.AwayFromZero)));
+        }
+
+        /// <summary>
+        /// Gets the font size in use: the Windows one when it is followed, otherwise the saved one.
+        /// </summary>
+        /// <param name="followWindows">Whether the font size follows the Windows text size.</param>
+        /// <param name="savedFontSize">The font size chosen with the slider.</param>
+        /// <param name="messageFontSize">The Windows message font size.</param>
+        /// <returns>The font size.</returns>
+        public static double Resolve(bool followWindows, double savedFontSize, double messageFontSize)
+        {
+            if (followWindows || double.IsNaN(savedFontSize) || double.IsInfinity(savedFontSize) || savedFontSize <= 0)
+                return FromWindows(messageFontSize);
+
+            return Math.Min(MaximumFontSize, Math.Max(MinimumFontSize, savedFontSize));
+        }
+
+        /// <summary>
         /// The type roles: resource suffix, design font size and design line height (pixels).
         /// </summary>
         public static readonly IReadOnlyList<Tuple<string, double, double>> Roles = Array.AsReadOnly(new[]

@@ -169,6 +169,29 @@ namespace RamSweep
             return string.Equals(name, "sr", StringComparison.OrdinalIgnoreCase) ? "sr-Cyrl" : name;
         }
 
+        /// <summary>
+        /// Finds the available language that matches the first culture it can, walking up to its parents
+        /// (es-CL to es, zh-CN to zh-Hans).
+        /// </summary>
+        /// <param name="available">The available language (culture) names.</param>
+        /// <param name="cultures">The cultures to try, in order (the Windows display language first).</param>
+        /// <returns>The language name, or null when none matches.</returns>
+        internal static string? GetWindowsLanguageName(IEnumerable<string> available, params CultureInfo?[] cultures)
+        {
+            var names = new HashSet<string>(available ?? Enumerable.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+
+            foreach (var start in cultures ?? new CultureInfo?[0])
+            {
+                for (var culture = start; culture != null && !string.IsNullOrEmpty(culture.Name); culture = culture.Parent)
+                {
+                    if (names.Contains(culture.Name))
+                        return names.First(name => string.Equals(name, culture.Name, StringComparison.OrdinalIgnoreCase));
+                }
+            }
+
+            return null;
+        }
+
         private static void Load(Language language)
         {
             Localization localization;

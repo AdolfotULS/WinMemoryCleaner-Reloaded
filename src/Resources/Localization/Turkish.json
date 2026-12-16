@@ -51,6 +51,7 @@
   "ExportDiagnostics": "tanılamayı dışa aktar",
   "FilterApps": "uygulamaları filtrele",
   "FontSize": "yazı tipi boyutu",
+  "FontSizeFollowsWindows": "Windows metin boyutunu kullan",
   "Free": "boş",
   "FreeAppMemory": "belleği boşalt",
   "GarbageCollector": "çöp toplayıcı",

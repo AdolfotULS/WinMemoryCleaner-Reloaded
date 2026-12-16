@@ -51,6 +51,7 @@
   "ExportDiagnostics": "برون‌بری تشخیص",
   "FilterApps": "فیلتر برنامه‌ها",
   "FontSize": "اندازه قلم",
+  "FontSizeFollowsWindows": "استفاده از اندازه متن Windows",
   "Free": "آزاد",
   "FreeAppMemory": "آزادسازی حافظه",
   "GarbageCollector": "جمع‌کننده زباله",
