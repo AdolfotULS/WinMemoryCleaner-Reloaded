@@ -127,6 +127,16 @@ namespace RamSweep
         {
             if (disposing)
             {
+                // Give back what the efficiency mode took from other apps, before the log closes
+                try
+                {
+                    BackgroundEfficiency.Current.RestoreAll(true);
+                }
+                catch
+                {
+                    // ignored
+                }
+
                 Logger.Dispose();
 
                 try
@@ -224,6 +234,7 @@ namespace RamSweep
             AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
             AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
             Dispatcher.UnhandledException += OnDispatcherUnhandledException;
+            SessionEnding += OnSessionEnding;
         }
 
         private void Initialize()
@@ -683,6 +694,17 @@ namespace RamSweep
             {
                 Logger.Error("Error handling power mode change: " + ex.GetMessage());
             }
+        }
+
+        /// <summary>
+        /// Called when the user signs out or Windows shuts down.
+        /// </summary>
+        /// <param name="sender">The sender.</param>
+        /// <param name="e">The <see cref="SessionEndingCancelEventArgs" /> instance containing the event data.</param>
+        private static void OnSessionEnding(object sender, SessionEndingCancelEventArgs e)
+        {
+            // Sign out or shut down: give back what the efficiency mode took from other apps
+            BackgroundEfficiency.Current.RestoreAll();
         }
 
         /// <summary>

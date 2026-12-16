@@ -288,7 +288,7 @@ namespace RamSweep
         /// so it is copied first and the copy is retried when a concurrent change invalidates the enumeration.
         /// </summary>
         /// <returns>The process names to exclude</returns>
-        private static HashSet<string> GetProcessExclusionListSnapshot()
+        internal static HashSet<string> GetProcessExclusionListSnapshot()
         {
             for (var attempt = 1; ; attempt++)
             {
@@ -447,6 +447,18 @@ namespace RamSweep
         /// <param name="areas">Memory areas</param>
         public void Optimize(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas areas)
         {
+            Optimize(reason, areas, CancellationToken.None);
+        }
+
+        /// <summary>
+        /// Optimize the computer, stopping between steps (and between processes in the working set step) once cancellation is requested.
+        /// A step already running is not interrupted.
+        /// </summary>
+        /// <param name="reason">Optimization reason</param>
+        /// <param name="areas">Memory areas</param>
+        /// <param name="cancellationToken">Stops the run (e.g. the user is back during an away-time maintenance pass)</param>
+        public void Optimize(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas areas, CancellationToken cancellationToken)
+        {
             if (areas == Enums.Memory.Areas.None)
                 return;
 
@@ -460,8 +472,14 @@ namespace RamSweep
             var info = new LogOptimizationData { Reason = optimizationReason };
 
             // Everything a run excludes or protects is computed inside its own step, so overlapping optimizations (schedule and hotkey) never share it
-            foreach (var step in GetOptimizationSteps(areas, reason))
+            foreach (var step in GetOptimizationSteps(areas, reason, cancellationToken))
             {
+                if (cancellationToken.IsCancellationRequested)
+                {
+                    Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Optimization stopped before {0} (cancelled)", step.Area));
+                    break;
+                }
+
                 try
                 {
                     // Read the event once: an unsubscribe between the check and the call would otherwise throw
@@ -576,6 +594,19 @@ namespace RamSweep
         /// <returns>The steps to run.</returns>
         internal IList<OptimizationStep> GetOptimizationSteps(Enums.Memory.Areas areas, Enums.Memory.Optimization.Reason reason)
         {
+            return GetOptimizationSteps(areas, reason, CancellationToken.None);
+        }
+
+        /// <summary>
+        /// Gets the optimization steps (see <see cref="GetOptimizationSteps(Enums.Memory.Areas, Enums.Memory.Optimization.Reason)" />).
+        /// An away-time maintenance pass flushes the combined page list last: it cannot be interrupted, so it runs only if the user is still away.
+        /// </summary>
+        /// <param name="areas">The memory areas.</param>
+        /// <param name="reason">The optimization reason.</param>
+        /// <param name="cancellationToken">Stops the working set step between processes.</param>
+        /// <returns>The steps to run.</returns>
+        internal IList<OptimizationStep> GetOptimizationSteps(Enums.Memory.Areas areas, Enums.Memory.Optimization.Reason reason, CancellationToken cancellationToken)
+        {
             var steps = new List<OptimizationStep>();
 
             if ((areas & Enums.Memory.Areas.ModifiedPageList) != 0)
@@ -601,7 +632,20 @@ namespace RamSweep
                 steps.Add(new OptimizationStep(Enums.Memory.Areas.RegistryCache, Localizer.String.RegistryCache, OptimizeRegistryCache));
 
             if ((areas & Enums.Memory.Areas.WorkingSet) != 0)
-                steps.Add(new OptimizationStep(Enums.Memory.Areas.WorkingSet, Localizer.String.WorkingSet, () => OptimizeWorkingSet(reason)));
+                steps.Add(new OptimizationStep(Enums.Memory.Areas.WorkingSet, Localizer.String.WorkingSet, () => OptimizeWorkingSet(reason, cancellationToken)));
+
+            if (reason == Enums.Memory.Optimization.Reason.Away)
+            {
+                var combinedPageList = steps.FindIndex(step => step.Area == Enums.Memory.Areas.CombinedPageList);
+
+                if (combinedPageList >= 0)
+                {
+                    var step = steps[combinedPageList];
+
+                    steps.RemoveAt(combinedPageList);
+                    steps.Add(step);
+                }
+            }
 
             return steps;
         }
@@ -1109,7 +1153,8 @@ namespace RamSweep
         /// Optimize the working set.
         /// </summary>
         /// <param name="reason">The optimization reason (automatic runs pick the processes with <see cref="TrimPlanner" />).</param>
-        private void OptimizeWorkingSet(Enums.Memory.Optimization.Reason reason)
+        /// <param name="cancellationToken">Stops the trim between processes.</param>
+        private void OptimizeWorkingSet(Enums.Memory.Optimization.Reason reason, CancellationToken cancellationToken)
         {
             // Windows minimum version
             if (!OperatingSystem.HasWorkingSet)
@@ -1140,6 +1185,12 @@ namespace RamSweep
 
                     if (candidate.Decision != Enums.Memory.Optimization.TrimDecision.Trim)
                         continue;
+
+                    if (cancellationToken.IsCancellationRequested)
+                    {
+                        Logger.Debug("Working set: stopped (cancelled)");
+                        break;
+                    }
 
                     if (stopwatch.Elapsed >= budget)
                     {

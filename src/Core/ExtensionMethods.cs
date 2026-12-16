@@ -155,6 +155,7 @@ namespace RamSweep
                 Enums.Memory.Optimization.Reason.Manual => Localizer.String.Manual,
                 Enums.Memory.Optimization.Reason.Schedule => Localizer.String.Schedule,
                 Enums.Memory.Optimization.Reason.ProcessStart => Localizer.String.ProcessStart,
+                Enums.Memory.Optimization.Reason.Away => Localizer.String.AwayMaintenance,
                 _ => throw new NotImplementedException(),
             };
         }

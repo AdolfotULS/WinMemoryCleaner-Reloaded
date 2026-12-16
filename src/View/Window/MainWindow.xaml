@@ -548,6 +548,40 @@
                                     <TextBlock Text="{Binding Path=(local:Localizer.String).ExcludeForegroundApp}"
                                                TextWrapping="Wrap" />
                                 </CheckBox>
+                                <CheckBox AutomationProperties.HelpText="{Binding Path=(local:Localizer.String).AwayMaintenanceDescription}"
+                                          AutomationProperties.Name="{Binding Path=(local:Localizer.String).AwayMaintenance}"
+                                          IsChecked="{Binding AwayMaintenance}"
+                                          Margin="0, 4, 0, 0"
+                                          ToolTip="{Binding Path=(local:Localizer.String).AwayMaintenanceDescription}"
+                                          VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Path=(local:Localizer.String).AwayMaintenance}"
+                                               TextWrapping="Wrap" />
+                                </CheckBox>
+                                <StackPanel IsEnabled="{Binding AwayMaintenance}"
+                                            Margin="0, 4, 0, 0">
+                                    <TextBlock Text="{Binding AwayMaintenanceMinutesDescription}"
+                                               TextWrapping="Wrap" />
+                                    <Slider AutomationProperties.HelpText="{Binding Path=(local:Localizer.String).AwayMaintenanceDescription}"
+                                            AutomationProperties.Name="{Binding AwayMaintenanceMinutesDescription}"
+                                            IsSnapToTickEnabled="True"
+                                            Margin="0, 8, 0, 8"
+                                            Maximum="60"
+                                            Minimum="1"
+                                            Name="AwayMaintenanceMinutesSlider"
+                                            TickFrequency="1"
+                                            ToolTip="{Binding Path=(local:Localizer.String).AwayMaintenanceDescription}"
+                                            Value="{Binding AwayMaintenanceMinutes}"
+                                            VerticalAlignment="Center" />
+                                </StackPanel>
+                                <CheckBox AutomationProperties.HelpText="{Binding Path=(local:Localizer.String).BackgroundEfficiencyModeDescription}"
+                                          AutomationProperties.Name="{Binding Path=(local:Localizer.String).BackgroundEfficiencyMode}"
+                                          IsChecked="{Binding BackgroundEfficiencyMode}"
+                                          Margin="0, 4, 0, 0"
+                                          ToolTip="{Binding Path=(local:Localizer.String).BackgroundEfficiencyModeDescription}"
+                                          VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Path=(local:Localizer.String).BackgroundEfficiencyMode}"
+                                               TextWrapping="Wrap" />
+                                </CheckBox>
                             </StackPanel>
                         </GroupBox>
                         <Grid Margin="0, 8, 0, 0">

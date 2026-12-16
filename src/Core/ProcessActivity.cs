@@ -175,10 +175,20 @@ namespace RamSweep
         /// </summary>
         public void Sample()
         {
+            Sample(null);
+        }
+
+        /// <summary>
+        /// Samples the given processes (a snapshot taken by the caller, so it is not taken twice) and the foreground window (app only; fails silently).
+        /// </summary>
+        /// <param name="processes">The running processes; <c>null</c> to take a snapshot.</param>
+        public void Sample(IList<ProcessEntry>? processes)
+        {
             try
             {
                 var now = DateTime.UtcNow;
-                var processes = ProcessSnapshot.Take();
+
+                processes ??= ProcessSnapshot.Take();
 
                 Update(processes, now);
 

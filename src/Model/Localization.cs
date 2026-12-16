@@ -14,7 +14,8 @@ namespace RamSweep
 
         private string _about, _add, _alwaysOnTop, _autoOptimization, _autoOptimizationInterval, _autoUpdate;
         private string _autoOptimizationIdleMinutes, _autoOptimizationSafeMode, _autoOptimizationSafeModeDescription, _excludeForegroundAppDescription;
-        private string _background;
+        private string _awayMaintenance, _awayMaintenanceDescription, _awayMaintenanceMinutes;
+        private string _background, _backgroundEfficiencyMode, _backgroundEfficiencyModeDescription;
         private string _close, _closeAfterOptimization, _closeToTheNotificationArea, _collapse, _combinedPageList, _createStartMenuShortcut;
         private string _dangerLevel;
         private string _error, _errorAdminPrivilegeRequired, _errorCanNotSaveLog, _errorMemoryAreaOptimizationNotSupported, _errorResetCommand, _everyHour, _exit, _expand;
@@ -117,10 +118,45 @@ namespace RamSweep
         }
 
         [DataMember]
+        public string AwayMaintenance
+        {
+            get { return _awayMaintenance; }
+            private set { _awayMaintenance = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string AwayMaintenanceDescription
+        {
+            get { return _awayMaintenanceDescription; }
+            private set { _awayMaintenanceDescription = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string AwayMaintenanceMinutes
+        {
+            get { return _awayMaintenanceMinutes; }
+            private set { _awayMaintenanceMinutes = value.Capitalize(); }
+        }
+
+        [DataMember]
         public string Background
         {
             get { return _background; }
             private set { _background = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string BackgroundEfficiencyMode
+        {
+            get { return _backgroundEfficiencyMode; }
+            private set { _backgroundEfficiencyMode = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string BackgroundEfficiencyModeDescription
+        {
+            get { return _backgroundEfficiencyModeDescription; }
+            private set { _backgroundEfficiencyModeDescription = value.Capitalize(); }
         }
 
         [DataMember]
