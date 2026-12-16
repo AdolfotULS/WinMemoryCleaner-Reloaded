@@ -33,6 +33,9 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 - **Optimize when an app starts.** Free memory for a game or heavy tool the moment it launches ([upstream #109](https://github.com/IgorMundstein/WinMemoryCleaner/issues/109)).
 - **Protect apps in use.** Automatic runs leave alone the foreground app, apps with a visible window or playing sound, apps used in the last 2 minutes and their helper processes, so nothing you use stutters ([upstream #131](https://github.com/IgorMundstein/WinMemoryCleaner/issues/131)).
 - **Smarter auto optimization.** Skip while a full-screen app runs. Clear the standby list only above a size you choose. Trim only apps idle for a while, back off when a run frees little, and wait while apps read memory back from disk.
+- **Reacts to real pressure.** Automatic optimization by memory usage starts as soon as Windows reports low memory.
+- **Away-time maintenance** (optional). While you are away and memory runs low, idle apps are trimmed; it stops the moment you touch the keyboard or mouse.
+- **Efficiency mode for busy background apps** (optional). Background apps that hog the CPU while you work get a lower priority, Windows efficiency mode and low memory priority until they calm down, and are always restored.
 - **Safe automatic mode.** On by default: automatic runs never flush the modified page list or registry cache, never combine pages, and clear only low-priority standby memory unless memory is almost full. Working sets are trimmed last, after the caches, so apps do not read just-trimmed memory back from disk.
 - **Windows 11.** Build detection, EcoQoS efficiency mode in low priority, compressed memory and standby/modified list stats.
 - **Light theme.** WCAG AA contrast. System, dark or light, switched without a restart.

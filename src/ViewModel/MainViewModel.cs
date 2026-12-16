@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using System.Threading;
@@ -29,6 +30,8 @@ namespace RamSweep
         private bool _isReiniziliating;
         private DateTimeOffset _lastAutoOptimizationByInterval = DateTimeOffset.Now;
         private DateTimeOffset _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+        private DateTime? _lastAwayMaintenanceUtc;
+        private DateTime? _lastPressureEvaluationUtc;
         private string _lastAppliedPresetName;
         private readonly HashSet<string> _policyPropertyNames;
         private readonly ObservableCollection<OptimizationPreset> _presets = new ObservableCollection<OptimizationPreset>();
@@ -1263,6 +1266,91 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Gets or sets a value indicating whether the app runs a light maintenance pass while the user is away.
+        /// </summary>
+        public bool AwayMaintenance
+        {
+            get { return Settings.AwayMaintenance; }
+            set
+            {
+                try
+                {
+                    IsBusy = true;
+
+                    Settings.AwayMaintenance = value;
+                    Settings.Save();
+
+                    RaisePropertyChanged();
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Gets or sets how long (minutes) without input counts as away.
+        /// </summary>
+        public int AwayMaintenanceMinutes
+        {
+            get { return Settings.AwayMaintenanceMinutes; }
+            set
+            {
+                try
+                {
+                    IsBusy = true;
+
+                    Settings.AwayMaintenanceMinutes = Math.Max(Settings.MinAwayMaintenanceMinutes, Math.Min(Settings.MaxAwayMaintenanceMinutes, value));
+                    Settings.Save();
+
+                    RaisePropertyChanged();
+                    RaisePropertyChanged(() => AwayMaintenanceMinutesDescription);
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Gets the away time description.
+        /// </summary>
+        public string AwayMaintenanceMinutesDescription
+        {
+            get { return string.Format(Localizer.Culture, Localizer.String.AwayMaintenanceMinutes, AwayMaintenanceMinutes); }
+        }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether busy background apps are put in efficiency mode while the user is active.
+        /// Turning it off restores every app it demoted.
+        /// </summary>
+        public bool BackgroundEfficiencyMode
+        {
+            get { return Settings.BackgroundEfficiencyMode; }
+            set
+            {
+                try
+                {
+                    IsBusy = true;
+
+                    Settings.BackgroundEfficiencyMode = value;
+                    Settings.Save();
+
+                    if (!value)
+                        BackgroundEfficiency.Current.RestoreAll();
+
+                    RaisePropertyChanged();
+                }
+                finally
+                {
+                    IsBusy = false;
+                }
+            }
+        }
+
+        /// <summary>
         /// Gets or sets a value indicating whether [skip automatic optimization while a fullscreen app is running].
         /// </summary>
         /// <value>
@@ -1982,6 +2070,9 @@ namespace RamSweep
                 AutoOptimizationPause.Changed -= OnPauseChanged;
                 DisposeApps();
 
+                // Give back what the efficiency mode took from other apps, and demote nothing more (the app exits)
+                BackgroundEfficiency.Current.RestoreAll(true);
+
                 if (NotificationService != null)
                     NotificationService.OptimizeRequested -= OnOptimizeRequested;
 
@@ -2237,10 +2328,13 @@ namespace RamSweep
                 return;
             }
 
+            // The low memory signal of Windows: an automatic run by memory usage is considered at once instead of at the next check
+            using var pressureSignal = MemoryPressureSignal.Create();
+
             while (!token.IsCancellationRequested)
             {
                 // Delay (always waits, so a busy app never makes this loop spin)
-                if (WaitForCancellation(60000, token))
+                if (pressureSignal.WaitForPeriod(token, TimeSpan.FromMinutes(1), OnLowMemorySignal))
                     break;
 
                 try
@@ -2268,38 +2362,91 @@ namespace RamSweep
                     // The pause may have ended or been changed by /Pause or /Resume
                     RefreshPauseState();
 
-                    lock (_lockObject)
-                    {
-                        if (AutoOptimizationPause.IsPaused())
-                        {
-                            // Read the started apps anyway, so they do not trigger an optimization when it resumes
-                            _processStartMonitor.Check();
-                        }
-                        else if (CanOptimize)
-                        {
-                            // Interval | Memory usage (same policy as the Windows service)
-                            var reason = OptimizationPolicy.GetDueReason(Computer.Memory, _lastAutoOptimizationByInterval, _lastAutoOptimizationByMemoryUsage);
-
-                            // A watched app started
-                            if (!reason.HasValue && _processStartMonitor.Check() != null)
-                                reason = Enums.Memory.Optimization.Reason.ProcessStart;
-
-                            // Only move the timestamp when the optimization really started (it is ignored while another one runs)
-                            if (reason.HasValue && OptimizeAsync(reason.Value))
-                            {
-                                if (reason.Value == Enums.Memory.Optimization.Reason.Schedule)
-                                    _lastAutoOptimizationByInterval = DateTimeOffset.Now;
-                                else if (reason.Value == Enums.Memory.Optimization.Reason.LowMemory)
-                                    _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
-                            }
-                        }
-                    }
+                    CheckAutoOptimization(false);
                 }
                 catch (Exception e)
                 {
                     Logger.Debug(e);
                 }
             }
+        }
+
+        /// <summary>
+        /// Starts the automatic optimization that is due, if any (interval, memory usage or a watched app started).
+        /// </summary>
+        /// <param name="lowMemorySignaled">Whether Windows signaled low memory.</param>
+        private void CheckAutoOptimization(bool lowMemorySignaled)
+        {
+            lock (_lockObject)
+            {
+                if (AutoOptimizationPause.IsPaused())
+                {
+                    // Read the started apps anyway, so they do not trigger an optimization when it resumes
+                    _processStartMonitor.Check();
+                }
+                else if (CanOptimize)
+                {
+                    // Interval | Memory usage (same policy as the Windows service)
+                    var reason = OptimizationPolicy.GetDueReason(Computer.Memory, _lastAutoOptimizationByInterval, _lastAutoOptimizationByMemoryUsage, lowMemorySignaled);
+
+                    // A watched app started
+                    if (!reason.HasValue && _processStartMonitor.Check() != null)
+                        reason = Enums.Memory.Optimization.Reason.ProcessStart;
+
+                    // Only move the timestamp when the optimization really started (it is ignored while another one runs)
+                    if (reason.HasValue && OptimizeAsync(reason.Value))
+                    {
+                        if (reason.Value == Enums.Memory.Optimization.Reason.Schedule)
+                            _lastAutoOptimizationByInterval = DateTimeOffset.Now;
+                        else if (reason.Value == Enums.Memory.Optimization.Reason.LowMemory)
+                            _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Windows signaled low memory (polled every second while it lasts): starts the automatic optimization now when it is due,
+        /// with the usual cooldown, back-off, pause and fullscreen rules. Nothing else runs on this path (no started apps check and no
+        /// property changes) unless an optimization starts.
+        /// </summary>
+        private void OnLowMemorySignal()
+        {
+            var nowUtc = DateTime.UtcNow;
+
+            // The signal stays on while memory is low: no run can be due during the effective cooldown or the pause
+            if (!MemoryPressureSignal.ShouldEvaluate(_lastPressureEvaluationUtc, nowUtc, Settings.AutoOptimizationMemoryUsage, _lastAutoOptimizationByMemoryUsage, DateTimeOffset.Now, OptimizationPolicy.LowGainRuns, MemoryPressureSignal.IsSeverePressure, AutoOptimizationPause.IsPaused))
+                return;
+
+            _lastPressureEvaluationUtc = nowUtc;
+
+            if (IsBusy || !CanOptimize || WinService.Status == Enums.ServiceStatus.Running)
+                return;
+
+            lock (_lockObject)
+            {
+                // Fresh numbers: the monitor refreshes them only every few seconds
+                var memory = _computerService.Memory;
+                var reason = OptimizationPolicy.GetDueReason(memory, _lastAutoOptimizationByInterval, _lastAutoOptimizationByMemoryUsage, true);
+
+                if (!reason.HasValue)
+                    return;
+
+                Logger.Debug("Windows signaled low memory: automatic optimization now");
+
+                Computer.Memory = memory;
+
+                // Only move the timestamp when the optimization really started (it is ignored while another one runs)
+                if (!OptimizeAsync(reason.Value))
+                    return;
+
+                if (reason.Value == Enums.Memory.Optimization.Reason.Schedule)
+                    _lastAutoOptimizationByInterval = DateTimeOffset.Now;
+                else
+                    _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
+            }
+
+            RaisePropertyChanged(() => Computer);
         }
 
         /// <summary>
@@ -2354,8 +2501,13 @@ namespace RamSweep
                 {
                     // Process activity (idle time, recent foreground apps) and hard page faults for automatic optimizations.
                     // Sampled even while busy, so an optimization does not look like activity; both fail silently.
-                    ProcessActivityTracker.Current.Sample();
+                    var processes = ProcessSnapshot.Take();
+
+                    ProcessActivityTracker.Current.Sample(processes);
                     HardFaultMonitor.Sample();
+
+                    // Busy background apps in efficiency mode while the user is active (app only)
+                    UpdateBackgroundEfficiency(processes);
 
                     // Skip the refresh while busy, but still wait below (no busy-spin)
                     if (!IsBusy)
@@ -2373,6 +2525,9 @@ namespace RamSweep
 
                         // Estimate and system status (only while the window shows them)
                         RefreshAppsData();
+
+                        // Away-time maintenance (app only: the service cannot see the user's input)
+                        CheckAwayMaintenance(token);
                     }
                 }
                 catch (Exception e)
@@ -2384,6 +2539,119 @@ namespace RamSweep
                 if (WaitForCancellation(5000, token))
                     break;
             }
+        }
+
+        /// <summary>
+        /// Demotes the busy background apps and restores the ones that calmed down or came into use (<see cref="BackgroundEfficiency" />).
+        /// When the mode is off it only restores what is still demoted.
+        /// </summary>
+        /// <param name="processes">The running processes.</param>
+        private static void UpdateBackgroundEfficiency(IList<ProcessEntry> processes)
+        {
+            try
+            {
+                var efficiency = BackgroundEfficiency.Current;
+                var enabled = Settings.BackgroundEfficiencyMode;
+
+                if (!enabled && efficiency.DemotedCount == 0)
+                    return;
+
+                var now = DateTime.UtcNow;
+                int ownProcessId;
+
+                using (var current = Process.GetCurrentProcess())
+                    ownProcessId = current.Id;
+
+                efficiency.Update
+                (
+                    processes,
+                    now,
+                    enabled,
+                    BackgroundEfficiencyPolicy.IsUserActive(UserInput.GetIdleTime()),
+                    () => ProcessProtection.GetInUseProcessIds(processes, ProcessActivityTracker.Current, now),
+                    ComputerService.GetProcessExclusionListSnapshot(),
+                    ProcessProtection.GetOwnSessionId(),
+                    ownProcessId,
+                    Environment.ProcessorCount
+                );
+            }
+            catch (Exception e)
+            {
+                Logger.Debug(e);
+            }
+        }
+
+        /// <summary>
+        /// Starts an away-time maintenance pass when it is due (<see cref="AwayMaintenancePolicy" />). The pass stops as soon as the user
+        /// gives input, and the next one waits for the cooldown even if this one was interrupted.
+        /// </summary>
+        /// <param name="appToken">The app's cancellation token (the pass also stops when the app closes).</param>
+        private void CheckAwayMaintenance(CancellationToken appToken)
+        {
+            if (!Settings.AwayMaintenance || IsBusy)
+                return;
+
+            var lastInputTick = UserInput.GetLastInputTick();
+
+            if (!lastInputTick.HasValue)
+                return;
+
+            var nowUtc = DateTime.UtcNow;
+            var idle = UserInput.ComputeIdleTime(lastInputTick.Value, unchecked((uint)Environment.TickCount));
+            var memory = Computer.Memory;
+
+            // The cheap checks first; the pause (registry) and the fullscreen state only when the rest says it is due
+            if (!AwayMaintenancePolicy.IsDue(true, false, false, idle, Settings.AwayMaintenanceMinutes, memory.Physical.Free.Percentage, memory.Virtual.Used.Percentage, Settings.AutoOptimizationMemoryUsage, _lastAwayMaintenanceUtc, nowUtc))
+                return;
+
+            if (!AwayMaintenancePolicy.IsDue(true, AutoOptimizationPause.IsPaused(), OptimizationPolicy.IsUserBusy(), idle, Settings.AwayMaintenanceMinutes, memory.Physical.Free.Percentage, memory.Virtual.Used.Percentage, Settings.AutoOptimizationMemoryUsage, _lastAwayMaintenanceUtc, nowUtc))
+                return;
+
+            if (!AwayMaintenancePolicy.CanStart(IsOptimizationRunning, () => WinService.Status == Enums.ServiceStatus.Running))
+                return;
+
+            var operatingSystem = Computer.OperatingSystem;
+            var areas = AwayMaintenancePolicy.GetAreas
+            (
+                operatingSystem.HasWorkingSet,
+                operatingSystem.HasStandbyList,
+                operatingSystem.HasCombinedPageList,
+                OptimizationPolicy.ShouldDeferWorkingSet(HardFaultMonitor.GetPagesReadPerSecond(), memory),
+                Settings.AutoOptimizationSafeMode
+            );
+
+            if (!OptimizationPolicy.HasWorkToDo(areas))
+                return;
+
+            CancellationTokenSource cancellation;
+
+            try
+            {
+                cancellation = CancellationTokenSource.CreateLinkedTokenSource(appToken);
+            }
+            catch (ObjectDisposedException)
+            {
+                return;
+            }
+
+            var watcher = new AwayInputWatcher(lastInputTick.Value, cancellation, UserInput.GetLastInputTick);
+
+            Action completed = () =>
+            {
+                watcher.Dispose();
+                cancellation.Dispose();
+            };
+
+            if (!OptimizeAsync(Enums.Memory.Optimization.Reason.Away, areas, cancellation.Token, completed))
+            {
+                completed();
+                return;
+            }
+
+            // Also after an interrupted pass: the cooldown counts from the start
+            _lastAwayMaintenanceUtc = nowUtc;
+
+            Logger.Debug(string.Format(CultureInfo.InvariantCulture, "Away-time maintenance: away for {0:0} min, {1}% free, {2}% commit: {3}", idle.TotalMinutes, memory.Physical.Free.Percentage, memory.Virtual.Used.Percentage, areas));
         }
 
         /// <summary>
@@ -2475,11 +2743,13 @@ namespace RamSweep
         /// </summary>
         /// <param name="reason">Optimization reason</param>
         /// <param name="areas">Memory areas</param>
-        private void Optimize(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas areas)
+        /// <param name="cancellationToken">Stops the run between steps</param>
+        /// <param name="completed">Called when the run ends (also when it fails); <c>null</c> for none</param>
+        private void Optimize(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas areas, CancellationToken cancellationToken, Action completed)
         {
             try
             {
-                OptimizeCore(reason, areas);
+                OptimizeCore(reason, areas, cancellationToken);
             }
             catch (Exception e)
             {
@@ -2490,6 +2760,18 @@ namespace RamSweep
             {
                 // Release the slot claimed in OptimizeAsync
                 Interlocked.Exchange(ref _optimizationClaimed, 0);
+
+                if (completed != null)
+                {
+                    try
+                    {
+                        completed();
+                    }
+                    catch (Exception e)
+                    {
+                        Logger.Debug(e);
+                    }
+                }
             }
         }
 
@@ -2498,7 +2780,8 @@ namespace RamSweep
         /// </summary>
         /// <param name="reason">Optimization reason</param>
         /// <param name="areas">Memory areas</param>
-        private void OptimizeCore(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas areas)
+        /// <param name="cancellationToken">Stops the run between steps</param>
+        private void OptimizeCore(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas areas, CancellationToken cancellationToken)
         {
             lock (_lockObject)
             {
@@ -2522,8 +2805,13 @@ namespace RamSweep
                     using (Helper.SuspendEfficiencyMode())
                     {
                         if (areas != Enums.Memory.Areas.None)
-                            _computerService.Optimize(reason, areas);
+                            _computerService.Optimize(reason, areas, cancellationToken);
                     }
+
+                    var cancelled = cancellationToken.IsCancellationRequested;
+
+                    if (cancelled)
+                        Logger.Debug(string.Format(CultureInfo.InvariantCulture, "{0} optimization stopped early", reason));
 
                     if (isLowPriority)
                         Helper.SetEfficiencyMode(true);
@@ -2554,7 +2842,9 @@ namespace RamSweep
 
                     // Notification
                     // The result always shows in the open window; the setting only turns the Windows notification on or off
-                    NotificationService.Notify(details, Localizer.String.MemoryOptimized, windowOnly: !Settings.ShowOptimizationNotifications);
+                    // A run stopped because the user came back is not announced
+                    if (!cancelled)
+                        NotificationService.Notify(details, Localizer.String.MemoryOptimized, windowOnly: !Settings.ShowOptimizationNotifications);
                 }
                 finally
                 {
@@ -2596,6 +2886,19 @@ namespace RamSweep
         /// <returns><c>true</c> if the optimization was started; <c>false</c> if it was ignored (another one is queued or running) or failed to start.</returns>
         private bool OptimizeAsync(Enums.Memory.Optimization.Reason reason)
         {
+            return OptimizeAsync(reason, null, CancellationToken.None, null);
+        }
+
+        /// <summary>
+        /// Optimize
+        /// </summary>
+        /// <param name="reason">Optimization reason</param>
+        /// <param name="fixedAreas">The memory areas to optimize as they are; <c>null</c> to apply the policy to the selected ones</param>
+        /// <param name="cancellationToken">Stops the run between steps</param>
+        /// <param name="completed">Called when a started run ends; not called when it does not start</param>
+        /// <returns><c>true</c> if the optimization was started; <c>false</c> if it was ignored (another one is queued or running) or failed to start.</returns>
+        private bool OptimizeAsync(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas? fixedAreas, CancellationToken cancellationToken, Action completed)
+        {
             // The button, the hotkey and the monitor (schedule/low memory) can all request an optimization at the same time.
             // IsOptimizationRunning only becomes true once the worker starts, so claim the slot atomically here instead:
             // a request made while another one is queued or running is ignored rather than queued behind it.
@@ -2605,7 +2908,7 @@ namespace RamSweep
             try
             {
                 // Standby list threshold, safe mode and hard page faults (automatic optimizations only)
-                var areas = OptimizationPolicy.GetMemoryAreas(reason, Settings.MemoryAreas, Computer.Memory);
+                var areas = fixedAreas ?? OptimizationPolicy.GetMemoryAreas(reason, Settings.MemoryAreas, Computer.Memory);
 
                 // Nothing left for an automatic run: not started, so its timestamp does not move and it is retried on the next check
                 if (reason != Enums.Memory.Optimization.Reason.Manual && !OptimizationPolicy.HasWorkToDo(areas))
@@ -2618,7 +2921,7 @@ namespace RamSweep
                 OptimizationProgressValue = 0;
                 OptimizationProgressTotal = (byte)(new BitArray(new[] { (int)areas }).OfType<bool>().Count(x => x) + 1);
 
-                ThreadPool.QueueUserWorkItem(_ => Optimize(reason, areas));
+                ThreadPool.QueueUserWorkItem(_ => Optimize(reason, areas, cancellationToken, completed));
 
                 return true;
             }
@@ -2956,6 +3259,10 @@ namespace RamSweep
 
                 NotificationService.Initialize();
                 NotificationService.Update(Computer.Memory, IsOptimizationRunning);
+
+                // The defaults turn the efficiency mode off
+                if (!Settings.BackgroundEfficiencyMode)
+                    BackgroundEfficiency.Current.RestoreAll();
 
                 RaisePropertyChanged(string.Empty);
             }

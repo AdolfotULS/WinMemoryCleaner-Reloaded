@@ -1856,8 +1856,14 @@ namespace RamSweep.Test
             {
                 Settings.Reset(true);
 
-                Assert.IsFalse(Settings.ExcludeForegroundApp);
+                // Protecting the apps in use is on by default
+                Assert.IsTrue(Settings.ExcludeForegroundApp);
                 Assert.AreEqual(0, Settings.ProcessStartList.Count);
+
+                Settings.ExcludeForegroundApp = false;
+                Settings.Save();
+                Settings.Load();
+                Assert.IsFalse(Settings.ExcludeForegroundApp);
 
                 Settings.ExcludeForegroundApp = true;
                 Assert.IsTrue(Settings.AddToProcessStartList("PBIDesktop.exe"));
@@ -1883,6 +1889,7 @@ namespace RamSweep.Test
             public void GetExcludedForegroundProcess_IsNullWhenOffOrManual()
             {
                 Settings.Reset(true);
+                Settings.ExcludeForegroundApp = false;
 
                 Assert.IsNull(OptimizationPolicy.GetExcludedForegroundProcess(Enums.Memory.Optimization.Reason.Schedule));
 

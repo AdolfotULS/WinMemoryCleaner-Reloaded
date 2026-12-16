@@ -191,5 +191,54 @@ namespace RamSweep
             internal uint ControlMask;
             internal uint StateMask;
         }
+
+        // Memory priority of a process (ProcessMemoryPriority). Windows 8+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool SetProcessInformation(IntPtr hProcess, int processInformationClass, ref MemoryPriorityInformation processInformation, int processInformationSize);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetProcessInformation(IntPtr hProcess, int processInformationClass, ref MemoryPriorityInformation processInformation, int processInformationSize);
+
+        // ProcessPowerThrottling can only be queried on recent Windows 11 builds; it fails elsewhere
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetProcessInformation(IntPtr hProcess, int processInformationClass, ref ProcessPowerThrottlingState processInformation, int processInformationSize);
+
+        // MEMORY_PRIORITY_INFORMATION
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct MemoryPriorityInformation
+        {
+            internal uint MemoryPriority;
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        internal static extern uint GetPriorityClass(IntPtr hProcess);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool SetPriorityClass(IntPtr hProcess, uint dwPriorityClass);
+
+        // Time of the last input (keyboard or mouse) of the session, in GetTickCount milliseconds
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetLastInputInfo(ref LastInputInfo plii);
+
+        // LASTINPUTINFO
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct LastInputInfo
+        {
+            internal uint Size;
+            internal uint Time;
+        }
+
+        // Memory resource notification (LowMemoryResourceNotification = 0). Windows XP+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        internal static extern IntPtr CreateMemoryResourceNotification(int notificationType);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool QueryMemoryResourceNotification(SafeWaitHandle resourceNotificationHandle, [MarshalAs(UnmanagedType.Bool)] out bool resourceState);
     }
 }

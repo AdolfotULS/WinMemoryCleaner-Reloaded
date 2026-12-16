@@ -54,6 +54,21 @@ namespace RamSweep
         /// </summary>
         public const int MaxAutoOptimizationIdleMinutes = 60;
 
+        /// <summary>
+        /// Default for <see cref="AwayMaintenanceMinutes" />.
+        /// </summary>
+        public const int DefaultAwayMaintenanceMinutes = 10;
+
+        /// <summary>
+        /// Minimum for <see cref="AwayMaintenanceMinutes" />.
+        /// </summary>
+        public const int MinAwayMaintenanceMinutes = 1;
+
+        /// <summary>
+        /// Maximum for <see cref="AwayMaintenanceMinutes" />.
+        /// </summary>
+        public const int MaxAwayMaintenanceMinutes = 60;
+
         public static bool AlwaysOnTop { get; set; }
 
         /// <summary>
@@ -72,6 +87,21 @@ namespace RamSweep
         public static bool AutoOptimizationSafeMode { get; set; }
 
         public static bool AutoUpdate { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the app runs a light maintenance pass while the user is away (<see cref="AwayMaintenancePolicy" />).
+        /// </summary>
+        public static bool AwayMaintenance { get; set; }
+
+        /// <summary>
+        /// Gets or sets how long (minutes) without keyboard or mouse input counts as away.
+        /// </summary>
+        public static int AwayMaintenanceMinutes { get; set; }
+
+        /// <summary>
+        /// Gets or sets a value indicating whether busy background apps are put in efficiency mode while the user is active (<see cref="BackgroundEfficiency" />).
+        /// </summary>
+        public static bool BackgroundEfficiencyMode { get; set; }
 
         public static bool CloseAfterOptimization { get; set; }
 
@@ -474,11 +504,14 @@ namespace RamSweep
             AutoOptimizationMemoryUsage = 0;
             AutoOptimizationSafeMode = true;
             AutoUpdate = true;
+            AwayMaintenance = false;
+            AwayMaintenanceMinutes = DefaultAwayMaintenanceMinutes;
+            BackgroundEfficiencyMode = false;
             CloseAfterOptimization = false;
             CloseToTheNotificationArea = false;
             CompactMode = false;
             CreateStartMenuShortcut = true;
-            ExcludeForegroundApp = false;
+            ExcludeForegroundApp = true;
             FontSize = 14;
             Language = Constants.Windows.Locale.Name.English;
             MemoryAreas = Enums.Memory.Areas.CombinedPageList | Enums.Memory.Areas.ModifiedFileCache | Enums.Memory.Areas.ModifiedPageList | Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.SystemFileCache | Enums.Memory.Areas.WorkingSet;
@@ -532,6 +565,9 @@ namespace RamSweep
                     AutoOptimizationMemoryUsage = ReadInt(key, Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage);
                     AutoOptimizationSafeMode = ReadBool(key, Helper.NameOf(() => AutoOptimizationSafeMode), AutoOptimizationSafeMode);
                     AutoUpdate = ReadBool(key, Helper.NameOf(() => AutoUpdate), AutoUpdate);
+                    AwayMaintenance = ReadBool(key, Helper.NameOf(() => AwayMaintenance), AwayMaintenance);
+                    AwayMaintenanceMinutes = Math.Max(MinAwayMaintenanceMinutes, Math.Min(MaxAwayMaintenanceMinutes, ReadInt(key, Helper.NameOf(() => AwayMaintenanceMinutes), AwayMaintenanceMinutes)));
+                    BackgroundEfficiencyMode = ReadBool(key, Helper.NameOf(() => BackgroundEfficiencyMode), BackgroundEfficiencyMode);
                     CloseAfterOptimization = ReadBool(key, Helper.NameOf(() => CloseAfterOptimization), CloseAfterOptimization);
                     CloseToTheNotificationArea = ReadBool(key, Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea);
                     CompactMode = ReadBool(key, Helper.NameOf(() => CompactMode), CompactMode);
@@ -642,6 +678,9 @@ namespace RamSweep
                     key.SetValue(Helper.NameOf(() => AutoOptimizationMemoryUsage), AutoOptimizationMemoryUsage);
                     key.SetValue(Helper.NameOf(() => AutoOptimizationSafeMode), AutoOptimizationSafeMode ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => AutoUpdate), AutoUpdate ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => AwayMaintenance), AwayMaintenance ? 1 : 0);
+                    key.SetValue(Helper.NameOf(() => AwayMaintenanceMinutes), AwayMaintenanceMinutes);
+                    key.SetValue(Helper.NameOf(() => BackgroundEfficiencyMode), BackgroundEfficiencyMode ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => CloseAfterOptimization), CloseAfterOptimization ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => CloseToTheNotificationArea), CloseToTheNotificationArea ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => CompactMode), CompactMode ? 1 : 0);

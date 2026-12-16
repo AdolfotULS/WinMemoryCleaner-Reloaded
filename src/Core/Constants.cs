@@ -254,6 +254,8 @@ namespace RamSweep
             {
                 public const uint CurrentVersion = 1; // PROCESS_POWER_THROTTLING_CURRENT_VERSION
                 public const uint ExecutionSpeed = 1; // 0x1 - PROCESS_POWER_THROTTLING_EXECUTION_SPEED
+                public const uint IgnoreTimerResolution = 4; // 0x4 - PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION (Windows 11)
+                public const int ProcessMemoryPriority = 0; // PROCESS_INFORMATION_CLASS.ProcessMemoryPriority
                 public const int ProcessPowerThrottling = 4; // PROCESS_INFORMATION_CLASS.ProcessPowerThrottling
             }
 
@@ -267,6 +269,7 @@ namespace RamSweep
                 public const int QueryInformation = 1024; // 0x0400 - PROCESS_QUERY_INFORMATION
                 public const int QueryLimitedInformation = 4096; // 0x1000 - PROCESS_QUERY_LIMITED_INFORMATION
                 public const int SetQuota = 256; // 0x0100 - PROCESS_SET_QUOTA
+                public const int SetInformation = 512; // 0x0200 - PROCESS_SET_INFORMATION
             }
 
             public static class Shell

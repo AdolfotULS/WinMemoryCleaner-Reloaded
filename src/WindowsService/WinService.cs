@@ -18,6 +18,9 @@ namespace RamSweep
         private readonly ProcessStartMonitor _processStartMonitor = new ProcessStartMonitor();
         private readonly Timer _timer = new Timer(60000);
         private int _isRunning;
+        private DateTime? _lastPressureEvaluationUtc;
+        private CancellationTokenSource _pressureCancellation;
+        private Thread _pressureThread;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="WinService" /> class.
@@ -94,6 +97,8 @@ namespace RamSweep
         protected override void OnStart(string[] args)
         {
             _timer.Start();
+
+            StartPressureWatch();
         }
 
         /// <summary>
@@ -102,6 +107,98 @@ namespace RamSweep
         protected override void OnStop()
         {
             _timer.Stop();
+
+            StopPressureWatch();
+        }
+
+        /// <summary>
+        /// Starts a thread that waits for the low memory signal of Windows, so an automatic run by memory usage is considered at once
+        /// instead of at the next minute tick.
+        /// </summary>
+        private void StartPressureWatch()
+        {
+            try
+            {
+                var cancellation = new CancellationTokenSource();
+                var token = cancellation.Token;
+
+                _pressureCancellation = cancellation;
+                _pressureThread = new Thread(() =>
+                {
+                    using var signal = MemoryPressureSignal.Create();
+
+                    if (!signal.IsAvailable)
+                        return;
+
+                    while (!signal.WaitForPeriod(token, TimeSpan.FromHours(1), OnLowMemory))
+                    {
+                        // The period only bounds a single wait
+                    }
+                }) { IsBackground = true, Name = "MemoryPressureWatch" };
+
+                _pressureThread.Start();
+            }
+            catch (Exception ex)
+            {
+                Logger.Debug(ex);
+            }
+        }
+
+        /// <summary>
+        /// Stops the low memory watch and closes the notification handle.
+        /// </summary>
+        private void StopPressureWatch()
+        {
+            try
+            {
+                if (_pressureCancellation != null)
+                    _pressureCancellation.Cancel();
+
+                if (_pressureThread != null)
+                    _pressureThread.Join(TimeSpan.FromSeconds(5));
+
+                if (_pressureCancellation != null)
+                    _pressureCancellation.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Logger.Debug(ex);
+            }
+            finally
+            {
+                _pressureCancellation = null;
+                _pressureThread = null;
+            }
+        }
+
+        /// <summary>
+        /// Windows signaled low memory: checks the automatic optimization now (same rules as the timer).
+        /// </summary>
+        private void OnLowMemory()
+        {
+            var nowUtc = DateTime.UtcNow;
+
+            // The signal stays on while memory is low: no run can be due during the effective cooldown or the pause
+            if (!MemoryPressureSignal.ShouldEvaluate(_lastPressureEvaluationUtc, nowUtc, Settings.AutoOptimizationMemoryUsage, _lastAutoOptimizationByMemoryUsage, DateTimeOffset.Now, OptimizationPolicy.LowGainRuns, MemoryPressureSignal.IsSeverePressure, AutoOptimizationPause.IsPaused))
+                return;
+
+            _lastPressureEvaluationUtc = nowUtc;
+
+            if (Interlocked.CompareExchange(ref _isRunning, 1, 0) != 0)
+                return;
+
+            try
+            {
+                OptimizeIfNeeded(true);
+            }
+            catch (Exception ex)
+            {
+                Logger.Error(ex);
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _isRunning, 0);
+            }
         }
 
         /// <summary>
@@ -118,7 +215,7 @@ namespace RamSweep
 
             try
             {
-                OptimizeIfNeeded();
+                OptimizeIfNeeded(false);
             }
             catch (Exception ex)
             {
@@ -134,39 +231,60 @@ namespace RamSweep
         /// <summary>
         /// Updates the memory info and runs an automatic optimization when its conditions are met
         /// </summary>
-        private void OptimizeIfNeeded()
+        /// <param name="lowMemorySignaled">Whether Windows signaled low memory: then the settings, the priority, the pause (already checked)
+        /// and the started apps are left to the timer, and only a due interval or memory usage run starts.</param>
+        private void OptimizeIfNeeded(bool lowMemorySignaled)
         {
-            // Settings (reloaded on every check so changes made in the app apply without restarting the service; it is a cheap registry read)
-            Settings.Load();
+            if (!lowMemorySignaled)
+            {
+                // Settings (reloaded on every check so changes made in the app apply without restarting the service; it is a cheap registry read)
+                Settings.Load();
 
-            // App priority
-            App.SetPriority(Settings.RunOnPriority);
+                // App priority
+                App.SetPriority(Settings.RunOnPriority);
+            }
 
             // Update memory info
             _computer.Memory = _computerService.Memory;
 
+            // Interval | Memory usage (same policy as the app)
+            Enums.Memory.Optimization.Reason? reason = null;
+
+            if (lowMemorySignaled)
+            {
+                reason = OptimizationPolicy.GetDueReason(_computer.Memory, _lastAutoOptimizationByInterval, _lastAutoOptimizationByMemoryUsage, true);
+
+                if (!reason.HasValue)
+                    return;
+
+                Logger.Debug("Windows signaled low memory: automatic optimization now");
+            }
+
             // Process activity (CPU time per process), so automatic runs trim only idle processes in the service too
             ProcessActivityTracker.Current.Sample();
 
-            // Paused (/Pause, tray menu): no automatic optimizations. The started apps are still read, so they do not trigger one when it resumes
-            if (AutoOptimizationPause.IsPaused())
+            if (!lowMemorySignaled)
             {
-                _processStartMonitor.Check();
-                return;
+                // Paused (/Pause, tray menu): no automatic optimizations. The started apps are still read, so they do not trigger one when it resumes
+                if (AutoOptimizationPause.IsPaused())
+                {
+                    _processStartMonitor.Check();
+                    return;
+                }
+
+                reason = OptimizationPolicy.GetDueReason(_computer.Memory, _lastAutoOptimizationByInterval, _lastAutoOptimizationByMemoryUsage, false);
+
+                var startedProcess = _processStartMonitor.Check();
+
+                if (!reason.HasValue && startedProcess != null)
+                {
+                    Logger.Debug("Automatic optimization: " + startedProcess + " started");
+                    reason = Enums.Memory.Optimization.Reason.ProcessStart;
+                }
+
+                if (!reason.HasValue)
+                    return;
             }
-
-            // Interval | Memory usage (same policy as the app)
-            var reason = OptimizationPolicy.GetDueReason(_computer.Memory, _lastAutoOptimizationByInterval, _lastAutoOptimizationByMemoryUsage);
-            var startedProcess = _processStartMonitor.Check();
-
-            if (!reason.HasValue && startedProcess != null)
-            {
-                Logger.Debug("Automatic optimization: " + startedProcess + " started");
-                reason = Enums.Memory.Optimization.Reason.ProcessStart;
-            }
-
-            if (!reason.HasValue)
-                return;
 
             // Hard page fault rate right now (a short window, not the average of the one-minute tick): automatic runs skip the working set while apps page in
             if ((Settings.MemoryAreas & Enums.Memory.Areas.WorkingSet) != 0)

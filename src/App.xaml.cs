@@ -127,6 +127,16 @@ namespace RamSweep
         {
             if (disposing)
             {
+                // Give back what the efficiency mode took from other apps, before the log closes
+                try
+                {
+                    BackgroundEfficiency.Current.RestoreAll(true);
+                }
+                catch
+                {
+                    // ignored
+                }
+
                 Logger.Dispose();
 
                 try
@@ -224,6 +234,7 @@ namespace RamSweep
             AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
             AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
             Dispatcher.UnhandledException += OnDispatcherUnhandledException;
+            SessionEnding += OnSessionEnding;
         }
 
         private void Initialize()
@@ -686,6 +697,17 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Called when the user signs out or Windows shuts down.
+        /// </summary>
+        /// <param name="sender">The sender.</param>
+        /// <param name="e">The <see cref="SessionEndingCancelEventArgs" /> instance containing the event data.</param>
+        private static void OnSessionEnding(object sender, SessionEndingCancelEventArgs e)
+        {
+            // Sign out or shut down: give back what the efficiency mode took from other apps, and demote nothing more
+            BackgroundEfficiency.Current.RestoreAll(true);
+        }
+
+        /// <summary>
         /// Called when [process exit].
         /// </summary>
         /// <param name="sender">The sender.</param>
@@ -845,6 +867,9 @@ namespace RamSweep
                         using (var currentProcess = Process.GetCurrentProcess())
                             NativeMethods.AllowSetForegroundWindow(currentProcess.Id);
 
+                        // Efficiency mode: give back what a previous run left demoted (it crashed or was killed)
+                        BackgroundEfficiency.Current.RestoreAll();
+
                         // App startup shortcut
                         Helper.StartMenuShortcut(Settings.CreateStartMenuShortcut);
 
@@ -997,6 +1022,11 @@ namespace RamSweep
                 Logger.Error(exception);
             else
                 Logger.Error(Convert.ToString(e.ExceptionObject, CultureInfo.InvariantCulture));
+
+            // Best effort: the process is going down, so give back what the efficiency mode took from other apps
+            // (whatever cannot be restored now stays stored and is restored on the next start)
+            if (e.IsTerminating)
+                BackgroundEfficiency.Current.RestoreAll(true);
         }
 
         /// <summary>

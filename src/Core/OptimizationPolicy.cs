@@ -65,10 +65,12 @@ namespace RamSweep
         /// <param name="memory">The current memory info.</param>
         /// <param name="lastByInterval">The last automatic optimization by interval.</param>
         /// <param name="lastByMemoryUsage">The last automatic optimization by memory usage.</param>
+        /// <param name="lowMemorySignaled">Whether Windows signaled low memory (<see cref="MemoryPressureSignal" />): it meets the memory usage
+        /// condition while the memory usage trigger is on; the cooldown, back-off and fullscreen rules still apply.</param>
         /// <returns>The reason (<see cref="Enums.Memory.Optimization.Reason.Schedule" /> or <see cref="Enums.Memory.Optimization.Reason.LowMemory" />), or <c>null</c> when nothing is due.</returns>
-        public static Enums.Memory.Optimization.Reason? GetDueReason(Memory? memory, DateTimeOffset lastByInterval, DateTimeOffset lastByMemoryUsage)
+        public static Enums.Memory.Optimization.Reason? GetDueReason(Memory? memory, DateTimeOffset lastByInterval, DateTimeOffset lastByMemoryUsage, bool lowMemorySignaled = false)
         {
-            return GetDueReason(memory, lastByInterval, lastByMemoryUsage, LowGainRuns);
+            return GetDueReason(memory, lastByInterval, lastByMemoryUsage, LowGainRuns, lowMemorySignaled);
         }
 
         /// <summary>
@@ -79,8 +81,9 @@ namespace RamSweep
         /// <param name="lastByInterval">The last automatic optimization by interval.</param>
         /// <param name="lastByMemoryUsage">The last automatic optimization by memory usage.</param>
         /// <param name="lowGainRuns">The consecutive automatic runs that freed little memory.</param>
+        /// <param name="lowMemorySignaled">Whether Windows signaled low memory.</param>
         /// <returns>The reason, or <c>null</c> when nothing is due.</returns>
-        internal static Enums.Memory.Optimization.Reason? GetDueReason(Memory? memory, DateTimeOffset lastByInterval, DateTimeOffset lastByMemoryUsage, int lowGainRuns)
+        internal static Enums.Memory.Optimization.Reason? GetDueReason(Memory? memory, DateTimeOffset lastByInterval, DateTimeOffset lastByMemoryUsage, int lowGainRuns, bool lowMemorySignaled = false)
         {
             Enums.Memory.Optimization.Reason? reason = null;
             var now = DateTimeOffset.Now;
@@ -93,8 +96,7 @@ namespace RamSweep
             }
             // Memory usage
             else if (Settings.AutoOptimizationMemoryUsage > 0 &&
-                memory != null &&
-                memory.Physical.Free.Percentage < Settings.AutoOptimizationMemoryUsage &&
+                (lowMemorySignaled || (memory != null && memory.Physical.Free.Percentage < Settings.AutoOptimizationMemoryUsage)) &&
                 now.Subtract(lastByMemoryUsage) >= GetMemoryUsageCooldown(Constants.App.AutoOptimizationMemoryUsageInterval, lowGainRuns, IsSevereMemoryPressure(memory)))
             {
                 reason = Enums.Memory.Optimization.Reason.LowMemory;

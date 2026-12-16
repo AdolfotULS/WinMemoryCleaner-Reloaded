@@ -66,7 +66,12 @@ namespace RamSweep
                     LowMemory,
                     Manual,
                     Schedule,
-                    ProcessStart
+                    ProcessStart,
+
+                    /// <summary>
+                    /// Away-time maintenance (<see cref="AwayMaintenancePolicy" />): the user has been away and memory is under pressure
+                    /// </summary>
+                    Away
                 }
 
                 /// <summary>
