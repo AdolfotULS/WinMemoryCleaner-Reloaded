@@ -51,6 +51,7 @@
   "ExportDiagnostics": "診断をエクスポート",
   "FilterApps": "アプリを絞り込む",
   "FontSize": "フォントサイズ",
+  "FontSizeFollowsWindows": "Windows の文字サイズを使用",
   "Free": "フリー",
   "FreeAppMemory": "メモリを解放",
   "GarbageCollector": "ガベージ コレクター",

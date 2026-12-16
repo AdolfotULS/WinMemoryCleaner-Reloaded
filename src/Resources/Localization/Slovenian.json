@@ -51,6 +51,7 @@
   "ExportDiagnostics": "izvozi diagnostiko",
   "FilterApps": "filtriraj aplikacije",
   "FontSize": "velikost pisave",
+  "FontSizeFollowsWindows": "uporabi velikost besedila sistema Windows",
   "Free": "prosto",
   "FreeAppMemory": "sprosti pomnilnik",
   "GarbageCollector": "zbiralnik smeti",

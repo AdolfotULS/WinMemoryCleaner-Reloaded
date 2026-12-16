@@ -2,6 +2,14 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.40
+
+**2026-12-16**
+
+- The font size follows the Windows text size (Settings > Accessibility > Text size) by default, so it matches the rest of Windows: 12 at 100 %, larger if you made Windows text bigger. Moving the font size slider switches to your own size, and the new "Use the Windows text size" option goes back. The slider now goes down to 10
+- On the first start, the language is the Windows display language (for example Spanish), then the regional format, instead of the regional format only
+- The tests no longer read or write the app's real settings, which could leave an installed RamSweep in another language
+
 ### 3.0.39
 
 **2026-12-16**

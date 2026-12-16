@@ -51,6 +51,7 @@
   "ExportDiagnostics": "експорт на диагностика",
   "FilterApps": "филтър на приложения",
   "FontSize": "размер на шрифта",
+  "FontSizeFollowsWindows": "използване на размера на текста от Windows",
   "Free": "свободна",
   "FreeAppMemory": "освобождаване на памет",
   "GarbageCollector": "боклукчия",

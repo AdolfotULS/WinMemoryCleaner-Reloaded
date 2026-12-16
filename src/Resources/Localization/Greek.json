@@ -51,6 +51,7 @@
   "ExportDiagnostics": "εξαγωγή διαγνωστικών",
   "FilterApps": "φιλτράρισμα εφαρμογών",
   "FontSize": "μέγεθος γραμματοσειράς",
+  "FontSizeFollowsWindows": "χρήση του μεγέθους κειμένου των Windows",
   "Free": "ελεύθερη",
   "FreeAppMemory": "απελευθέρωση μνήμης",
   "GarbageCollector": "συλλέκτης απορριμμάτων",

@@ -19,7 +19,7 @@ namespace RamSweep
         private string _close, _closeAfterOptimization, _closeToTheNotificationArea, _collapse, _combinedPageList, _createStartMenuShortcut;
         private string _dangerLevel;
         private string _error, _errorAdminPrivilegeRequired, _errorCanNotSaveLog, _errorMemoryAreaOptimizationNotSupported, _errorResetCommand, _everyHour, _exit, _expand;
-        private string _fontSize, _free;
+        private string _fontSize, _fontSizeFollowsWindows, _free;
         private string _garbageCollector;
         private string _help, _hotkeyIsInUseByOperatingSystem;
         private string _invalid, _language, _later;
@@ -227,6 +227,13 @@ namespace RamSweep
         {
             get { return _dangerLevel; }
             private set { _dangerLevel = value.Capitalize(); }
+        }
+
+        [DataMember]
+        public string FontSizeFollowsWindows
+        {
+            get { return _fontSizeFollowsWindows; }
+            private set { _fontSizeFollowsWindows = value.Capitalize(); }
         }
 
         [DataMember]

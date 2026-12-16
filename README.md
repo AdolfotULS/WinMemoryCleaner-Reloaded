@@ -48,6 +48,7 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 - **Tabbed window.** Memory, Automation, Tray icon and Settings tabs, with presets on top and the memory bars and Optimize button always at the bottom. Process lists as removable chips. Compact mode keeps the preset selector next to Optimize. Long translations wrap instead of being cut, and every control has a name for screen readers.
 - **Tray color picker.** Pick any tray icon color with a saturation and brightness square, a hue bar, the five default swatches or a `#RRGGBB` code. Works with the keyboard (arrows, Enter, Escape), and Reset goes back to the default. Colors saved by earlier versions read the same.
 - **Better UI.** Tooltips per memory area (translated), last result on the Optimize button, add excluded apps by `.exe`, the window reopens where you left it, sharper tray text on high-DPI.
+- **Follows Windows.** The font size follows the Windows text size unless you pick your own, and the first start uses the Windows display language.
 - **Languages.** Added Tamil, Serbian split into Cyrillic and Latin, Korean updated. 32 in total.
 
 ### Engineering

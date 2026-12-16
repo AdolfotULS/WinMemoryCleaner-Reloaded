@@ -51,6 +51,7 @@
   "ExportDiagnostics": "експорт діагностики",
   "FilterApps": "фільтр застосунків",
   "FontSize": "розмір шрифту",
+  "FontSizeFollowsWindows": "використовувати розмір тексту Windows",
   "Free": "вільно",
   "FreeAppMemory": "звільнити пам'ять",
   "GarbageCollector": "збирач сміття",

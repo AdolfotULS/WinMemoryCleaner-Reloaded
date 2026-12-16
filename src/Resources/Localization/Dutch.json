@@ -51,6 +51,7 @@
   "ExportDiagnostics": "diagnose exporteren",
   "FilterApps": "apps filteren",
   "FontSize": "lettergrootte",
+  "FontSizeFollowsWindows": "tekstgrootte van Windows gebruiken",
   "Free": "vrij",
   "FreeAppMemory": "geheugen vrijmaken",
   "GarbageCollector": "garbage collector",

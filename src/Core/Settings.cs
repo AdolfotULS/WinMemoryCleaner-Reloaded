@@ -113,6 +113,11 @@ namespace RamSweep
 
         public static double FontSize { get; set; }
 
+        /// <summary>
+        /// Whether the font size follows the Windows text size (Settings > Accessibility > Text size) instead of <see cref="FontSize" />.
+        /// </summary>
+        public static bool FontSizeFollowsWindows { get; set; }
+
         public static string Language { get; set; }
 
         public static Enums.Memory.Areas MemoryAreas { get; set; }
@@ -513,6 +518,7 @@ namespace RamSweep
             CreateStartMenuShortcut = true;
             ExcludeForegroundApp = true;
             FontSize = 14;
+            FontSizeFollowsWindows = true;
             Language = Constants.Windows.Locale.Name.English;
             MemoryAreas = Enums.Memory.Areas.CombinedPageList | Enums.Memory.Areas.ModifiedFileCache | Enums.Memory.Areas.ModifiedPageList | Enums.Memory.Areas.RegistryCache | Enums.Memory.Areas.StandbyList | Enums.Memory.Areas.SystemFileCache | Enums.Memory.Areas.WorkingSet;
             OptimizationKey = Key.M;
@@ -574,6 +580,7 @@ namespace RamSweep
                     CreateStartMenuShortcut = ReadBool(key, Helper.NameOf(() => CreateStartMenuShortcut), CreateStartMenuShortcut);
                     ExcludeForegroundApp = ReadBool(key, Helper.NameOf(() => ExcludeForegroundApp), ExcludeForegroundApp);
                     FontSize = ReadDouble(key, Helper.NameOf(() => FontSize), FontSize);
+                    FontSizeFollowsWindows = ReadBool(key, Helper.NameOf(() => FontSizeFollowsWindows), FontSizeFollowsWindows);
                     Language = ReadString(key, Helper.NameOf(() => Language), Language);
 
                     var memoryAreas = ReadEnum(key, Helper.NameOf(() => MemoryAreas), MemoryAreas);
@@ -611,22 +618,14 @@ namespace RamSweep
                 {
                     isFirstRun = true;
 
-                    // Smart language setter for the first run
-                    var culture = CultureInfo.CurrentCulture;
-                    var languages = Localizer.Languages.Select(language => language.Name).ToList();
+                    // First run: the Windows display language, then the regional format
+                    var windowsLanguage = Localizer.GetWindowsLanguageName(Localizer.Languages.Select(language => language.Name), CultureInfo.CurrentUICulture, CultureInfo.CurrentCulture);
 
-                    do
+                    if (windowsLanguage != null)
                     {
-                        if (languages.Contains(culture.Name, StringComparer.OrdinalIgnoreCase))
-                        {
-                            Localizer.Language = new Language(culture);
-                            Language = culture.Name;
-                            break;
-                        }
-
-                        culture = culture.Parent;
+                        Localizer.Language = new Language(new CultureInfo(windowsLanguage));
+                        Language = windowsLanguage;
                     }
-                    while (culture.LCID != CultureInfo.InvariantCulture.LCID);
                 }
             }
             catch (Exception e)
@@ -687,6 +686,7 @@ namespace RamSweep
                     key.SetValue(Helper.NameOf(() => CreateStartMenuShortcut), CreateStartMenuShortcut ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => ExcludeForegroundApp), ExcludeForegroundApp ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => FontSize), FontSize.ToString(CultureInfo.InvariantCulture));
+                    key.SetValue(Helper.NameOf(() => FontSizeFollowsWindows), FontSizeFollowsWindows ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => Language), Language);
                     key.SetValue(Helper.NameOf(() => MemoryAreas), (int)MemoryAreas);
                     key.SetValue(Helper.NameOf(() => OptimizationKey), (int)OptimizationKey);

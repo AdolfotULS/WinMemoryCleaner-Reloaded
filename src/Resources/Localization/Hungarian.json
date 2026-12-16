@@ -51,6 +51,7 @@
   "ExportDiagnostics": "diagnosztika exportálása",
   "FilterApps": "alkalmazások szűrése",
   "FontSize": "betűméret",
+  "FontSizeFollowsWindows": "a Windows szövegméretének használata",
   "Free": "szabad memória",
   "FreeAppMemory": "memória felszabadítása",
   "GarbageCollector": "szemétgyűjtő",

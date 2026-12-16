@@ -51,6 +51,7 @@
   "ExportDiagnostics": "ส่งออกข้อมูลวินิจฉัย",
   "FilterApps": "กรองแอป",
   "FontSize": "ขนาดตัวอักษร",
+  "FontSizeFollowsWindows": "ใช้ขนาดข้อความของ Windows",
   "Free": "ว่าง",
   "FreeAppMemory": "คืนหน่วยความจำ",
   "GarbageCollector": "ตัวรวบรวมขยะ",

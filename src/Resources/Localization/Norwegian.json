@@ -51,6 +51,7 @@
   "ExportDiagnostics": "eksporter diagnostikk",
   "FilterApps": "filtrer apper",
   "FontSize": "skriftstørrelse",
+  "FontSizeFollowsWindows": "bruk tekststørrelsen i Windows",
   "Free": "ledig",
   "FreeAppMemory": "frigjør minne",
   "GarbageCollector": "søppelsamler",

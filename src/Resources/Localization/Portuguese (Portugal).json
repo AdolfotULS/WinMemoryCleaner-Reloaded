@@ -51,6 +51,7 @@
   "ExportDiagnostics": "exportar diagnóstico",
   "FilterApps": "filtrar aplicações",
   "FontSize": "tamanho do tipo de letra",
+  "FontSizeFollowsWindows": "utilizar o tamanho do texto do Windows",
   "Free": "livre",
   "FreeAppMemory": "libertar memória",
   "GarbageCollector": "coletor de lixo",

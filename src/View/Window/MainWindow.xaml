@@ -969,12 +969,18 @@
                                     <Slider AutomationProperties.Name="{Binding Path=(local:Localizer.String).FontSize}"
                                             IsSnapToTickEnabled="True"
                                             Margin="0, 6, 0, 0"
-                                            Maximum="18"
-                                            Minimum="12"
+                                            Maximum="{x:Static local:TypeScale.MaximumFontSize}"
+                                            Minimum="{x:Static local:TypeScale.MinimumFontSize}"
                                             Name="FontSizeSlider"
                                             TickFrequency="1"
                                             Value="{Binding FontSize}"
                                             VerticalAlignment="Center" />
+                                    <CheckBox AutomationProperties.Name="{Binding Path=(local:Localizer.String).FontSizeFollowsWindows}"
+                                              IsChecked="{Binding FontSizeFollowsWindows}"
+                                              Margin="0, 8, 0, 0">
+                                        <TextBlock Text="{Binding Path=(local:Localizer.String).FontSizeFollowsWindows}"
+                                                   TextWrapping="Wrap" />
+                                    </CheckBox>
                                 </StackPanel>
                                 <StackPanel Grid.Column="4">
                                     <TextBlock Style="{StaticResource FieldLabel}"

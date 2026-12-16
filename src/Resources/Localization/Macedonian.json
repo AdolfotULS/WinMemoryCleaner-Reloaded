@@ -51,6 +51,7 @@
   "ExportDiagnostics": "извези дијагностика",
   "FilterApps": "филтрирај апликации",
   "FontSize": "големина на фонт",
+  "FontSizeFollowsWindows": "користи ја големината на текстот од Windows",
   "Free": "слободно",
   "FreeAppMemory": "ослободи меморија",
   "GarbageCollector": "собирач на ѓубре",
