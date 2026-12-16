@@ -1,2 +1,4 @@
 User-agent: *
+Allow: /
+
 Sitemap: https://adolfotuls.github.io/ram-sweep/sitemap.xml

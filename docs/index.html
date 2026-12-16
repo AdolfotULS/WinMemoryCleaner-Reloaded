@@ -2,7 +2,7 @@
 <html class="scroll-smooth" lang="en">
 
 <head>
-    <title>RamSweep: free RAM cleaner for Windows</title>
+    <title>RamSweep: Free RAM Cleaner &amp; Memory Optimizer for Windows 11, 10, 7</title>
     <link href="./assets/images/ramsweep.ico" rel="icon" sizes="any">
     <link href="./assets/images/ramsweep.png" rel="icon" type="image/png">
     <meta charset="UTF-8">
@@ -19,35 +19,61 @@
     <meta content="#070E17" name="theme-color">
     <meta content="strict-origin-when-cross-origin" name="referrer">
     <meta content="AdolfotULS" name="author">
-    <meta content="RamSweep is a free, portable RAM cleaner for Windows 7 to 11. It frees the standby list, working set and file cache with native Windows functions. Open source, no installer." name="description">
-    <meta content="RAM cleaner, memory cleaner, Windows optimization, free software, open source, memory management, PC performance, foss, memory-management, memory-optimization, windows-optimization-tool, admin" name="keywords">
+    <meta content="Free up RAM on Windows 11, 10 and 7. RamSweep is a free, open-source memory cleaner that clears the standby list, working sets and file cache. Portable .exe, no installer, no ads." name="description">
+    <meta content="index, follow, max-image-preview:large, max-snippet:-1" name="robots">
 
     <link href="https://adolfotuls.github.io/ram-sweep/" rel="canonical">
-    <meta content="RamSweep is a free, portable RAM cleaner for Windows 7 to 11. It frees the standby list, working set and file cache with native Windows functions. Open source, no installer." property="og:description">
+    <meta content="Free up RAM on Windows 11, 10 and 7. RamSweep is a free, open-source memory cleaner that clears the standby list, working sets and file cache. Portable .exe, no installer, no ads." property="og:description">
     <meta content="https://adolfotuls.github.io/ram-sweep/assets/images/ramsweep-social.png" property="og:image">
+    <meta content="RamSweep app window with memory bars and the Optimize button" property="og:image:alt">
+    <meta content="en_US" property="og:locale">
     <meta content="RamSweep" property="og:site_name">
-    <meta content="RamSweep: free RAM cleaner for Windows" property="og:title">
+    <meta content="RamSweep: Free RAM Cleaner &amp; Memory Optimizer for Windows" property="og:title">
     <meta content="website" property="og:type">
     <meta content="https://adolfotuls.github.io/ram-sweep/" property="og:url">
 
     <meta content="summary_large_image" name="twitter:card">
-    <meta content="RamSweep is a free, portable RAM cleaner for Windows 7 to 11. It frees the standby list, working set and file cache with native Windows functions. Open source, no installer." name="twitter:description">
+    <meta content="Free up RAM on Windows 11, 10 and 7. RamSweep is a free, open-source memory cleaner that clears the standby list, working sets and file cache. Portable .exe, no installer, no ads." name="twitter:description">
     <meta content="https://adolfotuls.github.io/ram-sweep/assets/images/ramsweep-social.png" name="twitter:image">
-    <meta content="RamSweep: free RAM cleaner for Windows" name="twitter:title">
+    <meta content="RamSweep: Free RAM Cleaner &amp; Memory Optimizer for Windows" name="twitter:title">
 
     <script type="application/ld+json">
     {
       "@context":"https://schema.org",
-      "@type":"SoftwareApplication",
-      "name":"RamSweep",
-      "applicationCategory":"Utility",
-      "operatingSystem":"Windows",
-      "url":"https://adolfotuls.github.io/ram-sweep/",
-      "description":"RamSweep is a free, portable RAM cleaner for Windows 7 to 11. It frees the standby list, working set and file cache with native Windows functions. Open source, no installer.",
-      "license":"https://github.com/AdolfotULS/ram-sweep/blob/main/LICENSE",
-      "author":{"@type":"Person","name":"AdolfotULS"},
-      "downloadUrl":"https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe",
-      "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}
+      "@graph":[
+        {
+          "@type":"SoftwareApplication",
+          "@id":"https://adolfotuls.github.io/ram-sweep/#app",
+          "name":"RamSweep",
+          "alternateName":["WinMemoryCleaner-Reloaded","RamSweep RAM cleaner"],
+          "applicationCategory":"UtilitiesApplication",
+          "applicationSubCategory":"Memory optimizer",
+          "operatingSystem":"Windows 11, Windows 10, Windows 8.1, Windows 7 SP1",
+          "url":"https://adolfotuls.github.io/ram-sweep/",
+          "description":"RamSweep is a free, open-source RAM cleaner and memory optimizer for Windows 7 SP1 to 11. It clears the standby list, working sets and file cache with documented Windows API calls. Portable, no installer, no ads.",
+          "image":"https://adolfotuls.github.io/ram-sweep/assets/images/ramsweep-social.png",
+          "screenshot":"https://adolfotuls.github.io/ram-sweep/assets/images/main-window.png",
+          "featureList":["Clear the standby list","Trim process working sets","Flush the system and modified file cache","Automatic optimization by interval, free memory threshold or app start","Global hotkey","Command line and Windows service","32 languages"],
+          "isAccessibleForFree":true,
+          "license":"https://www.gnu.org/licenses/gpl-3.0.html",
+          "softwareRequirements":".NET Framework 4.8, or none with RamSweep-SelfContained.exe",
+          "author":{"@type":"Person","name":"AdolfotULS","url":"https://github.com/AdolfotULS"},
+          "codeRepository":"https://github.com/AdolfotULS/ram-sweep",
+          "downloadUrl":"https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe",
+          "installUrl":"https://github.com/AdolfotULS/ram-sweep/releases/latest",
+          "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}
+        },
+        {
+          "@type":"FAQPage",
+          "mainEntity":[
+            {"@type":"Question","name":"How do I free up RAM on Windows 11 or 10?","acceptedAnswer":{"@type":"Answer","text":"Download RamSweep.exe, run it as administrator and press Optimize. It clears the standby list, trims the working sets of running apps and flushes the file cache, which returns that memory to the free pool."}},
+            {"@type":"Question","name":"How do I clear standby memory in Windows?","acceptedAnswer":{"@type":"Answer","text":"Turn on Standby list in RamSweep and press Optimize, or run RamSweep.exe /Optimize from the command line. It can also clear the standby list on its own when free memory drops below a level you choose."}},
+            {"@type":"Question","name":"Is RamSweep safe?","acceptedAnswer":{"@type":"Answer","text":"RamSweep only calls documented Windows memory functions. It does not delete files or change system settings. The source is public under GPL-3.0, and each release publishes a SHA256 for every file."}},
+            {"@type":"Question","name":"Does RamSweep need to be installed?","acceptedAnswer":{"@type":"Answer","text":"No. It is a single portable .exe. You can also install it with Scoop."}},
+            {"@type":"Question","name":"How is RamSweep related to Windows Memory Cleaner?","acceptedAnswer":{"@type":"Answer","text":"RamSweep started as a fork of Windows Memory Cleaner by Igor Mundstein and was first called WinMemoryCleaner-Reloaded. It is now an independent project with its own releases, bug fixes, security hardening and new features."}}
+          ]
+        }
+      ]
     }
     </script>
 
@@ -376,6 +402,36 @@
             scroll-margin-top: 80px;
         }
 
+        .faq {
+            display: grid;
+            gap: 0.75rem;
+            margin: 0 auto;
+            max-width: 48rem;
+        }
+
+        .faq details {
+            background: var(--color-bg-raised);
+            border: 1px solid var(--color-border);
+            border-radius: 0.75rem;
+            padding: 1rem 1.25rem;
+        }
+
+        .faq summary {
+            color: var(--color-text-primary);
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .faq summary:focus-visible {
+            outline: 2px solid var(--color-accent);
+            outline-offset: 4px;
+        }
+
+        .faq details p {
+            color: var(--color-text-secondary);
+            margin-top: 0.75rem;
+        }
+
         @media (max-width: 639px) {
             .code-block code {
                 white-space: pre-wrap;
@@ -399,6 +455,7 @@
             <nav aria-label="Main" class="flex gap-1 items-center sm:gap-2">
                 <a class="hidden nav-link sm:inline-flex" href="#screenshots">Screenshots</a>
                 <a class="hidden nav-link sm:inline-flex" href="#features">Features</a>
+                <a class="hidden nav-link sm:inline-flex" href="#faq">FAQ</a>
                 <a aria-label="RamSweep on GitHub" class="inline-flex nav-link" href="https://github.com/AdolfotULS/ram-sweep" rel="noopener" target="_blank">
                     <svg aria-hidden="true" class="size-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 .5a11.5 11.5 0 00-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 015.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0012 .5z"></path></svg>
                 </a>
@@ -574,6 +631,32 @@
             <p class="mt-8 text-muted">
                 Found a bug or want a feature? <a class="link" href="https://github.com/AdolfotULS/ram-sweep/issues" rel="noopener" target="_blank">Open an issue on GitHub</a>.
             </p>
+        </section>
+
+        <section class="section" id="faq">
+            <h2 class="section-title">Frequently asked questions</h2>
+            <div class="faq">
+                <details>
+                    <summary>How do I free up RAM on Windows 11 or 10?</summary>
+                    <p>Download RamSweep.exe, run it as administrator and press Optimize. It clears the standby list, trims the working sets of running apps and flushes the file cache, which returns that memory to the free pool.</p>
+                </details>
+                <details>
+                    <summary>How do I clear standby memory in Windows?</summary>
+                    <p>Turn on Standby list in RamSweep and press Optimize, or run <code class="inline-code">RamSweep.exe /Optimize</code> from the command line. It can also clear the standby list on its own when free memory drops below a level you choose.</p>
+                </details>
+                <details>
+                    <summary>Is RamSweep safe?</summary>
+                    <p>RamSweep only calls documented Windows memory functions. It does not delete files or change system settings. The source is public under GPL-3.0, and each release publishes a SHA256 for every file.</p>
+                </details>
+                <details>
+                    <summary>Does RamSweep need to be installed?</summary>
+                    <p>No. It is a single portable .exe. You can also install it with Scoop.</p>
+                </details>
+                <details>
+                    <summary>How is RamSweep related to Windows Memory Cleaner?</summary>
+                    <p>RamSweep started as a fork of <a class="link" href="https://github.com/IgorMundstein/WinMemoryCleaner" rel="noopener" target="_blank">Windows Memory Cleaner</a> by Igor Mundstein and was first called WinMemoryCleaner-Reloaded. It is now an independent project with its own releases, bug fixes, security hardening and new features.</p>
+                </details>
+            </div>
         </section>
 
     </main>

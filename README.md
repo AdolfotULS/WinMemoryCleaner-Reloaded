@@ -1,4 +1,4 @@
-# RamSweep
+# RamSweep: free RAM cleaner for Windows 11, 10 and 7
 
 **English** · [Español](README.es.md)
 
@@ -6,9 +6,9 @@
 
 **Free, portable RAM cleaner for Windows 7 to 11.** RamSweep frees memory (standby list, working set, file cache, modified pages and more) with documented Windows API calls. Single `.exe`, no installer, no dependencies, open source.
 
-[![](./docs/assets/images/main-window.png)](#ramsweep)
+[![RamSweep main window: memory areas, presets and the Optimize button](./docs/assets/images/main-window.png)](https://adolfotuls.github.io/ram-sweep/)
 
-**[Download the latest release](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe)** · [Changelog](/CHANGELOG.md) · [Command line](#command-line) · [Build](#build-from-source)
+**[Download the latest release](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe)** · [Website](https://adolfotuls.github.io/ram-sweep/) · [Changelog](/CHANGELOG.md) · [Command line](#command-line) · [Build](#build-from-source)
 
 ## Highlights
 
@@ -160,6 +160,10 @@ Test without rebuilding: save the file as `{locale-name}.json` (UTF-8, name from
 </details>
 
 ## FAQ
+
+**How do I free up RAM on Windows 11 or 10?** Run `RamSweep.exe` as administrator and press **Optimize**. It clears the standby list, trims the working sets of running apps and flushes the file cache, so that memory goes back to the free pool.
+
+**How do I clear standby memory?** Turn on **Standby list** and press **Optimize**, or run `RamSweep.exe /Optimize`. RamSweep can also clear it on its own when free memory drops below a level you choose.
 
 **Is this a "RAM booster" scam?** No. Every action is a documented Windows API call, the code is open, and Resource Monitor shows the result. It helps most on 8–16 GB machines or before launching something memory-hungry.
 
