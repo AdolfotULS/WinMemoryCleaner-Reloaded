@@ -31,11 +31,12 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 ### Funciones
 
 - **Optimizar al iniciar una app.** Libera memoria para un juego o una herramienta pesada en cuanto se abre ([upstream #109](https://github.com/IgorMundstein/WinMemoryCleaner/issues/109)).
-- **Omitir la app en uso.** Las optimizaciones automáticas no tocan la app en primer plano, así no se traba ([upstream #131](https://github.com/IgorMundstein/WinMemoryCleaner/issues/131)).
-- **Optimización automática más inteligente.** Se omite mientras hay una app a pantalla completa. La lista standby solo se vacía por encima del tamaño que elijas.
+- **Proteger las apps en uso.** Las optimizaciones automáticas no tocan la app en primer plano, las apps con una ventana visible o que reproducen sonido, las usadas en los últimos 2 minutos ni sus procesos auxiliares, así nada de lo que usas se traba ([upstream #131](https://github.com/IgorMundstein/WinMemoryCleaner/issues/131)).
+- **Optimización automática más inteligente.** Se omite mientras hay una app a pantalla completa. La lista standby solo se vacía por encima del tamaño que elijas. Solo recorta apps inactivas desde hace un rato, espera más cuando una pasada libera poco y no actúa mientras las apps leen memoria del disco.
+- **Modo automático seguro.** Activado por defecto: las optimizaciones automáticas nunca vacían la lista modificada ni la caché del registro, nunca combinan páginas y solo vacían la standby de baja prioridad salvo que la memoria esté casi llena. Los Working Sets se recortan al final, después de las cachés, para que las apps no vuelvan a leer del disco la memoria recién recortada.
 - **Windows 11.** Detección de la compilación, modo de eficiencia EcoQoS en prioridad baja, estadísticas de memoria comprimida y de las listas standby y modificada.
 - **Tema claro.** Contraste WCAG AA. Sistema, oscuro o claro, sin reiniciar.
-- **Ejecución sin ventana.** `/Optimize[:áreas]`, `/Silent`, `/Pause[:minutos]` y `/Resume`.
+- **Ejecución sin ventana.** `/Optimize[:áreas]`, `/Silent`, `/DryRun`, `/Pause[:minutos]` y `/Resume`.
 - **Pausa y silencio.** Pausa la optimización automática una hora desde la bandeja. Sin notificaciones de Windows durante juegos, presentaciones o Asistente de concentración.
 - **Resultados honestos.** La memoria libre ganada y el cambio de memoria disponible se muestran por separado.
 - **Registros legibles por máquina.** Las entradas del Visor de eventos son una línea de JSON con Event IDs estables, iguales en todos los idiomas.
@@ -107,6 +108,7 @@ Ejecuta como administrador.
 | `/Optimize:StandbyList,WorkingSet /Silent` | Optimiza las áreas indicadas sin abrir la ventana. |
 | `/StandbyList /WorkingSet ...` | Igual, un modificador por área: `/CombinedPageList`, `/ModifiedFileCache`, `/ModifiedPageList`, `/RegistryCache`, `/StandbyList` o `/StandbyListLowPriority`, `/SystemFileCache`, `/WorkingSet`. |
 | `/Install`, `/Uninstall` | Instala o quita el servicio de Windows. El `.exe` debe estar en una carpeta solo para administradores, como `C:\Program Files\RamSweep`. |
+| `/DryRun`, `/DryRun:Manual` | Muestra qué haría una optimización automática (o manual) y por qué se omitiría cada app, sin cambiar nada. Se combina con `/Optimize:áreas`. |
 | `/Pause[:minutos]`, `/Resume` | Pausa la optimización automática (60 minutos por defecto) o la reanuda. Funciona con RamSweep abierto o cerrado. |
 | `/Reset` | Cierra ventanas bloqueadas, restablece la configuración salvo el idioma y desactiva la actualización automática. |
 
