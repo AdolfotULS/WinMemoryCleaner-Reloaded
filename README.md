@@ -31,11 +31,12 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 ### Features
 
 - **Optimize when an app starts.** Free memory for a game or heavy tool the moment it launches ([upstream #109](https://github.com/IgorMundstein/WinMemoryCleaner/issues/109)).
-- **Skip the app in use.** Automatic runs leave the foreground app alone, so it does not stutter ([upstream #131](https://github.com/IgorMundstein/WinMemoryCleaner/issues/131)).
-- **Smarter auto optimization.** Skip while a full-screen app runs. Clear the standby list only above a size you choose.
+- **Protect apps in use.** Automatic runs leave alone the foreground app, apps with a visible window or playing sound, apps used in the last 2 minutes and their helper processes, so nothing you use stutters ([upstream #131](https://github.com/IgorMundstein/WinMemoryCleaner/issues/131)).
+- **Smarter auto optimization.** Skip while a full-screen app runs. Clear the standby list only above a size you choose. Trim only apps idle for a while, back off when a run frees little, and wait while apps read memory back from disk.
+- **Safe automatic mode.** On by default: automatic runs never flush the modified page list or registry cache, never combine pages, and clear only low-priority standby memory unless memory is almost full. Working sets are trimmed last, after the caches, so apps do not read just-trimmed memory back from disk.
 - **Windows 11.** Build detection, EcoQoS efficiency mode in low priority, compressed memory and standby/modified list stats.
 - **Light theme.** WCAG AA contrast. System, dark or light, switched without a restart.
-- **Headless runs.** `/Optimize[:areas]`, `/Silent`, `/Pause[:minutes]` and `/Resume`.
+- **Headless runs.** `/Optimize[:areas]`, `/Silent`, `/DryRun`, `/Pause[:minutes]` and `/Resume`.
 - **Pause and quiet.** Pause automatic optimization for an hour from the tray. No Windows notifications during games, presentations or Focus Assist.
 - **Honest results.** Free memory gained and the change in available memory are reported separately.
 - **Machine-readable logs.** Event Log entries are one line of JSON with stable Event IDs, identical in every language.
@@ -107,6 +108,7 @@ Run as administrator.
 | `/Optimize:StandbyList,WorkingSet /Silent` | Optimize the listed areas without the window. |
 | `/StandbyList /WorkingSet ...` | Same, one switch per area: `/CombinedPageList`, `/ModifiedFileCache`, `/ModifiedPageList`, `/RegistryCache`, `/StandbyList` or `/StandbyListLowPriority`, `/SystemFileCache`, `/WorkingSet`. |
 | `/Install`, `/Uninstall` | Install or remove the Windows service. Needs the `.exe` in an admin-only folder, such as `C:\Program Files\RamSweep`. |
+| `/DryRun`, `/DryRun:Manual` | Show what an automatic (or manual) optimization would do and why each app would be skipped, without changing anything. Combine with `/Optimize:areas`. |
 | `/Pause[:minutes]`, `/Resume` | Pause automatic optimization (60 minutes by default) or resume it. Works with or without RamSweep open. |
 | `/Reset` | Close stuck windows, reset settings except language, turn off auto update. |
 

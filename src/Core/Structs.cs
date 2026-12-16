@@ -111,6 +111,39 @@ namespace RamSweep
                 public long Flags;
             }
 
+            /// <summary>
+            /// SYSTEM_PROCESS_INFORMATION (NtQuerySystemInformation class 5): one entry per process, chained by NextEntryOffset.
+            /// Only the fixed part is declared (the thread entries follow it). Natural alignment matches the native layout
+            /// on both 32-bit (WorkingSetSize at 104) and 64-bit (WorkingSetSize at 144) processes.
+            /// </summary>
+            [StructLayout(LayoutKind.Sequential)]
+            public struct SystemProcessInformation
+            {
+                public uint NextEntryOffset;
+                public uint NumberOfThreads;
+                public long WorkingSetPrivateSize;
+                public uint HardFaultCount;
+                public uint NumberOfThreadsHighWatermark;
+                public ulong CycleTime;
+                public long CreateTime;                     // FILETIME ticks (100 ns)
+                public long UserTime;                       // 100 ns
+                public long KernelTime;                     // 100 ns
+                public ushort ImageNameLength;              // UNICODE_STRING.Length, in bytes
+                public ushort ImageNameMaximumLength;       // UNICODE_STRING.MaximumLength
+                public IntPtr ImageNameBuffer;              // UNICODE_STRING.Buffer
+                public int BasePriority;
+                public IntPtr UniqueProcessId;
+                public IntPtr InheritedFromUniqueProcessId;
+                public uint HandleCount;
+                public uint SessionId;
+                public UIntPtr UniqueProcessKey;
+                public UIntPtr PeakVirtualSize;
+                public UIntPtr VirtualSize;
+                public uint PageFaultCount;
+                public UIntPtr PeakWorkingSetSize;
+                public UIntPtr WorkingSetSize;
+            }
+
             /// <summary>  
             /// Token Privileges structure, used for adjusting token privileges  
             /// </summary>  

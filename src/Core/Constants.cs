@@ -88,6 +88,8 @@ namespace RamSweep
             public static class CommandLineArgument
             {
                 public const string Install = "Install";
+                public const string DryRun = "DryRun";
+                public const string DryRunManual = "Manual"; // /DryRun:Manual simulates a manual run instead of an automatic one
                 public const string Optimize = "Optimize";
                 public const char OptimizeAreasSeparator = ','; // /Optimize:StandbyList,WorkingSet
                 public const char OptimizeValueSeparator = ':';
@@ -243,6 +245,7 @@ namespace RamSweep
 
             public static class NtStatus
             {
+                public const int InfoLengthMismatch = unchecked((int)0xC0000004); // STATUS_INFO_LENGTH_MISMATCH
                 public const int InvalidInfoClass = unchecked((int)0xC0000003); // STATUS_INVALID_INFO_CLASS
                 public const int NotSupported = unchecked((int)0xC00000BB); // STATUS_NOT_SUPPORTED
             }
@@ -292,6 +295,8 @@ namespace RamSweep
                 public const int SystemCombinePhysicalMemoryInformation = 130; // 0x82
                 public const int SystemFileCacheInformation = 21; // 0x15
                 public const int SystemMemoryListInformation = 80; // 0x50
+                public const int SystemPerformanceInformation = 2; // 0x02
+                public const int SystemProcessInformation = 5; // 0x05
                 public const int SystemRegistryReconciliationInformation = 155; // 0x9B
             }
 

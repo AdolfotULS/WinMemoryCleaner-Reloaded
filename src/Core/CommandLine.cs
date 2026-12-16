@@ -11,6 +11,7 @@ namespace RamSweep
     {
         private CommandLine()
         {
+            DryRunReason = Enums.Memory.Optimization.Reason.Schedule;
             StartupType = Enums.StartupType.App;
         }
 
@@ -18,6 +19,16 @@ namespace RamSweep
         /// Gets the arguments with "-" replaced by "/" and trimmed, or <c>null</c> when there are none.
         /// </summary>
         public string[]? Arguments { get; private set; }
+
+        /// <summary>
+        /// Gets a value indicating whether /DryRun was passed: report what an optimization would do, without changing anything.
+        /// </summary>
+        public bool IsDryRun { get; private set; }
+
+        /// <summary>
+        /// Gets the reason the dry run simulates: an automatic run (/DryRun) or a manual one (/DryRun:Manual).
+        /// </summary>
+        public Enums.Memory.Optimization.Reason DryRunReason { get; private set; }
 
         /// <summary>
         /// Gets a value indicating whether an /Optimize value has an invalid memory area.
@@ -100,7 +111,16 @@ namespace RamSweep
                 if (argument.Equals(Constants.App.CommandLineArgument.Silent, StringComparison.OrdinalIgnoreCase))
                     commandLine.IsSilent = true;
 
-                if (commandLine.MemoryAreas != Enums.Memory.Areas.None || commandLine.IsOptimize || commandLine.IsSilent)
+                if (argument.Equals(Constants.App.CommandLineArgument.DryRun, StringComparison.OrdinalIgnoreCase))
+                    commandLine.IsDryRun = true;
+
+                if (argument.Equals(Constants.App.CommandLineArgument.DryRun + Constants.App.CommandLineArgument.OptimizeValueSeparator + Constants.App.CommandLineArgument.DryRunManual, StringComparison.OrdinalIgnoreCase))
+                {
+                    commandLine.IsDryRun = true;
+                    commandLine.DryRunReason = Enums.Memory.Optimization.Reason.Manual;
+                }
+
+                if (commandLine.MemoryAreas != Enums.Memory.Areas.None || commandLine.IsOptimize || commandLine.IsSilent || commandLine.IsDryRun)
                     commandLine.StartupType = Enums.StartupType.Silent;
 
                 if (argument.Equals(Constants.App.CommandLineArgument.Install, StringComparison.OrdinalIgnoreCase))

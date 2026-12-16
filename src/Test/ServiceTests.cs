@@ -25,36 +25,24 @@ namespace RamSweep.Test
             }
 
             [Test]
-            public void AddForegroundExclusion_AddsTheNameWithAndWithoutExe()
-            {
-                var list = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase) { "chrome" };
-
-                ComputerService.AddForegroundExclusion(list, "code");
-
-                CollectionAssert.AreEquivalent(new[] { "chrome", "code", "code.exe" }, list);
-            }
-
-            [TestCase(null)]
-            [TestCase("")]
-            [TestCase("   ")]
-            public void AddForegroundExclusion_NullOrBlank_AddsNothing(string process)
-            {
-                var list = new System.Collections.Generic.HashSet<string>(StringComparer.OrdinalIgnoreCase) { "chrome" };
-
-                ComputerService.AddForegroundExclusion(list, process);
-
-                CollectionAssert.AreEquivalent(new[] { "chrome" }, list);
-            }
-
-            [Test]
-            public void GetOptimizationSteps_WithExcludedProcess_KeepsTheSameSteps()
+            public void GetOptimizationSteps_AutomaticRun_KeepsTheSameSteps()
             {
                 var areas = Enums.Memory.Areas.WorkingSet | Enums.Memory.Areas.StandbyList;
 
-                var withExclusion = _computerService.GetOptimizationSteps(areas, "code").Select(step => step.Area).ToArray();
-                var withoutExclusion = _computerService.GetOptimizationSteps(areas).Select(step => step.Area).ToArray();
+                var automatic = _computerService.GetOptimizationSteps(areas, Enums.Memory.Optimization.Reason.Schedule).Select(step => step.Area).ToArray();
+                var manual = _computerService.GetOptimizationSteps(areas).Select(step => step.Area).ToArray();
 
-                CollectionAssert.AreEqual(withoutExclusion, withExclusion);
+                CollectionAssert.AreEqual(manual, automatic);
+            }
+
+            [Test]
+            public void GetOptimizationSteps_WorkingSetRunsAfterTheStandbyList()
+            {
+                var areas = Enums.Memory.Areas.WorkingSet | Enums.Memory.Areas.StandbyListLowPriority | Enums.Memory.Areas.ModifiedPageList;
+
+                var stepAreas = _computerService.GetOptimizationSteps(areas).Select(step => step.Area).ToArray();
+
+                CollectionAssert.AreEqual(new[] { Enums.Memory.Areas.ModifiedPageList, Enums.Memory.Areas.StandbyListLowPriority, Enums.Memory.Areas.WorkingSet }, stepAreas);
             }
 
             [Test]
@@ -72,13 +60,13 @@ namespace RamSweep.Test
 
                 CollectionAssert.AreEqual(new[]
                 {
-                    Localizer.String.WorkingSet,
-                    Localizer.String.SystemFileCache,
                     Localizer.String.ModifiedPageList,
                     Localizer.String.StandbyList,
+                    Localizer.String.SystemFileCache,
+                    Localizer.String.ModifiedFileCache,
                     Localizer.String.CombinedPageList,
                     Localizer.String.RegistryCache,
-                    Localizer.String.ModifiedFileCache
+                    Localizer.String.WorkingSet
                 }, names);
             }
 
@@ -101,13 +89,13 @@ namespace RamSweep.Test
 
                 CollectionAssert.AreEqual(new[]
                 {
-                    Enums.Memory.Areas.WorkingSet,
-                    Enums.Memory.Areas.SystemFileCache,
                     Enums.Memory.Areas.ModifiedPageList,
                     Enums.Memory.Areas.StandbyList,
+                    Enums.Memory.Areas.SystemFileCache,
+                    Enums.Memory.Areas.ModifiedFileCache,
                     Enums.Memory.Areas.CombinedPageList,
                     Enums.Memory.Areas.RegistryCache,
-                    Enums.Memory.Areas.ModifiedFileCache
+                    Enums.Memory.Areas.WorkingSet
                 }, stepAreas);
             }
 

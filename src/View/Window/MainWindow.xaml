@@ -503,14 +503,37 @@
                                             Value="{Binding StandbyListThreshold}"
                                             VerticalAlignment="Center" />
                                 </StackPanel>
+                                <TextBlock Text="{Binding AutoOptimizationIdleMinutesDescription}"
+                                           TextWrapping="Wrap" />
+                                <Slider AutomationProperties.Name="{Binding AutoOptimizationIdleMinutesDescription}"
+                                        IsSnapToTickEnabled="True"
+                                        Margin="0, 8, 0, 8"
+                                        Maximum="60"
+                                        Minimum="0"
+                                        Name="AutoOptimizationIdleMinutesSlider"
+                                        TickFrequency="1"
+                                        Value="{Binding AutoOptimizationIdleMinutes}"
+                                        VerticalAlignment="Center" />
                                 <CheckBox IsChecked="{Binding SkipAutoOptimizationOnFullScreen}"
                                           Margin="0, 2, 0, 0"
                                           VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Path=(local:Localizer.String).SkipAutoOptimizationOnFullScreen}"
                                                TextWrapping="Wrap" />
                                 </CheckBox>
-                                <CheckBox IsChecked="{Binding ExcludeForegroundApp}"
+                                <CheckBox AutomationProperties.HelpText="{Binding Path=(local:Localizer.String).AutoOptimizationSafeModeDescription}"
+                                          AutomationProperties.Name="{Binding Path=(local:Localizer.String).AutoOptimizationSafeMode}"
+                                          IsChecked="{Binding AutoOptimizationSafeMode}"
                                           Margin="0, 4, 0, 0"
+                                          ToolTip="{Binding Path=(local:Localizer.String).AutoOptimizationSafeModeDescription}"
+                                          VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Path=(local:Localizer.String).AutoOptimizationSafeMode}"
+                                               TextWrapping="Wrap" />
+                                </CheckBox>
+                                <CheckBox AutomationProperties.HelpText="{Binding Path=(local:Localizer.String).ExcludeForegroundAppDescription}"
+                                          AutomationProperties.Name="{Binding Path=(local:Localizer.String).ExcludeForegroundApp}"
+                                          IsChecked="{Binding ExcludeForegroundApp}"
+                                          Margin="0, 4, 0, 0"
+                                          ToolTip="{Binding Path=(local:Localizer.String).ExcludeForegroundAppDescription}"
                                           VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Path=(local:Localizer.String).ExcludeForegroundApp}"
                                                TextWrapping="Wrap" />
