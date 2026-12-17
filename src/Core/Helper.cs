@@ -57,9 +57,18 @@ namespace RamSweep
 #if NETFRAMEWORK
             return new JavaScriptSerializer().Deserialize<T>(obj);
 #else
-            return JsonSerializer.Deserialize<T>(obj)!;
+            return JsonSerializer.Deserialize<T>(obj, JsonOptions)!;
 #endif
         }
+
+#if !NETFRAMEWORK
+        // Like JavaScriptSerializer: case-insensitive names, and non-ASCII text (accents, other scripts) kept readable in the event log
+        private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions
+        {
+            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All),
+            PropertyNameCaseInsensitive = true
+        };
+#endif
 
         /// <summary>
         /// Formats a minified JSON string into a pretty-printed format with proper indentation and line breaks.
@@ -320,7 +329,7 @@ namespace RamSweep
 #if NETFRAMEWORK
             var json = new JavaScriptSerializer().Serialize(obj.ToJson());
 #else
-            var json = JsonSerializer.Serialize(obj.ToJson());
+            var json = JsonSerializer.Serialize(obj.ToJson(), JsonOptions);
 #endif
 
             return minified ? json : FormatJson(json);

@@ -2,6 +2,12 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.45
+
+**2026-12-17**
+
+- The .NET 10 build (`RamSweep-SelfContained.exe` and `RamSweep-Setup-Net10.exe`) writes accents and other non-English text as is in the Windows event log, like the .NET Framework build, instead of escape codes such as `excepción`
+
 ### 3.0.44
 
 **2026-12-17**
