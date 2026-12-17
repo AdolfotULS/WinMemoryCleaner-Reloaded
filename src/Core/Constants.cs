@@ -23,6 +23,7 @@ namespace RamSweep
             public const string Name = "RamSweep";
             public const string Shortcut = "RamSweep.lnk";
             public const string Title = "RamSweep";
+            public const string TrayExecutable = "ramsweep-tray.exe"; // rust/tray, next to the app
             public const string VersionFormat = "{0}.{1}.{2}";
 
             /// <summary>

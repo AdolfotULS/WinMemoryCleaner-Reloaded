@@ -1251,6 +1251,26 @@ namespace RamSweep.Test
             }
 
             [Test]
+            public void GetTaskPath_StartsTheTrayWhenItIsNextToTheApp()
+            {
+                var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+                var app = Path.Combine(folder, "RamSweep.exe");
+                Directory.CreateDirectory(folder);
+
+                try
+                {
+                    Assert.AreEqual(app, StartupTask.GetTaskPath(app));
+
+                    File.WriteAllText(Path.Combine(folder, Constants.App.TrayExecutable), string.Empty);
+                    Assert.AreEqual(Path.Combine(folder, Constants.App.TrayExecutable), StartupTask.GetTaskPath(app));
+                }
+                finally
+                {
+                    Directory.Delete(folder, true);
+                }
+            }
+
+            [Test]
             public void CreateTaskXml_EscapesValuesAndIsValidXml()
             {
                 var xml = StartupTask.CreateTaskXml("Title <&>", @"C:\Tools & Apps\app.exe", "S-1-5-21-1", "Author 'A'", new DateTime(2026, 12, 13, 10, 20, 30), @"DOMAIN\user&name");

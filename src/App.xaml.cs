@@ -948,10 +948,7 @@ namespace RamSweep
                             DependencyInjection.Container.Resolve<INotificationService>().Notify(notification);
                         }
 
-                        // Window mode: the tray process starts with Windows, not this window
-                        if (!IsWindowMode)
-                            RunOnStartup(Settings.RunOnStartup);
-
+                        RunOnStartup(Settings.RunOnStartup);
                         ReleaseMemory();
                         break;
 
