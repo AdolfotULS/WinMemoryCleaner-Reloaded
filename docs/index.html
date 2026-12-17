@@ -69,7 +69,7 @@
             {"@type":"Question","name":"How do I free up RAM on Windows 11 or 10?","acceptedAnswer":{"@type":"Answer","text":"Download RamSweep.exe, run it as administrator and press Optimize. It clears the standby list, trims the working sets of running apps and flushes the file cache, which returns that memory to the free pool."}},
             {"@type":"Question","name":"How do I clear standby memory in Windows?","acceptedAnswer":{"@type":"Answer","text":"Turn on Standby list in RamSweep and press Optimize, or run RamSweep.exe /Optimize from the command line. It can also clear the standby list on its own when free memory drops below a level you choose."}},
             {"@type":"Question","name":"Is RamSweep safe?","acceptedAnswer":{"@type":"Answer","text":"RamSweep only calls documented Windows memory functions. It does not delete files or change system settings. The source is public under GPL-3.0, and each release publishes a SHA256 for every file."}},
-            {"@type":"Question","name":"Does RamSweep need to be installed?","acceptedAnswer":{"@type":"Answer","text":"No. It is a single portable .exe. If you prefer, RamSweep-Setup.exe installs it in Program Files with a Start menu entry and an uninstaller, and you can also install it with Scoop."}},
+            {"@type":"Question","name":"Does RamSweep need to be installed?","acceptedAnswer":{"@type":"Answer","text":"No. It is a single portable .exe. If you prefer, RamSweep-Setup-NetFramework.exe installs it in Program Files with a Start menu entry and an uninstaller, and you can also install it with Scoop."}},
             {"@type":"Question","name":"How is RamSweep related to Windows Memory Cleaner?","acceptedAnswer":{"@type":"Answer","text":"RamSweep started as a fork of Windows Memory Cleaner by Igor Mundstein and was first called WinMemoryCleaner-Reloaded. It is now an independent project with its own releases, bug fixes, security hardening and new features."}}
           ]
         }
@@ -606,7 +606,7 @@
                     <span class="font-medium hidden mt-1 text-sm" data-latest-version></span>
                 </a>
                 <p class="feature-desc mt-3">Portable: run it as administrator, no installation needed.</p>
-                <p class="feature-desc mt-3">Prefer an installer? <a class="link" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup.exe">RamSweep-Setup.exe</a> installs it in Program Files, adds it to the Start menu and lets you uninstall it from Windows Settings. If .NET Framework 4.8 is missing, it downloads and installs it first.</p>
+                <p class="feature-desc mt-3">Prefer an installer? <a class="link" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-NetFramework.exe">RamSweep-Setup-NetFramework.exe</a> installs it in Program Files, adds it to the Start menu and lets you uninstall it from Windows Settings. If .NET Framework 4.8 is missing, it downloads and installs it first. For the .NET 10 build there is <a class="link" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-Net10.exe">RamSweep-Setup-Net10.exe</a> (Windows 10 1607 or later, x64).</p>
 
                 <h3 class="feature-title mb-2 mt-6">Or install with Scoop</h3>
                 <div class="flex flex-col gap-y-2 w-full">
@@ -650,7 +650,7 @@
                 </details>
                 <details>
                     <summary>Does RamSweep need to be installed?</summary>
-                    <p>No. It is a single portable .exe. If you prefer, <a class="link" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup.exe">RamSweep-Setup.exe</a> installs it in Program Files with a Start menu entry and an uninstaller, and you can also install it with Scoop.</p>
+                    <p>No. It is a single portable .exe. If you prefer, <a class="link" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-NetFramework.exe">RamSweep-Setup-NetFramework.exe</a> installs it in Program Files with a Start menu entry and an uninstaller, and you can also install it with Scoop.</p>
                 </details>
                 <details>
                     <summary>How is RamSweep related to Windows Memory Cleaner?</summary>

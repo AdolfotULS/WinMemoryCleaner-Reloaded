@@ -411,4 +411,4 @@ PROMPTS*.md
 design/
 
 # Installer output (installer/RamSweep.iss)
-RamSweep-Setup.exe
+RamSweep-Setup*.exe

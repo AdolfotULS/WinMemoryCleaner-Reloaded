@@ -2,6 +2,12 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.44
+
+**2026-12-17**
+
+- The installers say which runtime they install: `RamSweep-Setup-NetFramework.exe` (the previous `RamSweep-Setup.exe`, .NET Framework 4.8) and the new `RamSweep-Setup-Net10.exe`, which installs the .NET 10 build with the runtime built in (Windows 10 1607 or later, x64). Both install as RamSweep, so installing one replaces the other. The portable `RamSweep.exe` and `RamSweep-SelfContained.exe` keep their names
+
 ### 3.0.43
 
 **2026-12-17**
