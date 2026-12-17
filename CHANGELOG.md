@@ -2,6 +2,12 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.43
+
+**2026-12-17**
+
+- `RamSweep-Setup.exe` installs .NET Framework 4.8 when it is missing (Windows 7, 8.1 and older Windows 10) instead of stopping: it downloads Microsoft's installer, checks that it is the expected file and runs it before installing RamSweep. If Windows needs a restart for .NET, the setup offers it at the end and doesn't start RamSweep before it
+
 ### 3.0.42
 
 **2026-12-17**
