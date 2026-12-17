@@ -416,6 +416,71 @@ namespace RamSweep.Test
         }
 
         [Test]
+        public void ViewModel_AChangeByHandLastsUntilRamSweepStartsAgain()
+        {
+            using (var viewModel = CreateViewModel())
+            {
+                viewModel.SelectedPreset = Find(viewModel, OptimizationPreset.LightName);
+                viewModel.AutoOptimizationInterval = 12;
+
+                // Saved, so the tray and the service use it now
+                Settings.Load();
+                Assert.AreEqual(12, Settings.AutoOptimizationInterval);
+                Assert.AreEqual(OptimizationPreset.LightName, Settings.Preset);
+                Assert.IsTrue(Settings.PresetEdited);
+            }
+
+            // RamSweep starts again (the tray runs /RestorePreset)
+            Assert.IsTrue(PresetStore.RestoreChosen());
+            Settings.Load();
+
+            Assert.AreEqual(BuiltIn(OptimizationPreset.LightName).AutoOptimizationInterval, Settings.AutoOptimizationInterval);
+            Assert.IsFalse(Settings.PresetEdited);
+            Assert.IsFalse(PresetStore.RestoreChosen());
+
+            using (var viewModel = CreateViewModel())
+                Assert.AreEqual(OptimizationPreset.LightName, viewModel.SelectedPreset.Name);
+        }
+
+        [Test]
+        public void ViewModel_ChoosesTheMatchingPresetWhenNoneWasChosen_AndLeavesCustomValuesAlone()
+        {
+            Settings.Preset = string.Empty;
+            Settings.Save();
+
+            using (CreateViewModel())
+                Assert.AreEqual(OptimizationPreset.BalancedName, Settings.Preset);
+
+            // 3.0 with values that match no preset: nothing is chosen, so nothing is undone at the next start
+            Settings.Preset = string.Empty;
+            Settings.AutoOptimizationInterval = 7;
+            Settings.Save();
+
+            using (CreateViewModel())
+                Assert.AreEqual(string.Empty, Settings.Preset);
+
+            Assert.IsFalse(PresetStore.RestoreChosen());
+            Assert.AreEqual(7, Settings.AutoOptimizationInterval);
+        }
+
+        [Test]
+        public void ViewModel_DeletingTheChosenPresetKeepsItsValues()
+        {
+            using var viewModel = CreateViewModel();
+            viewModel.AutoOptimizationInterval = 5;
+            viewModel.NewPresetName = "Five";
+            viewModel.SavePresetCommand.Execute(null);
+            viewModel.AutoOptimizationInterval = 6;
+
+            viewModel.SelectedPreset = Find(viewModel, "Five");
+            viewModel.DeletePresetCommand.Execute(null);
+
+            Assert.AreEqual(5, Settings.AutoOptimizationInterval);
+            Assert.IsFalse(PresetStore.RestoreChosen());
+            Assert.AreEqual(5, Settings.AutoOptimizationInterval);
+        }
+
+        [Test]
         public void ViewModel_ShowsTheLastAppliedPresetWhenTwoPresetsHaveTheSameValues()
         {
             using var viewModel = CreateViewModel();

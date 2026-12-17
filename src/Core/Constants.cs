@@ -96,6 +96,7 @@ namespace RamSweep
                 public const char OptimizeValueSeparator = ':';
                 public const string Pause = "Pause"; // /Pause[:minutes]
                 public const string Reset = "Reset";
+                public const string RestorePreset = "RestorePreset"; // Run by the tray when it starts: applies the chosen preset again
                 public const string Resume = "Resume";
                 public const string Service = "Service";
                 public const string Silent = "Silent";

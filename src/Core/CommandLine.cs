@@ -137,6 +137,9 @@ namespace RamSweep
                 if (argument.Equals(Constants.App.CommandLineArgument.Pause, StringComparison.OrdinalIgnoreCase))
                     commandLine.StartupType = Enums.StartupType.Pause;
 
+                if (argument.Equals(Constants.App.CommandLineArgument.RestorePreset, StringComparison.OrdinalIgnoreCase))
+                    commandLine.StartupType = Enums.StartupType.RestorePreset;
+
                 if (argument.StartsWith(Constants.App.CommandLineArgument.Pause + Constants.App.CommandLineArgument.OptimizeValueSeparator, StringComparison.OrdinalIgnoreCase))
                 {
                     commandLine.StartupType = Enums.StartupType.Pause;

@@ -8,6 +8,7 @@ mod icon;
 mod pipe;
 mod text;
 mod update;
+mod visibility;
 
 use ramsweep_engine::{
     efficiency, pause, quiet,
@@ -17,7 +18,7 @@ use ramsweep_engine::{
 use std::{
     cell::RefCell,
     mem, ptr,
-    sync::atomic::{AtomicU32, Ordering},
+    sync::atomic::{AtomicBool, AtomicU32, Ordering},
 };
 use text::Texts;
 use windows_sys::Win32::{
@@ -61,6 +62,8 @@ struct State {
     /// The hotkey registered now (use, modifiers, key), so it is registered again only when the settings change.
     hotkey: Option<(u32, u32)>,
 }
+
+static ICON_SHOWN: AtomicBool = AtomicBool::new(false);
 
 thread_local! {
     static STATE: RefCell<Option<State>> = const { RefCell::new(None) };
@@ -421,6 +424,13 @@ unsafe extern "system" fn window_proc(
     match message {
         WM_TIMER => {
             refresh(hwnd, NIM_MODIFY);
+            // Windows 11 hides a new exe's icon; the app's icon was visible, so the tray's is shown once Windows lists it
+            if !ICON_SHOWN.load(Ordering::Relaxed)
+                && std::env::current_exe()
+                    .is_ok_and(|exe| visibility::show_icon_once(&exe.to_string_lossy()))
+            {
+                ICON_SHOWN.store(true, Ordering::Relaxed);
+            }
             // The window may have changed the hotkey
             register_hotkey(hwnd);
         }
@@ -500,6 +510,16 @@ fn main() {
             ptr::null(),
             (COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) as u32,
         );
+
+        // RamSweep starts: changes made by hand to the chosen preset end here, so the app applies it again (before the tray
+        // reads the settings). Only when there are any: it costs a .NET start
+        if Settings::load().preset_edited {
+            let restore = run_app(&app, "/RestorePreset");
+            if !restore.is_null() {
+                WaitForSingleObject(restore, 30_000);
+            }
+            close(restore);
+        }
 
         // The icon is drawn at the system small icon size, as the app (system DPI aware)
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_SYSTEM_AWARE);

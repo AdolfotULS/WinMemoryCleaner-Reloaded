@@ -131,6 +131,7 @@ namespace RamSweep
             Package,
             Pause,
             Reset,
+            RestorePreset,
             Resume,
             Service,
             Silent,

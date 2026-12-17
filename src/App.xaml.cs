@@ -918,11 +918,16 @@ namespace RamSweep
                             NativeMethods.AllowSetForegroundWindow(currentProcess.Id);
 
                         // With the tray next to the app, the tray is what stays running: it opens this window on demand
+                        // (and applies the chosen preset again when it starts)
                         if (!IsWindowMode && StartTray())
                         {
                             Shutdown(true);
                             return;
                         }
+
+                        // No tray: this run starts RamSweep, so hand-made changes to the chosen preset end here
+                        if (!IsWindowMode)
+                            PresetStore.RestoreChosen();
 
                         // Efficiency mode: give back what a previous run left demoted (it crashed or was killed).
                         // In window mode the tray demotes and restores: the window must not undo it
@@ -1049,6 +1054,12 @@ namespace RamSweep
                             else
                                 ServiceBase.Run(service);
                         }
+                        break;
+
+                    case Enums.StartupType.RestorePreset:
+                        // Headless, run by the tray when it starts
+                        PresetStore.RestoreChosen();
+                        Environment.Exit(Constants.Windows.SystemErrorCode.ErrorSuccess);
                         break;
 
                     case Enums.StartupType.Pause:

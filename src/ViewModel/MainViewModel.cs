@@ -34,7 +34,6 @@ namespace RamSweep
         private DateTime? _lastPressureEvaluationUtc;
         // The number of the tray's last result this window has seen (window mode)
         private long? _lastTrayResult;
-        private string _lastAppliedPresetName;
         private readonly HashSet<string> _policyPropertyNames;
         private readonly ObservableCollection<OptimizationPreset> _presets = new ObservableCollection<OptimizationPreset>();
         private readonly ProcessStartMonitor _processStartMonitor = new ProcessStartMonitor();
@@ -1057,7 +1056,7 @@ namespace RamSweep
                     if (!preset.MatchesSettings(supportedAreas))
                         continue;
 
-                    if (string.Equals(preset.Name, _lastAppliedPresetName, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(preset.Name, Settings.Preset, StringComparison.OrdinalIgnoreCase))
                         return preset;
 
                     if (match == null)
@@ -1071,7 +1070,7 @@ namespace RamSweep
                 if (value == null)
                     return;
 
-                if (value == SelectedPreset && string.Equals(value.Name, _lastAppliedPresetName, StringComparison.OrdinalIgnoreCase))
+                if (value == SelectedPreset && string.Equals(value.Name, Settings.Preset, StringComparison.OrdinalIgnoreCase))
                     return;
 
                 try
@@ -1079,9 +1078,10 @@ namespace RamSweep
                     IsBusy = true;
 
                     value.ApplyToSettings();
+                    Settings.Preset = value.Name;
+                    Settings.PresetEdited = false;
                     Settings.Save();
 
-                    _lastAppliedPresetName = value.Name;
                     _lastAutoOptimizationByInterval = DateTimeOffset.Now;
                     _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
 
@@ -3165,8 +3165,13 @@ namespace RamSweep
 
                 PresetStore.Delete(preset.Name);
 
-                if (string.Equals(preset.Name, _lastAppliedPresetName, StringComparison.OrdinalIgnoreCase))
-                    _lastAppliedPresetName = null;
+                // The current values stay; the next preset that matches them is chosen (RaisePresetSelectionChanged)
+                if (string.Equals(preset.Name, Settings.Preset, StringComparison.OrdinalIgnoreCase))
+                {
+                    Settings.Preset = string.Empty;
+                    Settings.PresetEdited = false;
+                    Settings.Save();
+                }
 
                 ReloadPresets();
             }
@@ -3215,12 +3220,46 @@ namespace RamSweep
         /// </summary>
         private void RaisePresetSelectionChanged()
         {
+            UpdateChosenPreset();
+
             RaisePropertyChanged(() => SelectedPreset);
             RaisePropertyChanged(() => IsCustomPreset);
             RaisePropertyChanged(() => CanEditSelectedPreset);
             RaisePropertyChanged(() => PresetToolTip);
 
             CommandManager.InvalidateRequerySuggested();
+        }
+
+        /// <summary>
+        /// Keeps <see cref="Settings.Preset" /> and <see cref="Settings.PresetEdited" /> current: a hand-made change marks the chosen
+        /// preset as edited (RamSweep applies it again when it starts), and with no preset chosen (first run, 3.0 or a deleted preset)
+        /// the one that matches the settings is chosen.
+        /// </summary>
+        private void UpdateChosenPreset()
+        {
+            var chosen = _presets.FirstOrDefault(preset => string.Equals(preset.Name, Settings.Preset, StringComparison.OrdinalIgnoreCase));
+
+            if (chosen == null)
+            {
+                var match = SelectedPreset;
+
+                if (match == null)
+                    return;
+
+                Settings.Preset = match.Name;
+                Settings.PresetEdited = false;
+            }
+            else
+            {
+                var edited = !chosen.MatchesSettings(SupportedMemoryAreas);
+
+                if (edited == Settings.PresetEdited)
+                    return;
+
+                Settings.PresetEdited = edited;
+            }
+
+            Settings.Save();
         }
 
         /// <summary>
@@ -3262,7 +3301,8 @@ namespace RamSweep
 
                 PresetStore.Rename(preset.Name, newName);
 
-                _lastAppliedPresetName = newName;
+                Settings.Preset = newName;
+                Settings.Save();
 
                 ReloadPresets();
                 NewPresetName = string.Empty;
@@ -3299,7 +3339,9 @@ namespace RamSweep
 
                 PresetStore.Save(preset);
 
-                _lastAppliedPresetName = preset.Name;
+                Settings.Preset = preset.Name;
+                Settings.PresetEdited = false;
+                Settings.Save();
 
                 ReloadPresets();
                 NewPresetName = string.Empty;
@@ -3323,8 +3365,6 @@ namespace RamSweep
             try
             {
                 IsBusy = true;
-
-                _lastAppliedPresetName = null;
 
                 UnregisterOptimizationHotkey();
 

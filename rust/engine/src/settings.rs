@@ -53,6 +53,8 @@ pub struct Settings {
     pub optimization_key: i32,
     /// WPF `ModifierKeys` bits: Alt 1, Control 2, Shift 4, Windows 8.
     pub optimization_modifiers: u32,
+    /// The chosen preset was changed by hand: the tray has the app apply it again when it starts.
+    pub preset_edited: bool,
     /// Normalized process names (lower case, no ".exe"), sorted.
     pub process_exclusion_list: Vec<String>,
     pub process_start_list: Vec<String>,
@@ -97,6 +99,7 @@ impl Default for Settings {
                 | areas::WORKING_SET,
             optimization_key: 54,      // Key.M
             optimization_modifiers: 3, // Control | Alt
+            preset_edited: false,
             process_exclusion_list: Vec::new(),
             process_start_list: Vec::new(),
             run_on_priority: Priority::Low,
@@ -195,6 +198,7 @@ impl Settings {
                 Some(2) => Priority::High,
                 _ => d.run_on_priority,
             },
+            preset_edited: flag("PresetEdited", d.preset_edited),
             show_optimization_notifications: flag(
                 "ShowOptimizationNotifications",
                 d.show_optimization_notifications,

@@ -163,6 +163,17 @@ namespace RamSweep
         /// </summary>
         public static bool ExcludeForegroundApp { get; set; }
 
+        /// <summary>
+        /// Gets or sets the preset the user chose (its id); empty when none was chosen. Changes made by hand after choosing it last
+        /// until RamSweep starts again, which applies the preset again (<see cref="PresetEdited" />).
+        /// </summary>
+        public static string Preset { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets a value indicating whether the optimization settings were changed by hand after choosing <see cref="Preset" />.
+        /// </summary>
+        public static bool PresetEdited { get; set; }
+
         public static bool RunOnStartup { get; set; }
 
         /// <summary>
@@ -528,6 +539,8 @@ namespace RamSweep
             var processStartList = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
 
             RunOnPriority = Enums.Priority.Low;
+            Preset = string.Empty;
+            PresetEdited = false;
             RunOnStartup = false;
             SelectedTab = 0;
             ShowOptimizationNotifications = true;
@@ -592,6 +605,8 @@ namespace RamSweep
                     OptimizationKey = ReadEnum(key, Helper.NameOf(() => OptimizationKey), OptimizationKey);
                     OptimizationModifiers = ReadEnum(key, Helper.NameOf(() => OptimizationModifiers), OptimizationModifiers);
                     RunOnPriority = ReadEnum(key, Helper.NameOf(() => RunOnPriority), RunOnPriority);
+                    Preset = ReadString(key, Helper.NameOf(() => Preset), Preset);
+                    PresetEdited = ReadBool(key, Helper.NameOf(() => PresetEdited), PresetEdited);
                     RunOnStartup = ReadBool(key, Helper.NameOf(() => RunOnStartup), RunOnStartup);
                     SelectedTab = ReadInt(key, Helper.NameOf(() => SelectedTab), SelectedTab);
                     ShowOptimizationNotifications = ReadBool(key, Helper.NameOf(() => ShowOptimizationNotifications), ShowOptimizationNotifications);
@@ -692,6 +707,8 @@ namespace RamSweep
                     key.SetValue(Helper.NameOf(() => OptimizationKey), (int)OptimizationKey);
                     key.SetValue(Helper.NameOf(() => OptimizationModifiers), (int)OptimizationModifiers);
                     key.SetValue(Helper.NameOf(() => RunOnPriority), (int)RunOnPriority);
+                    key.SetValue(Helper.NameOf(() => Preset), Preset);
+                    key.SetValue(Helper.NameOf(() => PresetEdited), PresetEdited ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => RunOnStartup), RunOnStartup ? 1 : 0);
                     key.SetValue(Helper.NameOf(() => SelectedTab), SelectedTab);
                     key.SetValue(Helper.NameOf(() => ShowOptimizationNotifications), ShowOptimizationNotifications ? 1 : 0);
