@@ -9,7 +9,8 @@ use windows_sys::Win32::{
     Foundation::{FILETIME, SYSTEMTIME},
     Globalization::{
         DATE_SHORTDATE, GetDateFormatEx, GetLocaleInfoEx, GetTimeFormatEx, LCMAP_LINGUISTIC_CASING,
-        LCMAP_UPPERCASE, LCMapStringEx, LOCALE_SENGLISHDISPLAYNAME, TIME_NOSECONDS,
+        LCMAP_UPPERCASE, LCMapStringEx, LOCALE_SDECIMAL, LOCALE_SENGLISHDISPLAYNAME,
+        TIME_NOSECONDS,
     },
     System::{
         SystemInformation::GetLocalTime,
@@ -61,6 +62,25 @@ impl Texts {
         capitalize(
             self.strings.get(key).and_then(Value::as_str).unwrap_or(key),
             &self.locale,
+        )
+    }
+
+    /// A number with at most one decimal, with the language's decimal separator (the format "0.#").
+    pub fn number(&self, value: f64) -> String {
+        // .NET rounds the half away from zero (6.25 is 6.3); f64::round does too, `{:.1}` would not
+        let text = format!("{:.1}", (value * 10.0).round() / 10.0);
+        let text = text.strip_suffix(".0").unwrap_or(&text);
+        let separator = read_text(|buffer, length| unsafe {
+            // SAFETY: the locale outlives the call, which writes at most `length` characters.
+            GetLocaleInfoEx(self.locale.as_ptr(), LOCALE_SDECIMAL, buffer, length)
+        });
+        text.replace(
+            '.',
+            if separator.is_empty() {
+                "."
+            } else {
+                &separator
+            },
         )
     }
 

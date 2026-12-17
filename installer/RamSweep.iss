@@ -1,4 +1,4 @@
-; RamSweep installer (Inno Setup 6). Build: ISCC.exe /DExe=<path to RamSweep.exe> installer\RamSweep.iss
+; RamSweep installer (Inno Setup 6). Build: ISCC.exe /DExe=<path to RamSweep.exe> [/DTray=<path to ramsweep-tray.exe>] installer\RamSweep.iss
 ; It only copies the exe and registers the uninstaller: the app itself manages its service, startup task and Start menu shortcut.
 
 #ifndef Exe
@@ -7,9 +7,9 @@
 #define AppVersion GetVersionNumbersString(Exe)
 
 [Setup]
-; Same id as the app's single-instance mutex, so the setup asks to close a running RamSweep
+; Same id as the app's single-instance mutex, so the setup asks to close a running RamSweep (the app or its tray)
 AppId={{C7F29A45-8B3E-4D2F-9A1C-5E7B2D4F8C6A}
-AppMutex=C7F29A45-8B3E-4D2F-9A1C-5E7B2D4F8C6A
+AppMutex=C7F29A45-8B3E-4D2F-9A1C-5E7B2D4F8C6A,Local\RamSweep.Tray
 AppName=RamSweep
 AppVersion={#AppVersion}
 AppPublisher=AdolfotULS
@@ -46,6 +46,10 @@ Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Files]
 Source: "{#Exe}"; DestDir: "{app}"; DestName: "RamSweep.exe"; Flags: ignoreversion
+#ifdef Tray
+; The tray (rust/tray): RamSweep.exe and the startup task start it when it is next to the app
+Source: "{#Tray}"; DestDir: "{app}"; DestName: "ramsweep-tray.exe"; Flags: ignoreversion
+#endif
 
 [Icons]
 Name: "{userprograms}\RamSweep"; Filename: "{app}\RamSweep.exe"

@@ -200,7 +200,7 @@ pub fn set_increase_privilege(privilege: &str) -> Result<bool, String> {
 }
 
 /// The privilege check every area does first.
-fn require_privilege(privilege: &str) -> Result<(), String> {
+pub fn require_privilege(privilege: &str) -> Result<(), String> {
     if set_increase_privilege(privilege)? {
         Ok(())
     } else {

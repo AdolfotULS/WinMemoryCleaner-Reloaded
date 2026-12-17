@@ -1382,7 +1382,7 @@ namespace RamSweep
                     Settings.BackgroundEfficiencyMode = value;
                     Settings.Save();
 
-                    if (!value)
+                    if (!value && !App.IsWindowMode)
                         BackgroundEfficiency.Current.RestoreAll();
 
                     RaisePropertyChanged();
@@ -2115,7 +2115,7 @@ namespace RamSweep
                 DisposeApps();
 
                 // Give back what the efficiency mode took from other apps, and demote nothing more (the app exits)
-                BackgroundEfficiency.Current.RestoreAll(true);
+                if (!App.IsWindowMode) BackgroundEfficiency.Current.RestoreAll(true);
 
                 if (NotificationService != null)
                     NotificationService.OptimizeRequested -= OnOptimizeRequested;
@@ -2396,10 +2396,14 @@ namespace RamSweep
                     // Auto Optimization
                     // The Windows service already optimizes automatically (same settings), so the app must not do it twice
                     // A stopped or disabled service does not optimize, so the app keeps doing it in that case
-                    if (WinService.Status == Enums.ServiceStatus.Running)
+                    // The tray (window mode) optimizes automatically itself and tells the service
+                    if (App.IsWindowMode || WinService.Status == Enums.ServiceStatus.Running)
                     {
                         // The service runs in session 0 and cannot see the user's fullscreen apps, so the app tells it
-                        OptimizationPolicy.PublishUserBusy();
+                        if (!App.IsWindowMode)
+                            OptimizationPolicy.PublishUserBusy();
+
+                        RefreshPauseState();
                         continue;
                     }
 
@@ -2464,7 +2468,8 @@ namespace RamSweep
 
             _lastPressureEvaluationUtc = nowUtc;
 
-            if (IsBusy || !CanOptimize || WinService.Status == Enums.ServiceStatus.Running)
+            // The tray (window mode) handles the signal itself
+            if (App.IsWindowMode || IsBusy || !CanOptimize || WinService.Status == Enums.ServiceStatus.Running)
                 return;
 
             lock (_lockObject)
@@ -2550,8 +2555,9 @@ namespace RamSweep
                     ProcessActivityTracker.Current.Sample(processes);
                     HardFaultMonitor.Sample();
 
-                    // Busy background apps in efficiency mode while the user is active (app only)
-                    UpdateBackgroundEfficiency(processes);
+                    // Busy background apps in efficiency mode while the user is active (app only; the tray does it in window mode)
+                    if (!App.IsWindowMode)
+                        UpdateBackgroundEfficiency(processes);
 
                     // Skip the refresh while busy, but still wait below (no busy-spin)
                     if (!IsBusy)
@@ -2570,8 +2576,9 @@ namespace RamSweep
                         // Estimate and system status (only while the window shows them)
                         RefreshAppsData();
 
-                        // Away-time maintenance (app only: the service cannot see the user's input)
-                        CheckAwayMaintenance(token);
+                        // Away-time maintenance (app only: the service cannot see the user's input; the tray does it in window mode)
+                        if (!App.IsWindowMode)
+                            CheckAwayMaintenance(token);
                     }
                 }
                 catch (Exception e)
@@ -2993,7 +3000,8 @@ namespace RamSweep
 
             var hotKey = new Hotkey(Settings.OptimizationModifiers, Settings.OptimizationKey);
 
-            IsOptimizationKeyValid = _hotKeyService.Register(hotKey, () => OptimizeAsync(Enums.Memory.Optimization.Reason.Manual));
+            // The tray (window mode) registers the hotkey from the saved settings: registering it here too would fail as in use
+            IsOptimizationKeyValid = App.IsWindowMode || _hotKeyService.Register(hotKey, () => OptimizeAsync(Enums.Memory.Optimization.Reason.Manual));
 
             if (!_isReiniziliating && !IsOptimizationKeyValid)
             {
@@ -3305,7 +3313,7 @@ namespace RamSweep
                 NotificationService.Update(Computer.Memory, IsOptimizationRunning);
 
                 // The defaults turn the efficiency mode off
-                if (!Settings.BackgroundEfficiencyMode)
+                if (!Settings.BackgroundEfficiencyMode && !App.IsWindowMode)
                     BackgroundEfficiency.Current.RestoreAll();
 
                 RaisePropertyChanged(string.Empty);

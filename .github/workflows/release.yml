@@ -193,6 +193,13 @@ jobs:
           Copy-Item -Path "publish\RamSweep.exe" -Destination "RamSweep-SelfContained.exe" -Force
           Write-Host ("RamSweep-SelfContained.exe: {0:N1} MB" -f ((Get-Item "RamSweep-SelfContained.exe").Length / 1MB))
 
+      - name: Build the Rust tray (installed next to RamSweep.exe)
+        shell: pwsh
+        working-directory: rust
+        run: |
+          cargo build --release -p ramsweep-tray
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Stage release EXEs
         shell: pwsh
         run: |
@@ -207,7 +214,7 @@ jobs:
             choco install innosetup -y --no-progress
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          & $iscc "/DExe=$PWD\RamSweep.exe" installer\RamSweep.iss
+          & $iscc "/DExe=$PWD\RamSweep.exe" "/DTray=$PWD\rust\target\release\ramsweep-tray.exe" installer\RamSweep.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Write-Host ("RamSweep-Setup.exe: {0:N1} MB" -f ((Get-Item "RamSweep-Setup.exe").Length / 1MB))
 

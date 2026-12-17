@@ -3,11 +3,16 @@
 //! so what stays in memory is this small process.
 #![windows_subsystem = "windows"]
 
+mod auto;
 mod icon;
-
+mod pipe;
 mod text;
 
-use ramsweep_engine::settings::{self, Settings};
+use ramsweep_engine::{
+    efficiency, pause, quiet,
+    settings::{self, Settings},
+    types::Reason,
+};
 use std::{
     cell::RefCell,
     mem, ptr,
@@ -24,12 +29,19 @@ use windows_sys::Win32::{
         SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX},
         Threading::{CreateMutexW, GetProcessId, WaitForSingleObject},
     },
-    UI::{HiDpi::*, Input::KeyboardAndMouse::IsWindowEnabled, Shell::*, WindowsAndMessaging::*},
+    UI::{
+        HiDpi::*,
+        Input::KeyboardAndMouse::{
+            IsWindowEnabled, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey,
+        },
+        Shell::*,
+        WindowsAndMessaging::*,
+    },
 };
 
 const WM_TRAY: u32 = WM_APP + 1;
 const REFRESH_TIMER: usize = 1;
-const OPTIMIZE_TIMER: usize = 2;
+const HOTKEY: i32 = 1;
 const MENU_OPTIMIZE: usize = 1;
 const MENU_PAUSE: usize = 2;
 const MENU_RESUME: usize = 3;
@@ -45,7 +57,8 @@ struct State {
     icon: HICON,
     texts: Texts,
     window_process: HANDLE,
-    optimize_process: HANDLE,
+    /// The hotkey registered now (use, modifiers, key), so it is registered again only when the settings change.
+    hotkey: Option<(u32, u32)>,
 }
 
 thread_local! {
@@ -166,21 +179,64 @@ fn toggle_window() {
     });
 }
 
-/// Runs an optimization (the app with /Silent, as the tray menu did) and shows the optimizing state until it ends.
-fn optimize(hwnd: HWND) {
-    let started = with(|state| {
-        if is_running(state.optimize_process) {
-            return false;
-        }
-        let process = run_app(&state.app, "/Silent");
-        close(mem::replace(&mut state.optimize_process, process));
-        !process.is_null()
-    });
-    if started == Some(true) {
-        refresh(hwnd, NIM_MODIFY);
-        // SAFETY: a timer on this thread's window.
-        unsafe { SetTimer(hwnd, OPTIMIZE_TIMER, 500, None) };
+/// Runs a manual optimization in the engine; the icon shows it while it runs (WM_OPTIMIZING).
+fn optimize() {
+    auto::optimize_async(Reason::Manual);
+}
+
+/// Registers the optimization hotkey from the settings, or removes it (the app's HotKeyService).
+fn register_hotkey(hwnd: HWND) {
+    let settings = Settings::load();
+    let wanted = virtual_key(settings.optimization_key)
+        .filter(|_| settings.use_hotkey && settings.optimization_modifiers != 0)
+        .map(|key| (settings.optimization_modifiers, key));
+    // Only on a change: unregistering and registering again every few seconds would let another app take it in between
+    if with(|state| mem::replace(&mut state.hotkey, wanted) == wanted) != Some(false) {
+        return;
     }
+    // SAFETY: the hotkey belongs to this thread's window; unregistering one that is not there only fails.
+    unsafe {
+        UnregisterHotKey(hwnd, HOTKEY);
+        if let Some((modifiers, key)) = wanted {
+            // WPF ModifierKeys and MOD_* share their values; MOD_NOREPEAT as the app used it
+            RegisterHotKey(hwnd, HOTKEY, modifiers | MOD_NOREPEAT, key);
+        }
+    }
+}
+
+/// The virtual key of a WPF Key value (KeyInterop.VirtualKeyFromKey) for the keys a hotkey can use here.
+/// shortcut: letters, digits, F1-F24 and the number pad; other keys leave the hotkey off, add them when asked.
+fn virtual_key(key: i32) -> Option<u32> {
+    let key = u32::try_from(key).ok()?;
+    match key {
+        34..=43 => Some(key - 34 + 0x30),  // D0-D9
+        44..=69 => Some(key - 44 + 0x41),  // A-Z
+        74..=83 => Some(key - 74 + 0x60),  // NumPad0-NumPad9
+        90..=113 => Some(key - 90 + 0x70), // F1-F24
+        _ => None,
+    }
+}
+
+/// Shows a notification from the tray icon, unless Windows says not to disturb now (fullscreen, presentation, focus).
+fn notify(hwnd: HWND, title: &str, text: &str) {
+    if !quiet::should_show(quiet::get_state(), false) {
+        return;
+    }
+    let mut data = icon_data(hwnd);
+    data.uFlags = NIF_INFO;
+    data.dwInfoFlags = NIIF_INFO;
+    for (slot, c) in data
+        .szInfoTitle
+        .iter_mut()
+        .zip(title.encode_utf16().take(63))
+    {
+        *slot = c;
+    }
+    for (slot, c) in data.szInfo.iter_mut().zip(text.encode_utf16().take(255)) {
+        *slot = c;
+    }
+    // SAFETY: `data` lives for the call.
+    unsafe { Shell_NotifyIconW(NIM_MODIFY, &data) };
 }
 
 fn icon_data(hwnd: HWND) -> NOTIFYICONDATAW {
@@ -214,7 +270,7 @@ fn refresh(hwnd: HWND, message: NOTIFY_ICON_MESSAGE) {
         if state.texts.language != settings.language {
             state.texts = Texts::load(&settings.language);
         }
-        let optimizing = is_running(state.optimize_process);
+        let optimizing = auto::ENGINE.is_running();
         let drawn = if settings.show_memory_usage {
             let (background, text) = icon::colors(
                 &settings,
@@ -266,7 +322,7 @@ fn show_menu(hwnd: HWND) {
                 get("ResumeAutoOptimization"),
                 get("Exit"),
             ],
-            is_running(state.optimize_process),
+            auto::ENGINE.is_running(),
         )
     }) else {
         return;
@@ -312,13 +368,17 @@ fn show_menu(hwnd: HWND) {
     };
 
     match chosen {
-        MENU_OPTIMIZE => optimize(hwnd),
-        // The app applies the pause (registry and the signal its window listens to); the tooltip shows it at the next refresh
+        MENU_OPTIMIZE => optimize(),
+        // The pause is in the registry; the open window is told so it shows it at once
         MENU_PAUSE => {
-            with(|state| close(run_app(&state.app, "/Pause")));
+            pause::pause(pause::DEFAULT_MINUTES);
+            pause::signal_running_instance();
+            refresh(hwnd, NIM_MODIFY);
         }
         MENU_RESUME => {
-            with(|state| close(run_app(&state.app, "/Resume")));
+            pause::resume();
+            pause::signal_running_instance();
+            refresh(hwnd, NIM_MODIFY);
         }
         // SAFETY: destroying this thread's own window ends the message loop (WM_DESTROY).
         MENU_EXIT => unsafe {
@@ -335,22 +395,33 @@ unsafe extern "system" fn window_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     match message {
-        WM_TIMER if wparam == OPTIMIZE_TIMER => {
-            if with(|state| is_running(state.optimize_process)) == Some(false) {
-                // SAFETY: the timer belongs to this window.
-                unsafe { KillTimer(hwnd, OPTIMIZE_TIMER) };
-                with(|state| close(mem::replace(&mut state.optimize_process, ptr::null_mut())));
-                refresh(hwnd, NIM_MODIFY);
+        WM_TIMER => {
+            refresh(hwnd, NIM_MODIFY);
+            // The window may have changed the hotkey
+            register_hotkey(hwnd);
+        }
+        WM_HOTKEY if wparam == HOTKEY as usize => optimize(),
+        auto::WM_OPTIMIZING => refresh(hwnd, NIM_MODIFY),
+        auto::WM_NOTIFY => {
+            let queued = mem::take(
+                &mut *auto::NOTIFICATIONS
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner),
+            );
+            for (title, text) in queued {
+                notify(hwnd, &title, &text);
             }
         }
-        WM_TIMER => refresh(hwnd, NIM_MODIFY),
         WM_TRAY => match lparam as u32 {
             WM_LBUTTONUP => toggle_window(),
-            WM_MBUTTONUP if Settings::load().optimize_on_middle_click => optimize(hwnd),
+            WM_MBUTTONUP if Settings::load().optimize_on_middle_click => optimize(),
             WM_RBUTTONUP => show_menu(hwnd),
             _ => {}
         },
+        // Sign out or shut down: give back what the efficiency mode took, and demote nothing more
+        WM_ENDSESSION if wparam != 0 => efficiency::current().restore_all(true),
         WM_DESTROY => {
+            efficiency::current().restore_all(true);
             // Exit closes the window too, as the app's Exit did
             let window = with(|state| main_window(state.window_process)).flatten();
             // SAFETY: the icon belongs to this window; posting WM_CLOSE to the app window ends its process.
@@ -414,7 +485,7 @@ fn main() {
             icon: ptr::null_mut(),
             texts: Texts::load(&language),
             window_process: ptr::null_mut(),
-            optimize_process: ptr::null_mut(),
+            hotkey: None,
         }));
 
         let class = wide("RamSweepTray");
@@ -445,6 +516,19 @@ fn main() {
 
         refresh(hwnd, NIM_ADD);
         SetTimer(hwnd, REFRESH_TIMER, 5000, None);
+        register_hotkey(hwnd);
+        // Give back what a previous run left demoted (it crashed or was killed)
+        efficiency::current().restore_all(false);
+        auto::start(hwnd);
+        pipe::start();
+
+        // Started by the app (RamSweep.exe without the tray running): open the window it was asked for
+        if std::env::args()
+            .skip(1)
+            .any(|argument| argument.eq_ignore_ascii_case("/Window"))
+        {
+            toggle_window();
+        }
 
         let mut message: MSG = mem::zeroed();
         while GetMessageW(&mut message, ptr::null_mut(), 0, 0) > 0 {
@@ -475,9 +559,18 @@ mod tests {
             icon: ptr::null_mut(),
             texts: Texts::load("en"),
             window_process: ptr::null_mut(),
-            optimize_process: ptr::null_mut(),
+            hotkey: None,
         }));
         assert_eq!(with(|_| with(|_| 1)), Some(None));
+    }
+
+    #[test]
+    fn hotkey_keys_map_to_virtual_keys() {
+        assert_eq!(virtual_key(56), Some(0x4D)); // M
+        assert_eq!(virtual_key(34), Some(0x30)); // D0
+        assert_eq!(virtual_key(90), Some(0x70)); // F1
+        assert_eq!(virtual_key(0), None);
+        assert_eq!(virtual_key(-1), None);
     }
 
     #[test]

@@ -146,7 +146,7 @@ namespace RamSweep
                 // Give back what the efficiency mode took from other apps, before the log closes
                 try
                 {
-                    BackgroundEfficiency.Current.RestoreAll(true);
+                    if (!IsWindowMode) BackgroundEfficiency.Current.RestoreAll(true);
                 }
                 catch
                 {
@@ -592,6 +592,29 @@ namespace RamSweep
         /// Asks the running instance to show its main window.
         /// </summary>
         /// <returns><c>true</c> if the running instance was signaled; otherwise, <c>false</c>.</returns>
+        /// <summary>
+        /// Starts the tray (rust/tray) next to the app and has it open the window; the tray stays in the notification area.
+        /// </summary>
+        /// <returns><c>true</c> if the tray was started; <c>false</c> to run the app as before (no tray next to it).</returns>
+        private static bool StartTray()
+        {
+            var tray = StartupTask.GetTaskPath(Path);
+
+            if (string.Equals(tray, Path, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            try
+            {
+                using (Process.Start(new ProcessStartInfo(tray, "/Window") { UseShellExecute = false }))
+                    return true;
+            }
+            catch (Exception e)
+            {
+                Logger.Warning(e.GetMessage());
+                return false;
+            }
+        }
+
         private static bool SignalRunningInstance()
         {
             try
@@ -723,7 +746,7 @@ namespace RamSweep
         private static void OnSessionEnding(object sender, SessionEndingCancelEventArgs e)
         {
             // Sign out or shut down: give back what the efficiency mode took from other apps, and demote nothing more
-            BackgroundEfficiency.Current.RestoreAll(true);
+            if (!IsWindowMode) BackgroundEfficiency.Current.RestoreAll(true);
         }
 
         /// <summary>
@@ -893,8 +916,17 @@ namespace RamSweep
                         using (var currentProcess = Process.GetCurrentProcess())
                             NativeMethods.AllowSetForegroundWindow(currentProcess.Id);
 
-                        // Efficiency mode: give back what a previous run left demoted (it crashed or was killed)
-                        BackgroundEfficiency.Current.RestoreAll();
+                        // With the tray next to the app, the tray is what stays running: it opens this window on demand
+                        if (!IsWindowMode && StartTray())
+                        {
+                            Shutdown(true);
+                            return;
+                        }
+
+                        // Efficiency mode: give back what a previous run left demoted (it crashed or was killed).
+                        // In window mode the tray demotes and restores: the window must not undo it
+                        if (!IsWindowMode)
+                            BackgroundEfficiency.Current.RestoreAll();
 
                         // App startup shortcut
                         Helper.StartMenuShortcut(Settings.CreateStartMenuShortcut);
@@ -1063,7 +1095,7 @@ namespace RamSweep
 
             // Best effort: the process is going down, so give back what the efficiency mode took from other apps
             // (whatever cannot be restored now stays stored and is restored on the next start)
-            if (e.IsTerminating)
+            if (e.IsTerminating && !IsWindowMode)
                 BackgroundEfficiency.Current.RestoreAll(true);
         }
 

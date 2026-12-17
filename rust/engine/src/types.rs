@@ -13,6 +13,32 @@ pub mod areas {
     pub const WORKING_SET: u32 = 128;
     /// Every defined bit (`IsValid` of a flags enum).
     pub const ALL: u32 = 0xFF;
+
+    const NAMES: [&str; 8] = [
+        "CombinedPageList",
+        "ModifiedFileCache",
+        "ModifiedPageList",
+        "RegistryCache",
+        "StandbyList",
+        "StandbyListLowPriority",
+        "SystemFileCache",
+        "WorkingSet",
+    ];
+
+    /// As the flags enum's ToString: the names of the set bits, lowest first, or "None".
+    pub fn names(areas: u32) -> String {
+        if areas == NONE {
+            return "None".into();
+        }
+        if areas & !ALL != 0 {
+            return areas.to_string();
+        }
+        let names: Vec<&str> = (0..8)
+            .filter(|bit| areas & (1 << bit) != 0)
+            .map(|bit| NAMES[bit])
+            .collect();
+        names.join(", ")
+    }
 }
 
 /// Why an optimization runs (`Enums.Memory.Optimization.Reason`, same order).
@@ -147,5 +173,15 @@ mod tests {
         // The load Windows reports wins over the bytes
         assert_eq!(MemoryStats::new(25, 100, Some(60)).used_percentage, 60);
         assert_eq!(MemoryStats::new(0, 0, None).used_percentage, 0);
+    }
+
+    #[test]
+    fn area_names_like_the_flags_enum() {
+        assert_eq!(areas::names(0), "None");
+        assert_eq!(
+            areas::names(areas::STANDBY_LIST | areas::COMBINED_PAGE_LIST),
+            "CombinedPageList, StandbyList"
+        );
+        assert_eq!(areas::names(256), "256");
     }
 }

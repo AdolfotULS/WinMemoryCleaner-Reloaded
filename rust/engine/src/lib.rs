@@ -7,6 +7,8 @@ pub mod types;
 pub mod activity;
 pub mod apps;
 pub mod away;
+pub mod efficiency;
+pub mod engine;
 pub mod memory;
 pub mod optimizer;
 pub mod pause;
