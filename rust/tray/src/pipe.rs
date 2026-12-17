@@ -193,6 +193,19 @@ fn handle(pipe: HANDLE, request: &str) {
                 ),
             );
         }
+        // The last automatic run of the tray, for the open window ("result <number> <UTC ticks>", then its lines)
+        "last" => {
+            let last = auto::LAST_RESULT
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .clone();
+            if let Some((number, ticks, details)) = last {
+                write_line(pipe, &format!("result {number} {ticks}"));
+                for line in details.lines() {
+                    write_line(pipe, &format!("line {line}"));
+                }
+            }
+        }
         "dryrun" => {
             if let Some((reason, selected)) = reason_and_areas(arguments) {
                 for line in auto::ENGINE.dry_run_report(reason, selected).lines() {

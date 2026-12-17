@@ -58,6 +58,37 @@ namespace RamSweep
             });
         }
 
+        /// <summary>
+        /// The last optimization the tray ran by itself (automatic, hotkey or its menu), for the window to show.
+        /// </summary>
+        /// <returns>Its number (from 1, it grows with each run), when it ended and its details; <c>null</c> if there is none or no tray.</returns>
+        internal static (long Number, DateTime Time, string Details)? GetLastResult()
+        {
+            (long Number, DateTime Time, string Details)? result = null;
+            var details = new StringBuilder();
+
+            Send("last", CancellationToken.None, line =>
+            {
+                var parts = line.Split(' ');
+                long number, ticks;
+
+                if (parts.Length == 3 && parts[0] == "result"
+                    && long.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out number)
+                    && long.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out ticks)
+                    && ticks >= DateTime.MinValue.Ticks && ticks <= DateTime.MaxValue.Ticks)
+                    result = (number, new DateTime(ticks, DateTimeKind.Utc).ToLocalTime(), string.Empty);
+                else if (line.StartsWith("line ", StringComparison.Ordinal))
+                {
+                    if (details.Length > 0)
+                        details.Append(Environment.NewLine);
+
+                    details.Append(line.Substring(5));
+                }
+            });
+
+            return result.HasValue ? (result.Value.Number, result.Value.Time, details.ToString()) : null;
+        }
+
         internal static AppTrimResult? TrimApp(string processName)
         {
             AppTrimResult? result = null;

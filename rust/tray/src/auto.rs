@@ -51,6 +51,9 @@ pub const WM_NOTIFY: u32 = WM_APP + 3;
 /// The notifications for the tray window to show (a queue, so nothing crosses PostMessageW as a pointer).
 pub static NOTIFICATIONS: Mutex<VecDeque<(String, String)>> = Mutex::new(VecDeque::new());
 
+/// The last optimization the tray ran by itself, for the window to show: (number from 1, UTC ticks, details).
+pub static LAST_RESULT: Mutex<Option<(u64, i64, String)>> = Mutex::new(None);
+
 const MONITOR_APP_PERIOD: Duration = Duration::from_secs(60);
 const MONITOR_COMPUTER_PERIOD: Duration = Duration::from_secs(5);
 /// Below this, a change of the memory numbers is noise (OptimizationResult.NoiseBytes).
@@ -157,17 +160,30 @@ pub fn optimize(reason: Reason, fixed_areas: Option<u32>, cancelled: &dyn Fn() -
     // Automatic runs that free little back off the memory usage check
     policy::record_optimization_result(reason, available);
 
-    // The setting turns the Windows notification on or off; a run stopped because the user came back is not announced
-    if settings.show_optimization_notifications && !cancelled() {
+    // A run stopped because the user came back is not announced. The open window always shows the result (it asks for it);
+    // the setting only turns the Windows notification on or off
+    if !cancelled() {
         let texts = Texts::load(&settings.language);
         let details = result_details(&texts, &settings, reason, &before, &after, free, available);
-        NOTIFICATIONS
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push_back((texts.get("MemoryOptimized"), details));
-        post(WM_NOTIFY, 0, 0);
+        {
+            let mut last = LAST_RESULT.lock().unwrap_or_else(PoisonError::into_inner);
+            let number = last.as_ref().map_or(1, |last| last.0 + 1);
+            *last = Some((number, now_ticks(), details.clone()));
+        }
+        if settings.show_optimization_notifications {
+            notify(texts.get("MemoryOptimized"), details);
+        }
     }
     true
+}
+
+/// Shows a notification from the tray icon (the tray window shows it on its thread).
+pub fn notify(title: String, text: String) {
+    NOTIFICATIONS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .push_back((title, text));
+    post(WM_NOTIFY, 0, 0);
 }
 
 /// An optimization the window asked for over the pipe: the window picked the areas and shows the result itself; it waits

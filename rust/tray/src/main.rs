@@ -7,6 +7,7 @@ mod auto;
 mod icon;
 mod pipe;
 mod text;
+mod update;
 
 use ramsweep_engine::{
     efficiency, pause, quiet,
@@ -169,14 +170,32 @@ fn toggle_window() {
                 return;
             }
         }
-        // A running window process is told by the new one to show itself (the app's single instance), so keep the first handle
-        let started = run_app(&state.app, "/Window");
-        if is_running(state.window_process) {
-            close(started);
-        } else {
-            close(mem::replace(&mut state.window_process, started));
-        }
+        open_window(state, "/Window");
     });
+}
+
+/// Starts the window process with the arguments. A running one is told by the new one to show itself (the app's single
+/// instance), so the first handle is kept.
+fn open_window(state: &mut State, arguments: &str) {
+    let started = run_app(&state.app, arguments);
+    if is_running(state.window_process) {
+        close(started);
+    } else {
+        close(mem::replace(&mut state.window_process, started));
+    }
+}
+
+/// The command line for the window: /Window and the arguments the tray got after it (such as the version the updater
+/// installed, so the window says so), each quoted.
+fn window_arguments(arguments: &[String]) -> String {
+    let mut line = String::from("/Window");
+    for argument in arguments
+        .iter()
+        .filter(|argument| !argument.eq_ignore_ascii_case("/Window"))
+    {
+        line += &format!(" \"{}\"", argument.replace('"', ""));
+    }
+    line
 }
 
 /// Runs a manual optimization in the engine; the icon shows it while it runs (WM_OPTIMIZING).
@@ -219,7 +238,12 @@ fn virtual_key(key: i32) -> Option<u32> {
 
 /// Shows a notification from the tray icon, unless Windows says not to disturb now (fullscreen, presentation, focus).
 fn notify(hwnd: HWND, title: &str, text: &str) {
-    if !quiet::should_show(quiet::get_state(), false) {
+    // The window in front shows the result itself (it asks the tray for it), as the app skipped the balloon then
+    let window_in_front = with(|state| main_window(state.window_process))
+        .flatten()
+        // SAFETY: no arguments.
+        .is_some_and(|window| unsafe { GetForegroundWindow() } == window);
+    if window_in_front || !quiet::should_show(quiet::get_state(), false) {
         return;
     }
     let mut data = icon_data(hwnd);
@@ -416,6 +440,14 @@ unsafe extern "system" fn window_proc(
             WM_LBUTTONUP => toggle_window(),
             WM_MBUTTONUP if Settings::load().optimize_on_middle_click => optimize(),
             WM_RBUTTONUP => show_menu(hwnd),
+            // A click on a notification (a result, or a new version: the window's updater then asks) opens the window
+            NIN_BALLOONUSERCLICK
+                if with(|state| main_window(state.window_process))
+                    .flatten()
+                    .is_none() =>
+            {
+                toggle_window()
+            }
             _ => {}
         },
         // Sign out or shut down: give back what the efficiency mode took, and demote nothing more
@@ -479,6 +511,7 @@ fn main() {
             app_icon = LoadIconW(ptr::null_mut(), IDI_APPLICATION);
         }
         let language = Settings::load().language;
+        update::start(app.clone());
         STATE.set(Some(State {
             app,
             app_icon,
@@ -522,12 +555,13 @@ fn main() {
         auto::start(hwnd);
         pipe::start();
 
-        // Started by the app (RamSweep.exe without the tray running): open the window it was asked for
-        if std::env::args()
-            .skip(1)
+        // Started by the app (RamSweep.exe without the tray running) or by the updater: open the window it was asked for
+        let arguments: Vec<String> = std::env::args().skip(1).collect();
+        if arguments
+            .iter()
             .any(|argument| argument.eq_ignore_ascii_case("/Window"))
         {
-            toggle_window();
+            with(|state| open_window(state, &window_arguments(&arguments)));
         }
 
         let mut message: MSG = mem::zeroed();
@@ -562,6 +596,19 @@ mod tests {
             hotkey: None,
         }));
         assert_eq!(with(|_| with(|_| 1)), Some(None));
+    }
+
+    #[test]
+    fn window_arguments_keep_what_follows_window() {
+        let arguments = |list: &[&str]| {
+            window_arguments(&list.iter().map(|a| a.to_string()).collect::<Vec<_>>())
+        };
+        assert_eq!(arguments(&["/Window"]), "/Window");
+        assert_eq!(
+            arguments(&["/window", "/3.0.46.0"]),
+            "/Window \"/3.0.46.0\""
+        );
+        assert_eq!(arguments(&["/Window", "a\"b"]), "/Window \"ab\"");
     }
 
     #[test]

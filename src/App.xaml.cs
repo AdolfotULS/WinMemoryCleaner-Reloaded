@@ -605,7 +605,8 @@ namespace RamSweep
 
             try
             {
-                using (Process.Start(new ProcessStartInfo(tray, "/Window") { UseShellExecute = false }))
+                // Start minimized (also the startup task of 3.0 and earlier, which runs the app): the tray alone, as the app stayed in the notification area
+                using (Process.Start(new ProcessStartInfo(tray, Settings.StartMinimized ? string.Empty : "/Window") { UseShellExecute = false }))
                     return true;
             }
             catch (Exception e)

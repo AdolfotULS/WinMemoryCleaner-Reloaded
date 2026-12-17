@@ -204,6 +204,7 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item -Path "src\bin\Release\RamSweep.exe" -Destination "RamSweep.exe" -Force
+          Copy-Item -Path "rust\target\release\ramsweep-tray.exe" -Destination "ramsweep-tray.exe" -Force
 
       - name: Build installer (Inno Setup)
         shell: pwsh
@@ -226,6 +227,7 @@ jobs:
             RamSweep.exe
             RamSweep-SelfContained.exe
             RamSweep-Setup.exe
+            ramsweep-tray.exe
           retention-days: 30
 
   release:
@@ -261,6 +263,10 @@ jobs:
           $setupHash = (Get-FileHash -Algorithm SHA256 -Path "RamSweep-Setup.exe").Hash.ToLowerInvariant()
           [System.IO.File]::WriteAllText((Join-Path (Get-Location) "RamSweep-Setup.exe.sha256"), $setupHash, (New-Object System.Text.UTF8Encoding($false)))
           Write-Host "RamSweep-Setup.exe.sha256: $setupHash"
+          # The tray next to an installed app: the updater replaces it with the app (releases/latest/download/ramsweep-tray.exe(.sha256))
+          $trayHash = (Get-FileHash -Algorithm SHA256 -Path "ramsweep-tray.exe").Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "ramsweep-tray.exe.sha256"), $trayHash, (New-Object System.Text.UTF8Encoding($false)))
+          Write-Host "ramsweep-tray.exe.sha256: $trayHash"
       - name: Create or reuse version tag
         shell: pwsh
         run: |
@@ -319,7 +325,8 @@ jobs:
             "| ``RamSweep-SelfContained.exe`` | .NET 10, built in | Computers without .NET Framework 4.8 that you can't or don't want to install it on. Windows 10 1607+, 64-bit | $sc |",
             "",
             "``RamSweep.exe`` and ``RamSweep-SelfContained.exe`` are portable: no installer, run as administrator. Every version updates itself to the same kind of file; an installed RamSweep stays installed.",
-            "The ``.sha256`` files are the checksum of the exe with the same name; the updater uses them, you don't need to download them."
+            "The ``.sha256`` files are the checksum of the exe with the same name; the updater uses them, you don't need to download them.",
+            "``ramsweep-tray.exe`` is the small notification-area process the installer puts next to ``RamSweep.exe``; the updater uses it, you don't need to download it."
           ) -join "`n"
           $notes = $notes + "`n`n" + $guide
           [System.IO.File]::WriteAllText((Join-Path (Get-Location) "release_notes.md"), $notes + "`n", (New-Object System.Text.UTF8Encoding($false)))
@@ -338,6 +345,8 @@ jobs:
             release_artifacts/RamSweep-SelfContained.exe.sha256
             release_artifacts/RamSweep-Setup.exe
             release_artifacts/RamSweep-Setup.exe.sha256
+            release_artifacts/ramsweep-tray.exe
+            release_artifacts/ramsweep-tray.exe.sha256
           # Publish right away as the latest release (no draft)
           draft: false
           make_latest: true

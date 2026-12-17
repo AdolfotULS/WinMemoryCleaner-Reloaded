@@ -234,19 +234,44 @@ namespace RamSweep
 
                 var args = string.Join(" ", (updateInfo.Args ?? new string[0]).Select(arg => "\"" + arg.Replace("\"", string.Empty) + "\"").ToArray());
 
+                // Without a tray next to the app, the new version starts by itself
+                var start = string.Format(CultureInfo.InvariantCulture, @"start """" ""{0}"" ""/{1}"" {2}", updateInfo.TargetPath, updateInfo.NewestVersion, args);
+                var tray = StartupTask.GetTaskPath(updateInfo.TargetPath!);
+
+                // With the tray, it is replaced too (both or neither) and the new tray opens the new window
+                if (!string.Equals(tray, updateInfo.TargetPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    var trayTemp = Path.Combine(updateInfo.TempDirectory!, Constants.App.TrayExecutable);
+                    string? trayReason;
+
+                    if (!DownloadTray(trayTemp, out trayReason))
+                    {
+                        Logger.Error("Update rejected: tray " + trayReason);
+
+                        SuggestManualDownload(updateInfo);
+                        DeleteTempDirectory(updateInfo);
+                        Reset();
+                        return;
+                    }
+
+                    var killTrays = string.Concat(GetTrayProcessIds(tray).Select(id => string.Format(CultureInfo.InvariantCulture, "taskkill /f /pid {0} >nul 2>&1 & ", id)).ToArray());
+
+                    start = string.Format(CultureInfo.InvariantCulture, @"{0}ping -n 2 127.0.0.1 >nul & (move /y ""{1}"" ""{2}"" >nul 2>&1 || (ping -n 3 127.0.0.1 >nul & move /y ""{1}"" ""{2}"" >nul 2>&1)) & start """" ""{2}"" /Window ""/{3}"" {4}", killTrays, trayTemp, tray, updateInfo.NewestVersion, args);
+                }
+
                 Process = new ProcessStartInfo
                 {
                     // Kill only this instance, wait for it to release the file, retry the move a few times, then start the new version
+                    // (the download folder is removed last: the tray is moved out of it)
                     Arguments = string.Format
                     (
                         CultureInfo.InvariantCulture,
-                        @"/c taskkill /f /pid {0} >nul 2>&1 & ping -n 3 127.0.0.1 >nul & (move /y ""{1}"" ""{2}"" >nul 2>&1 || (ping -n 3 127.0.0.1 >nul & move /y ""{1}"" ""{2}"" >nul 2>&1) || (ping -n 6 127.0.0.1 >nul & move /y ""{1}"" ""{2}"" >nul 2>&1)) & rmdir /s /q ""{3}"" & start """" ""{2}"" ""/{4}"" {5}",
+                        @"/c taskkill /f /pid {0} >nul 2>&1 & ping -n 3 127.0.0.1 >nul & (move /y ""{1}"" ""{2}"" >nul 2>&1 || (ping -n 3 127.0.0.1 >nul & move /y ""{1}"" ""{2}"" >nul 2>&1) || (ping -n 6 127.0.0.1 >nul & move /y ""{1}"" ""{2}"" >nul 2>&1)) & {4} & rmdir /s /q ""{3}""",
                         processId,
                         updateInfo.TempFile,
                         updateInfo.TargetPath,
                         updateInfo.TempDirectory,
-                        updateInfo.NewestVersion,
-                        args
+                        start
                     ),
                     CreateNoWindow = true,
                     FileName = Helper.GetSystemExecutablePath("cmd.exe"),
@@ -267,6 +292,78 @@ namespace RamSweep
                 DeleteTempDirectory(updateInfo);
                 Reset();
             }
+        }
+
+        /// <summary>
+        /// Downloads the latest tray and checks it against its published SHA256 checksum (mandatory, as for the app).
+        /// </summary>
+        /// <param name="path">Where to save it, in the update folder.</param>
+        /// <param name="reason">Why it was rejected.</param>
+        /// <returns><c>true</c> if it is downloaded and verified.</returns>
+        private static bool DownloadTray(string path, out string? reason)
+        {
+            try
+            {
+                using (var client = new WebClient())
+                {
+                    var checksum = ParseSha256(client.DownloadString(Constants.App.Repository.LatestTraySha256Uri));
+
+                    if (checksum == null)
+                    {
+                        reason = "SHA256 checksum missing.";
+                        return false;
+                    }
+
+                    client.DownloadFile(Constants.App.Repository.LatestTrayUri, path);
+
+                    using (var algorithm = SHA256.Create())
+                    using (var stream = File.OpenRead(path))
+                    {
+                        if (!BitConverter.ToString(algorithm.ComputeHash(stream)).Replace("-", string.Empty).Equals(checksum, StringComparison.OrdinalIgnoreCase))
+                        {
+                            reason = "SHA256 checksum mismatch.";
+                            return false;
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                reason = ex.GetMessage();
+                return false;
+            }
+
+            reason = null;
+            return true;
+        }
+
+        /// <summary>
+        /// The running trays of this app (the given exe) in this Windows session.
+        /// </summary>
+        /// <param name="trayPath">The tray next to the app.</param>
+        /// <returns>Their process IDs.</returns>
+        private static int[] GetTrayProcessIds(string trayPath)
+        {
+            int sessionId;
+
+            using (var currentProcess = System.Diagnostics.Process.GetCurrentProcess())
+                sessionId = currentProcess.SessionId;
+
+            return System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(trayPath)).Where(process =>
+            {
+                using (process)
+                {
+                    try
+                    {
+                        return process.SessionId == sessionId && string.Equals(process.MainModule?.FileName, trayPath, StringComparison.OrdinalIgnoreCase);
+                    }
+                    catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException)
+                    {
+                        // It exited, or cannot be read
+                        return false;
+                    }
+                }
+            }).Select(process => process.Id).ToArray();
         }
 
         private static void OnStringDownloadCompleted(object sender, DownloadStringCompletedEventArgs e)

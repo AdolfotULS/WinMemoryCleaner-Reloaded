@@ -2,6 +2,14 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.1.0
+
+**2026-12-17**
+
+- Windows 10 and 11 only. The notification area icon, the automatic optimizations and the memory engine now run in a small separate process written in Rust (`ramsweep-tray.exe`, installed next to `RamSweep.exe`), and the window opens only when you click the icon, so far less memory stays in use while RamSweep sits in the notification area
+- The window sends its optimizations to that process, so there is one optimization at a time and the open window shows the automatic ones too
+- The updater replaces both files, and the icon tells you when a new version is out even with the window closed; click the notification to update
+
 ### 3.0.43
 
 **2026-12-17**

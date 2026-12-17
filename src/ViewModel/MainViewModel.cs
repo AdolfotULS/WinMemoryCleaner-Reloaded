@@ -32,6 +32,8 @@ namespace RamSweep
         private DateTimeOffset _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
         private DateTime? _lastAwayMaintenanceUtc;
         private DateTime? _lastPressureEvaluationUtc;
+        // The number of the tray's last result this window has seen (window mode)
+        private long? _lastTrayResult;
         private string _lastAppliedPresetName;
         private readonly HashSet<string> _policyPropertyNames;
         private readonly ObservableCollection<OptimizationPreset> _presets = new ObservableCollection<OptimizationPreset>();
@@ -2579,6 +2581,8 @@ namespace RamSweep
                         // Away-time maintenance (app only: the service cannot see the user's input; the tray does it in window mode)
                         if (!App.IsWindowMode)
                             CheckAwayMaintenance(token);
+                        else
+                            ShowTrayResult();
                     }
                 }
                 catch (Exception e)
@@ -2590,6 +2594,33 @@ namespace RamSweep
                 if (WaitForCancellation(5000, token))
                     break;
             }
+        }
+
+        /// <summary>
+        /// Window mode: shows the optimizations the tray ran by itself as this window shows its own (the last result and the
+        /// in-window notification). The result the tray had when the window opened is shown without a notification.
+        /// </summary>
+        private void ShowTrayResult()
+        {
+            var result = EngineClient.GetLastResult();
+
+            // No result yet: the next one (numbered from 1) is new
+            if (!result.HasValue)
+            {
+                _lastTrayResult ??= 0;
+                return;
+            }
+
+            if (result.Value.Number == _lastTrayResult)
+                return;
+
+            var isNew = _lastTrayResult.HasValue;
+
+            _lastTrayResult = result.Value.Number;
+            LastOptimization = string.Format(Localizer.Culture, "{1} ({2:t}){0}{3}", Environment.NewLine, Localizer.String.MemoryOptimized, result.Value.Time, result.Value.Details);
+
+            if (isNew)
+                NotificationService.Notify(result.Value.Details, Localizer.String.MemoryOptimized, windowOnly: true);
         }
 
         /// <summary>
