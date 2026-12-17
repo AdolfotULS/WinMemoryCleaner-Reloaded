@@ -33,9 +33,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "ramsweep-engine"
+version = "0.1.0"
+dependencies = [
+ "windows-sys",
+]
+
+[[package]]
 name = "ramsweep-tray"
 version = "0.1.0"
 dependencies = [
+ "ramsweep-engine",
  "serde_json",
  "windows-sys",
 ]

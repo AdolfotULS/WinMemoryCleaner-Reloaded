@@ -462,6 +462,10 @@ namespace RamSweep
             if (areas == Enums.Memory.Areas.None)
                 return;
 
+            // The window started by the tray (/Window) lets the tray's engine run it
+            if (EngineClient.Optimize(reason, areas, cancellationToken, OnOptimizeProgressUpdate))
+                return;
+
             var errorRuntime = new TimeSpan();
             var infoRuntime = new TimeSpan();
             var optimizationReason = reason.ToString();
@@ -920,6 +924,11 @@ namespace RamSweep
         /// <returns>The report (English, for the log and the console).</returns>
         public string GetDryRunReport(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas areas)
         {
+            var reportByTray = EngineClient.GetDryRunReport(reason, areas);
+
+            if (reportByTray != null)
+                return reportByTray;
+
             var report = new StringBuilder();
             var isAutomatic = reason != Enums.Memory.Optimization.Reason.Manual;
             var effectiveAreas = OptimizationPolicy.GetMemoryAreas(reason, areas, Memory);
@@ -1069,6 +1078,11 @@ namespace RamSweep
         /// <returns>How many processes were trimmed, left alone because they are in use, or could not be trimmed.</returns>
         public AppTrimResult TrimApp(string processName)
         {
+            var trimmedByTray = EngineClient.TrimApp(processName);
+
+            if (trimmedByTray != null)
+                return trimmedByTray;
+
             var result = new AppTrimResult();
 
             // Windows minimum version

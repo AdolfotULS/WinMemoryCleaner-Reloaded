@@ -1,7 +1,8 @@
 //! Texts in the app language, from the app's own translation files, capitalized and formatted as the app does
 //! (Localizer, ExtensionMethods.Capitalize, NotificationService.GetText).
 
-use crate::{settings::FILETIME_EPOCH_TICKS, wide};
+use crate::wide;
+use ramsweep_engine::settings::FILETIME_EPOCH_TICKS;
 use serde_json::{Map, Value};
 use std::{mem, ptr};
 use windows_sys::Win32::{

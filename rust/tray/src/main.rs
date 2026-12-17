@@ -4,10 +4,10 @@
 #![windows_subsystem = "windows"]
 
 mod icon;
-mod settings;
+
 mod text;
 
-use settings::Settings;
+use ramsweep_engine::settings::{self, Settings};
 use std::{
     cell::RefCell,
     mem, ptr,
@@ -58,9 +58,7 @@ fn with<R>(f: impl FnOnce(&mut State) -> R) -> Option<R> {
     STATE.with(|state| state.try_borrow_mut().ok()?.as_mut().map(f))
 }
 
-pub(crate) fn wide(text: &str) -> Vec<u16> {
-    text.encode_utf16().chain(Some(0)).collect()
-}
+pub(crate) use ramsweep_engine::wide;
 
 /// The physical memory in use (as Windows reports it) and the commit charge, in percent (Memory, MemoryStats).
 fn memory() -> (u32, u32) {

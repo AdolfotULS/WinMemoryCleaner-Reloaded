@@ -27,11 +27,11 @@ concurrency:
 
 jobs:
   rust-tray:
-    name: Rust tray
+    name: Rust tray and engine
     runs-on: windows-latest
     defaults:
       run:
-        working-directory: rust/tray
+        working-directory: rust
     env:
       # Test binaries without the elevation manifest
       RAMSWEEP_AS_INVOKER: '1'

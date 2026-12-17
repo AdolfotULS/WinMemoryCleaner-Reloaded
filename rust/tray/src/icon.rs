@@ -1,7 +1,8 @@
 //! The tray icon with the memory usage drawn on it, with GDI+ and the same shapes, font and colors as the app
 //! (NotificationService.GetMemoryUsageIcon, GetBackgroundBrush, GetTextBrush).
 
-use crate::{settings::Settings, wide};
+use crate::wide;
+use ramsweep_engine::settings::Settings;
 use std::ptr;
 use windows_sys::Win32::{
     Graphics::GdiPlus::*,
