@@ -51,7 +51,7 @@ Source: "{#Exe}"; DestDir: "{app}"; DestName: "RamSweep.exe"; Flags: ignoreversi
 Name: "{userprograms}\RamSweep"; Filename: "{app}\RamSweep.exe"
 
 [Run]
-Filename: "{app}\RamSweep.exe"; Description: "{cm:LaunchProgram,RamSweep}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\RamSweep.exe"; Description: "{cm:LaunchProgram,RamSweep}"; Flags: nowait postinstall skipifsilent; Check: CanLaunchRamSweep
 
 [UninstallRun]
 ; Removes the Windows service if the app installed it, and the startup task
@@ -64,16 +64,60 @@ Type: files; Name: "{app}\RamSweep.exe.*"
 Type: dirifempty; Name: "{app}"
 
 [Code]
-// RamSweep.exe needs .NET Framework 4.8 (release 528040 or later); without it, point to the self-contained build
-function InitializeSetup(): Boolean;
+const
+  // Microsoft's .NET Framework 4.8 web installer (1.4 MB, signed by Microsoft; it downloads the rest). The hash pins this exact file
+  DotNetUrl = 'https://download.visualstudio.microsoft.com/download/pr/2d6bb6b2-226a-4baa-bdec-798822606ff1/9b7b8746971ed51a1770ae4293618187/ndp48-web.exe';
+  DotNetSha256 = '0bba3094588c4bfec301939985222a20b340bf03431563dec8b2b4478b06fffa';
+
+var
+  DotNetRestartPending: Boolean;
+
+// RamSweep.exe needs .NET Framework 4.8 (release 528040 or later)
+function IsDotNet48Installed(): Boolean;
 var
   Release: Cardinal;
-  ErrorCode: Integer;
 begin
   Result := RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', Release) and (Release >= 528040);
-  if not Result then
-    if SuppressibleMsgBox('RamSweep needs .NET Framework 4.8, which is not installed.' + #13#10#13#10 +
-      'Install .NET Framework 4.8 from Microsoft, or download RamSweep-SelfContained.exe, which needs no .NET.' + #13#10#13#10 +
-      'Open the download page?', mbError, MB_YESNO, IDNO) = IDYES then
-      ShellExec('open', 'https://github.com/AdolfotULS/ram-sweep/releases/latest', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
+end;
+
+// Without .NET Framework 4.8 (Windows 7, 8.1, older Windows 10): download Microsoft's installer, check its hash and run it before copying RamSweep
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+var
+  Params: String;
+  ResultCode: Integer;
+begin
+  Result := '';
+  if IsDotNet48Installed() then
+    Exit;
+
+  try
+    DownloadTemporaryFile(DotNetUrl, 'ndp48-web.exe', DotNetSha256, nil);
+  except
+    Result := 'Could not download .NET Framework 4.8, which RamSweep needs: ' + GetExceptionMessage + #13#10#13#10 +
+      'Check the internet connection and run this setup again, or install .NET Framework 4.8 from Microsoft first.';
+    Exit;
+  end;
+
+  if WizardSilent() then
+    Params := '/q /norestart'
+  else
+    Params := '/passive /norestart';
+
+  if not Exec(ExpandConstant('{tmp}\ndp48-web.exe'), Params, '', SW_SHOW, ewWaitUntilTerminated, ResultCode) then
+    Result := 'Could not start the .NET Framework 4.8 setup: ' + SysErrorMessage(ResultCode)
+  else if (ResultCode = 1641) or (ResultCode = 3010) then
+    DotNetRestartPending := True
+  else if ResultCode <> 0 then
+    Result := Format('The .NET Framework 4.8 setup did not finish (code %d). Install .NET Framework 4.8 from Microsoft and run this setup again.', [ResultCode]);
+end;
+
+// .NET Framework asked for a restart: Windows offers it at the end, and RamSweep is not started before it
+function NeedRestart(): Boolean;
+begin
+  Result := DotNetRestartPending;
+end;
+
+function CanLaunchRamSweep(): Boolean;
+begin
+  Result := not DotNetRestartPending;
 end;
