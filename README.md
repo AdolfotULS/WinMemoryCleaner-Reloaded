@@ -4,7 +4,7 @@
 
 [![Release](https://img.shields.io/github/v/release/AdolfotULS/ram-sweep?style=for-the-badge&color=2ea44f)](https://github.com/AdolfotULS/ram-sweep/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/AdolfotULS/ram-sweep/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/AdolfotULS/ram-sweep/actions/workflows/ci.yml) [![Windows](https://img.shields.io/badge/WINDOWS-7%20SP1%20%E2%80%93%2011-blue?style=for-the-badge)](#what-it-cleans) [![License](https://img.shields.io/github/license/AdolfotULS/ram-sweep?style=for-the-badge)](/LICENSE)
 
-**Free, portable RAM cleaner for Windows 7 to 11.** RamSweep frees memory (standby list, working set, file cache, modified pages and more) with documented Windows API calls. Single `.exe`, no installer, no dependencies, open source.
+**Free, portable RAM cleaner for Windows 7 to 11.** RamSweep frees memory (standby list, working set, file cache, modified pages and more) with documented Windows API calls. Single portable `.exe` (an installer is optional), no dependencies, open source.
 
 [![RamSweep main window: memory areas, presets and the Optimize button](./docs/assets/images/main-window.png)](https://adolfotuls.github.io/ram-sweep/)
 
@@ -57,7 +57,7 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 - Unit test project on NUnit 3, with integration tests kept opt-in. Screenshots are rendered by a test.
 - Refactors: settings behind `ISettingsStore`, optimizations as an ordered step list, CLI parsing and startup task out of `App`.
 - CI hardened: pinned actions, least-privilege permissions. Supported .NET analyzers. Command line build without administrator rights.
-- Each release publishes `RamSweep.exe`, `RamSweep-SelfContained.exe` and a `.sha256` for each. This repo is also a Scoop bucket.
+- Each release publishes `RamSweep.exe`, `RamSweep-Setup.exe`, `RamSweep-SelfContained.exe` and a `.sha256` for each. This repo is also a Scoop bucket.
 - Donation prompts removed.
 
 ## Screenshots
@@ -75,6 +75,7 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 | Method | How |
 | :--- | :--- |
 | Direct | [RamSweep.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe). Portable. Run as administrator. |
+| Installer | [RamSweep-Setup.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup.exe). Installs `RamSweep.exe` in Program Files, adds it to the Start menu and to the installed apps list, so you can uninstall it from Windows Settings. Same requirements as `RamSweep.exe`. |
 | Without .NET Framework 4.8 | [RamSweep-SelfContained.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-SelfContained.exe). Same app on .NET 10 with the runtime built in (about 67 MB). Windows 10 1607 or later, x64. Portable. Run as administrator. |
 | Scoop | `scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep` then `scoop install ramsweep/ramsweep` |
 | WinGet | Not published yet. Planned ID: `AdolfotULS.RamSweep`. |

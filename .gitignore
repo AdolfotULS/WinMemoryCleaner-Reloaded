@@ -409,3 +409,6 @@ PROMPTS*.md
 
 # Design mockups (local reference only)
 design/
+
+# Installer output (installer/RamSweep.iss)
+RamSweep-Setup.exe
