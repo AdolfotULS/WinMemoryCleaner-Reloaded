@@ -190,7 +190,7 @@ fn capitalize(text: &str, locale: &[u16]) -> String {
     let mut result = String::with_capacity(text.len());
     for c in text.chars() {
         if state > 0 {
-            if c.is_alphabetic() {
+            if is_letter(c) {
                 result += &upper(c.encode_utf8(&mut [0; 4]), locale);
                 state = 0;
                 continue;
@@ -211,6 +211,15 @@ fn capitalize(text: &str, locale: &[u16]) -> String {
     result
 }
 
+/// A letter for the app's `\p{L}`, which .NET matches on single UTF-16 units: never outside the BMP. Alphabetic
+/// characters that are not letters only matter when upper casing changes them: ypogegrammeni, small Roman
+/// numerals and circled small letters (checked against the app on 11,000 texts).
+fn is_letter(c: char) -> bool {
+    c <= '\u{FFFF}'
+        && c.is_alphabetic()
+        && !matches!(c, '\u{0345}' | '\u{2170}'..='\u{217F}' | '\u{24D0}'..='\u{24E9}')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -226,6 +235,9 @@ mod tests {
         assert_eq!(capitalize("in GB", &english), "In GB");
         assert_eq!(capitalize("1 hour", &english), "1 hour");
         assert_eq!(capitalize("iptal", &wide("tr")), "İptal");
+        // Not \p{L} for the app: small Roman numerals, circled letters, letters outside the BMP
+        assert_eq!(capitalize("ⅰ ⓐ", &english), "ⅰ ⓐ");
+        assert_eq!(capitalize("𐐨.ᾳ", &english), "𐐨.ᾼ");
     }
 
     #[test]
