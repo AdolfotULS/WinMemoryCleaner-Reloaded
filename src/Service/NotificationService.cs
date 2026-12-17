@@ -182,7 +182,8 @@ namespace RamSweep
             {
                 lock (_disposeLock)
                 {
-                    if (!_disposed)
+                    // Window mode: the tray process shows the icon
+                    if (!_disposed && !App.IsWindowMode)
                         _notifyIcon.Visible = true;
                 }
             });
@@ -753,8 +754,9 @@ namespace RamSweep
                     }
                 }
 
-                // Already shown in the window the user is looking at, or only meant for it
-                if (args.Handled || args.WindowOnly)
+                // Already shown in the window the user is looking at, or only meant for it.
+                // Window mode: the toast needs an icon of its own, which would be a second one next to the tray's
+                if (args.Handled || args.WindowOnly || App.IsWindowMode)
                     return;
 
                 // Respect Focus Assist / full screen apps / presentations / away: only warnings and errors get through (and not when away)

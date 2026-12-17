@@ -107,6 +107,12 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Started by the tray process with /Window: the tray shows the notification area icon, so this instance shows only
+        /// its window (never hidden in the notification area) and ends when it closes.
+        /// </summary>
+        public static bool IsWindowMode { get; private set; }
+
+        /// <summary>
         /// App path
         /// </summary>
         public static string Path { get; private set; }
@@ -841,6 +847,7 @@ namespace RamSweep
                 var commandLine = CommandLine.Parse(startupEvent != null ? startupEvent.Args : null, Version);
 
                 startupType = commandLine.StartupType;
+                IsWindowMode = commandLine.IsWindow;
 
                 // Running elevated: an exe updated by 3.0.34 or earlier still has the download folder's permissions
                 if (startupType == Enums.StartupType.App)
@@ -915,7 +922,8 @@ namespace RamSweep
 
                         MainWindow = mainWindow;
 
-                        if (Settings.StartMinimized)
+                        // Window mode: opened from the tray to be seen
+                        if (Settings.StartMinimized && !IsWindowMode)
                             ScheduleMainWindowRelease();
                         else
                         {
@@ -940,7 +948,10 @@ namespace RamSweep
                             DependencyInjection.Container.Resolve<INotificationService>().Notify(notification);
                         }
 
-                        RunOnStartup(Settings.RunOnStartup);
+                        // Window mode: the tray process starts with Windows, not this window
+                        if (!IsWindowMode)
+                            RunOnStartup(Settings.RunOnStartup);
+
                         ReleaseMemory();
                         break;
 

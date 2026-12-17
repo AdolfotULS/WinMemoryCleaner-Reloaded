@@ -1087,6 +1087,16 @@ namespace RamSweep.Test
             }
 
             [Test]
+            public void Parse_Window_StartsTheAppWithoutTrayIcon()
+            {
+                var commandLine = CommandLine.Parse(new[] { "-window" }, Version);
+
+                Assert.IsTrue(commandLine.IsWindow);
+                Assert.AreEqual(Enums.StartupType.App, commandLine.StartupType);
+                Assert.IsFalse(CommandLine.Parse(null, Version).IsWindow);
+            }
+
+            [Test]
             public void Parse_LastStartupArgumentWins()
             {
                 Assert.AreEqual(Enums.StartupType.Installation, CommandLine.Parse(new[] { "/Silent", "/Install" }, Version).StartupType);

@@ -99,6 +99,7 @@ namespace RamSweep
                 public const string Service = "Service";
                 public const string Silent = "Silent";
                 public const string Uninstall = "Uninstall";
+                public const string Window = "Window"; // Started by the tray (rust/tray): only the window, no notification area icon
             }
 
             public static class Defaults

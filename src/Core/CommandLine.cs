@@ -61,6 +61,11 @@ namespace RamSweep
         public bool IsVersionUpdate { get; private set; }
 
         /// <summary>
+        /// Gets a value indicating whether /Window was passed: the tray process shows the icon, so the app shows only its window and ends when it closes.
+        /// </summary>
+        public bool IsWindow { get; private set; }
+
+        /// <summary>
         /// Gets the memory areas to optimize.
         /// </summary>
         public Enums.Memory.Areas MemoryAreas { get; private set; }
@@ -110,6 +115,9 @@ namespace RamSweep
 
                 if (argument.Equals(Constants.App.CommandLineArgument.Silent, StringComparison.OrdinalIgnoreCase))
                     commandLine.IsSilent = true;
+
+                if (argument.Equals(Constants.App.CommandLineArgument.Window, StringComparison.OrdinalIgnoreCase))
+                    commandLine.IsWindow = true;
 
                 if (argument.Equals(Constants.App.CommandLineArgument.DryRun, StringComparison.OrdinalIgnoreCase))
                     commandLine.IsDryRun = true;
