@@ -83,11 +83,18 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 
 Requiere **Windows 7 SP1 o posterior** y **.NET Framework 4.8** (incluido en Windows 10 1903+ y Windows 11; en sistemas anteriores, [descárgalo de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48) o usa `RamSweep-SelfContained.exe`, que no necesita .NET).
 
-Las compilaciones **no tienen firma de código**, así que SmartScreen puede advertir la primera vez. Compara el hash con el archivo `.sha256` de la versión:
+**¿"Windows protegió su PC"?** Las compilaciones aún no tienen firma de código, así que SmartScreen avisa en cada versión nueva hasta que tiene suficientes descargas. Para ejecutarla de forma segura:
 
-```powershell
-(Get-FileHash .\RamSweep.exe -Algorithm SHA256).Hash
-```
+1. Comprueba que el archivo es el publicado: el hash debe coincidir con el archivo `.sha256` del mismo exe en la versión (cambia el nombre por el del archivo que descargaste).
+
+   ```powershell
+   (Get-FileHash .\RamSweep.exe -Algorithm SHA256).Hash -eq (Invoke-RestMethod https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe.sha256).Trim()
+   ```
+
+   `True` significa que es el mismo archivo.
+2. En la ventana de SmartScreen, haz clic en **Más información** y luego en **Ejecutar de todas formas**. Windows lo pregunta una sola vez por archivo.
+
+No desactives SmartScreen ni agregues una exclusión del antivirus para RamSweep: no hace falta.
 
 Si instalas con Scoop, desactiva **Actualización automática** en la app para que Scoop gestione las actualizaciones. Los paquetes `winmemorycleaner` de Chocolatey, Scoop y WinGet instalan el Windows Memory Cleaner original, no RamSweep.
 
@@ -142,7 +149,7 @@ Ejecuta como administrador.
 <details>
 <summary><b>Solución de problemas y registros</b></summary>
 
-**El antivirus o SmartScreen bloquea la app.** Necesita derechos de administrador, crea una tarea de inicio y las compilaciones no están firmadas. Compílala tú mismo, agrega una exclusión en [Seguridad de Windows](https://support.microsoft.com/windows/add-an-exclusion-to-windows-security-811816c0-4dfd-af4a-47e4-c301afe13b26) o informa un falso positivo a [Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission).
+**El antivirus o SmartScreen bloquea la app.** Necesita derechos de administrador, crea una tarea de inicio y las compilaciones no están firmadas. Para SmartScreen, sigue los pasos de [Instalación](#instalación). Si un antivirus borra o bloquea el archivo, comprueba antes su hash y luego informa el falso positivo a [Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission) o al fabricante de tu antivirus, o compílala tú mismo. Una exclusión es el último recurso: solo para el archivo exacto cuyo hash comprobaste.
 
 **La app se cierra o no abre.** Ejecuta `RamSweep.exe /Reset` como administrador.
 
