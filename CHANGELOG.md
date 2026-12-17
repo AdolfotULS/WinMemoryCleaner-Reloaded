@@ -2,6 +2,13 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.42
+
+**2026-12-17**
+
+- New `RamSweep-Setup.exe` installer, published with every release next to the portable files. It installs `RamSweep.exe` in Program Files, adds it to the Start menu and to the installed apps list, and its uninstaller also removes the RamSweep service and startup task. The installed app keeps updating itself. The portable `RamSweep.exe` and `RamSweep-SelfContained.exe` don't change
+- Website: the screenshots were stretched (squeezed to an old image height); they keep their real proportions again
+
 ### 3.0.41
 
 **2026-12-16**
