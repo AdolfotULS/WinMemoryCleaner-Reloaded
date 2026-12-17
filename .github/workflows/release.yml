@@ -198,18 +198,22 @@ jobs:
         run: |
           Copy-Item -Path "src\bin\Release\RamSweep.exe" -Destination "RamSweep.exe" -Force
 
-      - name: Build installer (Inno Setup)
+      - name: Build installers (Inno Setup)
         shell: pwsh
         run: |
-          # Wraps the RamSweep.exe being released, signed or not
+          # One installer per runtime, each wrapping the exe being released (signed or not)
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
             choco install innosetup -y --no-progress
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          & $iscc "/DExe=$PWD\RamSweep.exe" installer\RamSweep.iss
+          & $iscc /DRuntime=NetFramework "/DExe=$PWD\RamSweep.exe" installer\RamSweep.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Write-Host ("RamSweep-Setup.exe: {0:N1} MB" -f ((Get-Item "RamSweep-Setup.exe").Length / 1MB))
+          & $iscc /DRuntime=Net10 "/DExe=$PWD\RamSweep-SelfContained.exe" installer\RamSweep.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($setup in "RamSweep-Setup-NetFramework.exe", "RamSweep-Setup-Net10.exe") {
+            Write-Host ("{0}: {1:N1} MB" -f $setup, ((Get-Item $setup).Length / 1MB))
+          }
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -218,7 +222,8 @@ jobs:
           path: |
             RamSweep.exe
             RamSweep-SelfContained.exe
-            RamSweep-Setup.exe
+            RamSweep-Setup-NetFramework.exe
+            RamSweep-Setup-Net10.exe
           retention-days: 30
 
   release:
@@ -251,9 +256,11 @@ jobs:
           $scHash = (Get-FileHash -Algorithm SHA256 -Path "RamSweep-SelfContained.exe").Hash.ToLowerInvariant()
           [System.IO.File]::WriteAllText((Join-Path (Get-Location) "RamSweep-SelfContained.exe.sha256"), $scHash, (New-Object System.Text.UTF8Encoding($false)))
           Write-Host "RamSweep-SelfContained.exe.sha256: $scHash"
-          $setupHash = (Get-FileHash -Algorithm SHA256 -Path "RamSweep-Setup.exe").Hash.ToLowerInvariant()
-          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "RamSweep-Setup.exe.sha256"), $setupHash, (New-Object System.Text.UTF8Encoding($false)))
-          Write-Host "RamSweep-Setup.exe.sha256: $setupHash"
+          foreach ($setup in "RamSweep-Setup-NetFramework.exe", "RamSweep-Setup-Net10.exe") {
+            $setupHash = (Get-FileHash -Algorithm SHA256 -Path $setup).Hash.ToLowerInvariant()
+            [System.IO.File]::WriteAllText((Join-Path (Get-Location) "$setup.sha256"), $setupHash, (New-Object System.Text.UTF8Encoding($false)))
+            Write-Host "$setup.sha256: $setupHash"
+          }
       - name: Create or reuse version tag
         shell: pwsh
         run: |
@@ -301,14 +308,16 @@ jobs:
           # Every release says which file to download; the sizes come from the files being published.
           $fw = [string]::Format([cultureinfo]::InvariantCulture, "{0:N1} MB", (Get-Item "release_artifacts/RamSweep.exe").Length / 1MB)
           $sc = [string]::Format([cultureinfo]::InvariantCulture, "{0:N0} MB", (Get-Item "release_artifacts/RamSweep-SelfContained.exe").Length / 1MB)
-          $setup = [string]::Format([cultureinfo]::InvariantCulture, "{0:N1} MB", (Get-Item "release_artifacts/RamSweep-Setup.exe").Length / 1MB)
+          $setupFw = [string]::Format([cultureinfo]::InvariantCulture, "{0:N1} MB", (Get-Item "release_artifacts/RamSweep-Setup-NetFramework.exe").Length / 1MB)
+          $setupNet10 = [string]::Format([cultureinfo]::InvariantCulture, "{0:N0} MB", (Get-Item "release_artifacts/RamSweep-Setup-Net10.exe").Length / 1MB)
           $guide = @(
             "## Which file do I download?",
             "",
             "| File | Runtime | For | Size |",
             "|---|---|---|---|",
             "| ``RamSweep.exe`` | .NET Framework 4.8 | **Most people.** Windows 7 SP1 to 11. .NET Framework 4.8 is built into Windows 10 1903+ and 11 | $fw |",
-            "| ``RamSweep-Setup.exe`` | .NET Framework 4.8 | **Installer.** Installs ``RamSweep.exe`` in Program Files, adds it to the Start menu and to Apps > Installed apps, so you can uninstall it from there. Installs .NET Framework 4.8 first if it is missing (downloaded from Microsoft). Windows 7 SP1 to 11 | $setup |",
+            "| ``RamSweep-Setup-NetFramework.exe`` | .NET Framework 4.8 | **Installer** of ``RamSweep.exe``: Program Files, Start menu and uninstall from Windows Settings. Installs .NET Framework 4.8 first if it is missing (downloaded from Microsoft). Windows 7 SP1 to 11 | $setupFw |",
+            "| ``RamSweep-Setup-Net10.exe`` | .NET 10, built in | **Installer** of ``RamSweep-SelfContained.exe``, the same way, without .NET Framework 4.8. Windows 10 1607+, 64-bit | $setupNet10 |",
             "| ``RamSweep-SelfContained.exe`` | .NET 10, built in | Computers without .NET Framework 4.8 that you can't or don't want to install it on. Windows 10 1607+, 64-bit | $sc |",
             "",
             "``RamSweep.exe`` and ``RamSweep-SelfContained.exe`` are portable: no installer, run as administrator. Every version updates itself to the same kind of file; an installed RamSweep stays installed.",
@@ -329,8 +338,10 @@ jobs:
             release_artifacts/RamSweep.exe.sha256
             release_artifacts/RamSweep-SelfContained.exe
             release_artifacts/RamSweep-SelfContained.exe.sha256
-            release_artifacts/RamSweep-Setup.exe
-            release_artifacts/RamSweep-Setup.exe.sha256
+            release_artifacts/RamSweep-Setup-NetFramework.exe
+            release_artifacts/RamSweep-Setup-NetFramework.exe.sha256
+            release_artifacts/RamSweep-Setup-Net10.exe
+            release_artifacts/RamSweep-Setup-Net10.exe.sha256
           # Publish right away as the latest release (no draft)
           draft: false
           make_latest: true

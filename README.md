@@ -57,7 +57,7 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 - Unit test project on NUnit 3, with integration tests kept opt-in. Screenshots are rendered by a test.
 - Refactors: settings behind `ISettingsStore`, optimizations as an ordered step list, CLI parsing and startup task out of `App`.
 - CI hardened: pinned actions, least-privilege permissions. Supported .NET analyzers. Command line build without administrator rights.
-- Each release publishes `RamSweep.exe`, `RamSweep-Setup.exe`, `RamSweep-SelfContained.exe` and a `.sha256` for each. This repo is also a Scoop bucket.
+- Each release publishes `RamSweep.exe`, `RamSweep-SelfContained.exe`, their installers `RamSweep-Setup-NetFramework.exe` and `RamSweep-Setup-Net10.exe`, and a `.sha256` for each. This repo is also a Scoop bucket.
 - Donation prompts removed.
 
 ## Screenshots
@@ -75,7 +75,8 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 | Method | How |
 | :--- | :--- |
 | Direct | [RamSweep.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe). Portable. Run as administrator. |
-| Installer | [RamSweep-Setup.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup.exe). Installs `RamSweep.exe` in Program Files, adds it to the Start menu and to the installed apps list, so you can uninstall it from Windows Settings. If .NET Framework 4.8 is missing, it downloads it from Microsoft and installs it first. Windows 7 SP1 or later. |
+| Installer | [RamSweep-Setup-NetFramework.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-NetFramework.exe). Installs `RamSweep.exe` in Program Files, adds it to the Start menu and to the installed apps list, so you can uninstall it from Windows Settings. If .NET Framework 4.8 is missing, it downloads it from Microsoft and installs it first. Windows 7 SP1 or later. |
+| Installer, .NET 10 | [RamSweep-Setup-Net10.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-Net10.exe). Installs `RamSweep-SelfContained.exe` the same way: no .NET Framework 4.8 needed (about 62 MB). Windows 10 1607 or later, x64. |
 | Without .NET Framework 4.8 | [RamSweep-SelfContained.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-SelfContained.exe). Same app on .NET 10 with the runtime built in (about 67 MB). Windows 10 1607 or later, x64. Portable. Run as administrator. |
 | Scoop | `scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep` then `scoop install ramsweep/ramsweep` |
 | WinGet | Not published yet. Planned ID: `AdolfotULS.RamSweep`. |
