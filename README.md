@@ -83,11 +83,18 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 
 Requires **Windows 7 SP1 or later** and **.NET Framework 4.8** (included in Windows 10 1903+ and Windows 11; for older systems, [download it from Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48) or use `RamSweep-SelfContained.exe`, which needs no .NET).
 
-Builds are **not code-signed**, so SmartScreen may warn on first run. Check the hash against the release's `.sha256` file:
+**"Windows protected your PC"?** Builds are not code-signed yet, so SmartScreen warns about any new version until it has enough downloads. To run it safely:
 
-```powershell
-(Get-FileHash .\RamSweep.exe -Algorithm SHA256).Hash
-```
+1. Check that the file is the one published: the hash must match the release's `.sha256` file for the same exe (change the name for the file you downloaded).
+
+   ```powershell
+   (Get-FileHash .\RamSweep.exe -Algorithm SHA256).Hash -eq (Invoke-RestMethod https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe.sha256).Trim()
+   ```
+
+   `True` means it is the same file.
+2. In the SmartScreen window, click **More info**, then **Run anyway**. Windows only asks once per file.
+
+Don't turn off SmartScreen or add an antivirus exclusion for RamSweep: neither is needed.
 
 If you install with Scoop, turn off **Auto Update** in the app so Scoop manages updates. The `winmemorycleaner` packages on Chocolatey, Scoop and WinGet install the original Windows Memory Cleaner, not RamSweep.
 
@@ -142,7 +149,7 @@ Run as administrator.
 <details>
 <summary><b>Troubleshooting and logs</b></summary>
 
-**Antivirus or SmartScreen blocks the app.** It needs administrator rights and creates a startup task, and builds are unsigned. Build it yourself, add an exclusion in [Windows Security](https://support.microsoft.com/en-us/windows/add-an-exclusion-to-windows-security-811816c0-4dfd-af4a-47e4-c301afe13b26), or report a false positive to [Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission).
+**Antivirus or SmartScreen blocks the app.** It needs administrator rights and creates a startup task, and builds are unsigned. For SmartScreen, see the steps under [Install](#install). If an antivirus deletes or blocks the file, check its hash first, then report the false positive to [Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission) or to your antivirus vendor, or build it yourself. An exclusion is a last resort: only for the exact file whose hash you checked.
 
 **The app crashes or will not open.** Run `RamSweep.exe /Reset` as administrator.
 
