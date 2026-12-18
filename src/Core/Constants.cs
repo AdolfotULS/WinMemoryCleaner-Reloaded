@@ -186,6 +186,12 @@ namespace RamSweep
                 public static readonly Uri LatestTrayUri = new Uri(GitHub + "/releases/latest/download/" + TrayExecutable);
                 public static readonly Uri LatestTraySha256Uri = new Uri(GitHub + "/releases/latest/download/" + TrayExecutable + ".sha256");
                 public static readonly Uri Uri = new Uri(GitHub);
+
+                /// <summary>
+                /// The tray (or its SHA256 checksum) published with this exact version.
+                /// </summary>
+                public static Uri TrayUri(Version version, bool sha256) =>
+                    new Uri(GitHub + "/releases/download/" + version.ToString(3) + "/" + TrayExecutable + (sha256 ? ".sha256" : string.Empty));
             }
         }
 

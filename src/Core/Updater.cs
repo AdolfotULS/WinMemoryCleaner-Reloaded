@@ -244,7 +244,7 @@ namespace RamSweep
                     var trayTemp = Path.Combine(updateInfo.TempDirectory!, Constants.App.TrayExecutable);
                     string? trayReason;
 
-                    if (!DownloadTray(trayTemp, out trayReason))
+                    if (!DownloadTray(Constants.App.Repository.LatestTrayUri, Constants.App.Repository.LatestTraySha256Uri, trayTemp, out trayReason))
                     {
                         Logger.Error("Update rejected: tray " + trayReason);
 
@@ -295,18 +295,70 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Downloads the latest tray and checks it against its published SHA256 checksum (mandatory, as for the app).
+        /// Puts the tray of this exact version next to an app that has none (updated from 3.0, whose updater only replaced
+        /// the app), on Windows 10 or later. It is used from the next start; until then the app runs as before.
         /// </summary>
-        /// <param name="path">Where to save it, in the update folder.</param>
+        /// <param name="appPath">The app executable path.</param>
+        /// <param name="version">The app version.</param>
+        /// <returns><c>true</c> if the tray was installed now.</returns>
+        internal static bool InstallMissingTray(string appPath, Version version)
+        {
+            var folder = Path.GetDirectoryName(appPath);
+
+            if (Environment.OSVersion.Version.Major < 10 || string.IsNullOrEmpty(folder))
+                return false;
+
+            var tray = Path.Combine(folder, Constants.App.TrayExecutable);
+
+            if (File.Exists(tray))
+                return false;
+
+            var temp = tray + ".download";
+            string? reason;
+
+            try
+            {
+                if (DownloadTray(Constants.App.Repository.TrayUri(version, false), Constants.App.Repository.TrayUri(version, true), temp, out reason))
+                {
+                    File.Move(temp, tray);
+                    Logger.Information("Tray installed next to the app: " + tray);
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                reason = ex.GetMessage();
+            }
+
+            Logger.Warning("Tray not installed: " + reason);
+
+            try
+            {
+                File.Delete(temp);
+            }
+            catch
+            {
+                // A leftover download is replaced on the next try
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Downloads a tray and checks it against its published SHA256 checksum (mandatory, as for the app).
+        /// </summary>
+        /// <param name="uri">The tray to download.</param>
+        /// <param name="sha256Uri">Its SHA256 checksum file.</param>
+        /// <param name="path">Where to save it.</param>
         /// <param name="reason">Why it was rejected.</param>
         /// <returns><c>true</c> if it is downloaded and verified.</returns>
-        private static bool DownloadTray(string path, out string? reason)
+        private static bool DownloadTray(Uri uri, Uri sha256Uri, string path, out string? reason)
         {
             try
             {
                 using (var client = new WebClient())
                 {
-                    var checksum = ParseSha256(client.DownloadString(Constants.App.Repository.LatestTraySha256Uri));
+                    var checksum = ParseSha256(client.DownloadString(sha256Uri));
 
                     if (checksum == null)
                     {
@@ -314,7 +366,7 @@ namespace RamSweep
                         return false;
                     }
 
-                    client.DownloadFile(Constants.App.Repository.LatestTrayUri, path);
+                    client.DownloadFile(uri, path);
 
                     using (var algorithm = SHA256.Create())
                     using (var stream = File.OpenRead(path))

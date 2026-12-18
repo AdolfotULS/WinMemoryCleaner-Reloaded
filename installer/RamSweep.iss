@@ -75,6 +75,7 @@ Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN ""RamSweep"""; Flags
 [UninstallDelete]
 ; Files the in-app updater may leave next to the exe
 Type: files; Name: "{app}\RamSweep.exe.*"
+Type: files; Name: "{app}\ramsweep-tray.exe*"
 Type: dirifempty; Name: "{app}"
 
 [Code]
