@@ -4,6 +4,7 @@
 #![windows_subsystem = "windows"]
 
 mod auto;
+mod eventlog;
 mod icon;
 mod pipe;
 mod text;
@@ -221,9 +222,33 @@ fn register_hotkey(hwnd: HWND) {
         UnregisterHotKey(hwnd, HOTKEY);
         if let Some((modifiers, key)) = wanted {
             // WPF ModifierKeys and MOD_* share their values; MOD_NOREPEAT as the app used it
-            RegisterHotKey(hwnd, HOTKEY, modifiers | MOD_NOREPEAT, key);
+            if RegisterHotKey(hwnd, HOTKEY, modifiers | MOD_NOREPEAT, key) == 0 {
+                // Taken by Windows or another app: say so once per change, as the window did
+                let message = with(|state| state.texts.get("HotkeyIsInUseByOperatingSystem"))
+                    .unwrap_or_default()
+                    .replace("{0}", &hotkey_text(modifiers, key));
+                eventlog::warning("RegisterHotkey", &message);
+                notify(hwnd, "RamSweep", &message);
+            }
         }
     }
+}
+
+/// The hotkey as the app writes it (Hotkey.ToString): modifier names by name descending, then the WPF key name, in capitals.
+fn hotkey_text(modifiers: u32, key: u32) -> String {
+    let mut parts: Vec<String> = [(8, "Windows"), (4, "Shift"), (2, "Control"), (1, "Alt")]
+        .iter()
+        .filter(|(flag, _)| modifiers & flag != 0)
+        .map(|(_, name)| (*name).to_owned())
+        .collect();
+    parts.push(match key {
+        0x30..=0x39 => format!("D{}", key - 0x30),
+        0x41..=0x5A => char::from_u32(key).map_or_else(String::new, String::from),
+        0x60..=0x69 => format!("NumPad{}", key - 0x60),
+        0x70..=0x87 => format!("F{}", key - 0x6F),
+        _ => key.to_string(),
+    });
+    parts.join(" + ").to_uppercase()
 }
 
 /// The virtual key of a WPF Key value (KeyInterop.VirtualKeyFromKey) for the keys a hotkey can use here.
@@ -485,6 +510,13 @@ unsafe extern "system" fn window_proc(
 }
 
 fn main() {
+    // A panic ends the tray: leave the reason in the event log, as the app's unhandled exceptions
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        eventlog::error("Panic", &info.to_string());
+        default_hook(info);
+    }));
+
     let app = std::env::current_exe()
         .ok()
         .and_then(|path| Some(path.parent()?.join("RamSweep.exe")))
@@ -594,6 +626,14 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hotkey_text_is_written_as_the_app_writes_it() {
+        assert_eq!(hotkey_text(3, 0x4D), "CONTROL + ALT + M");
+        assert_eq!(hotkey_text(13, 0x31), "WINDOWS + SHIFT + ALT + D1");
+        assert_eq!(hotkey_text(2, 0x70), "CONTROL + F1");
+        assert_eq!(hotkey_text(4, 0x65), "SHIFT + NUMPAD5");
+    }
 
     #[test]
     fn tip_is_cut_and_zero_terminated() {

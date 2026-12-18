@@ -151,8 +151,12 @@ pub fn optimize(reason: Reason, fixed_areas: Option<u32>, cancelled: &dyn Fn() -
         }
     });
     post(WM_OPTIMIZING, 0, 0);
-    if ran.is_none() {
+    let Some(errors) = ran else {
         return false;
+    };
+    // The app logged each area that failed as an error
+    for (area, error) in &errors {
+        crate::eventlog::error("Optimize", &format!("area 0x{area:X}: {error}"));
     }
 
     let after = ENGINE.memory();
