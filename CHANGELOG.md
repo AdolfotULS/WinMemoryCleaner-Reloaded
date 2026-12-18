@@ -4,6 +4,12 @@ Version numbers are `major.minor.patch`. A **major** version changes the require
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 4.0.1
+
+**2026-12-18**
+
+- Only the latest release is published: the 3.0.18 release for older Windows and .NET Framework 4.0 is gone. Without .NET Framework 4.8, RamSweep now only offers Microsoft's download page instead of linking to it
+
 ### 4.0.0
 
 **2026-12-18**
@@ -20,7 +26,7 @@ Versions up to 3.0.8 come from the [original project](https://github.com/IgorMun
 
 The fork's first releases, summarized. The details are in the git history.
 
-- **Windows 10 and 11 only (3.1.0).** The notification area icon, the automatic optimizations and the memory engine run in a small separate process written in Rust, so far less memory stays in use while RamSweep waits in the notification area; the window opens only when you click the icon. The process reports a hotkey in use and its errors in the Windows event log. Older Windows: [3.0.18](https://github.com/AdolfotULS/ram-sweep/releases/tag/3.0.18) is the last release kept
+- **Windows 10 and 11 only (3.1.0).** The notification area icon, the automatic optimizations and the memory engine run in a small separate process written in Rust, so far less memory stays in use while RamSweep waits in the notification area; the window opens only when you click the icon. The process reports a hotkey in use and its errors in the Windows event log
 - **Renamed to RamSweep (3.0.29)**, from WinMemoryCleaner-Reloaded; settings, presets, the startup task, the service and the shortcut move over on the first start. Scoop: `scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep`
 - **Safer optimizations.** Working set trimming runs last; a safe mode for automatic runs; apps in use, recently used, playing sound or just started are protected; only idle apps are trimmed, with time limits, back-off and a hard-fault check; `/DryRun` shows what a run would do. Away-time maintenance, efficiency mode for busy background apps, and an immediate reaction to Windows low-memory signals (all optional)
 - **Automation.** Presets (Light, Balanced, Aggressive and your own; the chosen one comes back at every start), optimize when listed apps start, pause for 1 hour (`/Pause`, `/Resume`), quiet notifications during full-screen apps, presentations and Focus Assist, `/Optimize[:areas]` and `/Silent`

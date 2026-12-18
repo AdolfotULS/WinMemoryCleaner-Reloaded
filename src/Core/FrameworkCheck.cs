@@ -31,11 +31,6 @@ namespace RamSweep
         /// </summary>
         internal const string DownloadUrl = "https://dotnet.microsoft.com/download/dotnet-framework/net48";
 
-        /// <summary>
-        /// Last release built for .NET Framework 4.0.
-        /// </summary>
-        internal const string LegacyReleaseUrl = "https://github.com/AdolfotULS/ram-sweep/releases/tag/3.0.18";
-
         private const string ReleaseKey = @"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full";
         private const string ReleaseValue = "Release";
 
@@ -49,11 +44,10 @@ namespace RamSweep
                 return string.Format
                 (
                     CultureInfo.InvariantCulture,
-                    "{0} requires .NET Framework 4.8, which is not installed on this computer.{1}{1}Install it from:{1}{2}{1}{1}Or keep using version 3.0.18, the last one for .NET Framework 4.0:{1}{3}",
+                    "{0} requires .NET Framework 4.8, which is not installed on this computer.{1}{1}Install it from:{1}{2}",
                     Constants.App.Title,
                     Environment.NewLine,
-                    DownloadUrl,
-                    LegacyReleaseUrl
+                    DownloadUrl
                 );
             }
         }

@@ -80,7 +80,7 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 | Scoop | `scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep` y luego `scoop install ramsweep/ramsweep` |
 | WinGet | Aún no publicado. ID previsto: `AdolfotULS.RamSweep`. |
 
-Las dos son la misma app y se actualizan solas. Requiere **Windows 10 u 11** y **.NET Framework 4.8** (incluido en Windows 10 1903+ y Windows 11; en Windows 10 anteriores lo agrega el instalador, o [descárgalo de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48)). En su primer arranque RamSweep escribe `ramsweep-tray.exe` junto a sí misma: el proceso pequeño que mantiene el icono del área de notificación y las optimizaciones automáticas mientras la ventana está cerrada.
+Las dos son la misma app y se actualizan solas. Solo se publica la última versión; Windows 7, 8 y 8.1 no son compatibles. Requiere **Windows 10 u 11** y **.NET Framework 4.8** (incluido en Windows 10 1903+ y Windows 11; en Windows 10 anteriores lo agrega el instalador, o [descárgalo de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48)). En su primer arranque RamSweep escribe `ramsweep-tray.exe` junto a sí misma: el proceso pequeño que mantiene el icono del área de notificación y las optimizaciones automáticas mientras la ventana está cerrada.
 
 **¿"Windows protegió su PC"?** Las compilaciones aún no tienen firma de código, así que SmartScreen avisa en cada versión nueva hasta que tiene suficientes descargas. Para ejecutarla de forma segura:
 
