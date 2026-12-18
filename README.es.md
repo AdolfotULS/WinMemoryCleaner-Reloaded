@@ -1,14 +1,14 @@
-# RamSweep: limpiador de RAM gratis para Windows 11, 10 y 7
+# RamSweep: limpiador de RAM gratis para Windows 11 y 10
 
 [English](README.md) · **Español**
 
-[![Release](https://img.shields.io/github/v/release/AdolfotULS/ram-sweep?style=for-the-badge&color=2ea44f)](https://github.com/AdolfotULS/ram-sweep/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/AdolfotULS/ram-sweep/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/AdolfotULS/ram-sweep/actions/workflows/ci.yml) [![Windows](https://img.shields.io/badge/WINDOWS-7%20SP1%20%E2%80%93%2011-blue?style=for-the-badge)](#qué-limpia) [![License](https://img.shields.io/github/license/AdolfotULS/ram-sweep?style=for-the-badge)](/LICENSE)
+[![Release](https://img.shields.io/github/v/release/AdolfotULS/ram-sweep?style=for-the-badge&color=2ea44f)](https://github.com/AdolfotULS/ram-sweep/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/AdolfotULS/ram-sweep/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/AdolfotULS/ram-sweep/actions/workflows/ci.yml) [![Windows](https://img.shields.io/badge/WINDOWS-10%20%7C%2011-blue?style=for-the-badge)](#qué-limpia) [![License](https://img.shields.io/github/license/AdolfotULS/ram-sweep?style=for-the-badge)](/LICENSE)
 
-**Limpiador de RAM gratuito y portable para Windows 10 y 11.** RamSweep libera memoria (lista en espera, working set, caché de archivos, páginas modificadas y más) con llamadas documentadas a la API de Windows. Un solo `.exe` portable (el instalador es opcional), sin dependencias y de código abierto.
+**Limpiador de RAM gratuito para Windows 10 y 11.** RamSweep libera memoria (lista en espera, working set, caché de archivos, páginas modificadas y más) con llamadas documentadas a la API de Windows. Dos descargas: un instalador o un solo `.exe` portable. Código abierto.
 
 [![Ventana principal de RamSweep: áreas de memoria, perfiles y el botón Optimizar](./docs/assets/images/main-window.png)](https://adolfotuls.github.io/ram-sweep/)
 
-**[Descargar la última versión](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe)** · [Sitio web](https://adolfotuls.github.io/ram-sweep/) · [Changelog](/CHANGELOG.md) · [Línea de comandos](#línea-de-comandos) · [Compilar](#compilar-desde-el-código)
+**[Descargar el instalador](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup.exe)** · [Portable](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe) · [Sitio web](https://adolfotuls.github.io/ram-sweep/) · [Changelog](/CHANGELOG.md) · [Línea de comandos](#línea-de-comandos) · [Compilar](#compilar-desde-el-código)
 
 ## Novedades
 
@@ -40,13 +40,13 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 - **Windows 11.** Detección de la compilación, modo de eficiencia EcoQoS en prioridad baja, estadísticas de memoria comprimida y de las listas standby y modificada.
 - **Tema claro.** Contraste WCAG AA. Sistema, oscuro o claro, sin reiniciar.
 - **Ejecución sin ventana.** `/Optimize[:áreas]`, `/Silent`, `/DryRun`, `/Pause[:minutos]` y `/Resume`.
-- **Ligera en la bandeja.** Unos 29 MB menos de memoria mientras espera en el área de notificación: sin memoria de GPU, y la ventana oculta se cierra a los 30 segundos.
+- **Ligera en la bandeja.** Con la ventana cerrada solo queda en el área de notificación un proceso pequeño en Rust (unos pocos MB) que lleva el icono, el atajo y las optimizaciones automáticas. La ventana se abre al hacer clic en el icono.
 - **Pausa y silencio.** Pausa la optimización automática una hora desde la bandeja. Sin notificaciones de Windows durante juegos, presentaciones o Asistente de concentración.
 - **Resultados honestos.** La memoria libre ganada y el cambio de memoria disponible se muestran por separado. El botón Optimizar muestra cuánto puede liberar en ese momento.
 - **Pestaña Apps.** Las apps abiertas agrupadas por nombre con su memoria, un filtro, un interruptor Proteger que comparte la lista de exclusión y un botón Liberar memoria por app.
 - **Estado del sistema.** Compresión de memoria, memoria comprometida, archivo de paginación, pools del kernel y SysMain, con avisos, y un botón Exportar diagnóstico para reportar errores.
 - **Registros legibles por máquina.** Las entradas del Visor de eventos son una línea de JSON con Event IDs estables, iguales en todos los idiomas.
-- **Ventana en pestañas.** Memoria, Automatización, Icono de la bandeja y Configuración, con los perfiles arriba y las barras de memoria y el botón Optimizar siempre abajo. Listas de procesos como etiquetas que se quitan con un clic. El modo compacto deja el selector de perfil junto a Optimizar. Las traducciones largas pasan a otra línea en vez de cortarse, y cada control tiene nombre para los lectores de pantalla.
+- **Ventana en pestañas.** Memoria, Automatización, Icono de la bandeja, Configuración y Aplicaciones, con los perfiles arriba y las barras de memoria y el botón Optimizar siempre abajo. Listas de procesos como etiquetas que se quitan con un clic. El modo compacto deja el selector de perfil junto a Optimizar. Las traducciones largas pasan a otra línea en vez de cortarse, y cada control tiene nombre para los lectores de pantalla.
 - **Selector de color de la bandeja.** Elige cualquier color del icono de la bandeja con un cuadrado de saturación y brillo, una barra de tono, las cinco muestras por defecto o un código `#RRGGBB`. Funciona con el teclado (flechas, Enter, Escape), y Restablecer vuelve al color por defecto. Los colores guardados por versiones anteriores se leen igual.
 - **Mejor interfaz.** Descripción emergente por área de memoria (traducida), último resultado en el botón Optimizar, excluir apps eligiendo su `.exe`, la ventana se abre donde la dejaste y texto más nítido en la bandeja con alta densidad de píxeles.
 - **Sigue a Windows.** El tamaño de letra sigue el tamaño de texto de Windows salvo que elijas el tuyo, y el primer arranque usa el idioma de Windows.
@@ -57,7 +57,8 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 - Proyecto de tests unitarios con NUnit 3; los tests de integración solo se ejecutan a pedido. Las capturas de pantalla se generan con un test.
 - Refactorizaciones: configuración detrás de `ISettingsStore`, optimizaciones como lista ordenada de pasos, análisis de la línea de comandos y tarea de inicio fuera de `App`.
 - CI reforzada: acciones fijadas por versión y permisos mínimos. Analizadores .NET con soporte. Compilación por línea de comandos sin derechos de administrador.
-- Cada versión publica `RamSweep.exe`, `RamSweep-SelfContained.exe`, sus instaladores `RamSweep-Setup-NetFramework.exe` y `RamSweep-Setup-Net10.exe`, y un `.sha256` de cada uno. Este repositorio también es un bucket de Scoop.
+- Proceso del área de notificación y motor de memoria en Rust (`rust/`), incluidos dentro de `RamSweep.exe`.
+- Cada versión publica dos archivos, el instalador `RamSweep-Setup.exe` y el portable `RamSweep.exe`, más `RamSweep.exe.sha256` para el actualizador. Las versiones siguen `mayor.menor.parche` (ver el [changelog](/CHANGELOG.md)). Este repositorio también es un bucket de Scoop.
 - Se quitaron los avisos de donación.
 
 ## Capturas
@@ -74,31 +75,29 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 
 | Método | Cómo |
 | :--- | :--- |
-| Directo | [RamSweep.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe). Portable. Ejecútalo como administrador. |
-| Instalador | [RamSweep-Setup-NetFramework.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-NetFramework.exe). Instala `RamSweep.exe` en Archivos de programa, lo agrega al menú Inicio y a la lista de aplicaciones instaladas, para desinstalarlo desde Configuración de Windows. Si falta .NET Framework 4.8, lo descarga de Microsoft y lo instala antes. Windows 10 o posterior. |
-| Instalador, .NET 10 | [RamSweep-Setup-Net10.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-Net10.exe). Instala `RamSweep-SelfContained.exe` de la misma forma, sin necesitar .NET Framework 4.8 (unos 62 MB). Windows 10 1607 o posterior, x64. |
-| Sin .NET Framework 4.8 | [RamSweep-SelfContained.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-SelfContained.exe). La misma app sobre .NET 10 con el runtime incluido (unos 67 MB). Windows 10 1607 o posterior, x64. Portable. Ejecútalo como administrador. |
+| **Instalador** (recomendado) | [RamSweep-Setup.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup.exe). Instala RamSweep en Archivos de programa con un acceso directo en el menú Inicio; se desinstala desde Configuración de Windows. Si falta .NET Framework 4.8, lo descarga de Microsoft y lo instala antes. |
+| **Portable** | [RamSweep.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe). Un solo archivo, nada que instalar. Ejecútalo como administrador desde cualquier carpeta. |
 | Scoop | `scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep` y luego `scoop install ramsweep/ramsweep` |
 | WinGet | Aún no publicado. ID previsto: `AdolfotULS.RamSweep`. |
 
-Requiere **Windows 10 u 11** y **.NET Framework 4.8** (incluido en Windows 10 1903+ y Windows 11; en Windows 10 anteriores, [descárgalo de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48) o usa `RamSweep-SelfContained.exe`, que no necesita .NET). Los instaladores ponen también `ramsweep-tray.exe` junto a la app: el proceso pequeño que mantiene el icono del área de notificación y las optimizaciones automáticas mientras la ventana está cerrada.
+Las dos son la misma app y se actualizan solas. Requiere **Windows 10 u 11** y **.NET Framework 4.8** (incluido en Windows 10 1903+ y Windows 11; en Windows 10 anteriores lo agrega el instalador, o [descárgalo de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48)). En su primer arranque RamSweep escribe `ramsweep-tray.exe` junto a sí misma: el proceso pequeño que mantiene el icono del área de notificación y las optimizaciones automáticas mientras la ventana está cerrada.
 
 **¿"Windows protegió su PC"?** Las compilaciones aún no tienen firma de código, así que SmartScreen avisa en cada versión nueva hasta que tiene suficientes descargas. Para ejecutarla de forma segura:
 
-1. Comprueba que el archivo es el publicado: el hash debe coincidir con el archivo `.sha256` del mismo exe en la versión (cambia el nombre por el del archivo que descargaste).
+1. Comprueba que el archivo es el publicado: su hash debe coincidir con el SHA256 que figura en "Which file do I download?" en las [notas de la versión](https://github.com/AdolfotULS/ram-sweep/releases/latest).
 
    ```powershell
-   (Get-FileHash .\RamSweep.exe -Algorithm SHA256).Hash -eq (Invoke-RestMethod https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe.sha256).Trim()
+   (Get-FileHash .\RamSweep-Setup.exe -Algorithm SHA256).Hash.ToLower()
    ```
 
-   `True` significa que es el mismo archivo.
+   Si el texto es el mismo, es el mismo archivo.
 2. En la ventana de SmartScreen, haz clic en **Más información** y luego en **Ejecutar de todas formas**. Windows lo pregunta una sola vez por archivo.
 
 No desactives SmartScreen ni agregues una exclusión del antivirus para RamSweep: no hace falta.
 
 Si instalas con Scoop, desactiva **Actualización automática** en la app para que Scoop gestione las actualizaciones. Los paquetes `winmemorycleaner` de Chocolatey, Scoop y WinGet instalan el Windows Memory Cleaner original, no RamSweep.
 
-**¿Vienes de WinMemoryCleaner-Reloaded?** RamSweep es la misma app con otro nombre. La versión 3.0.29 se actualiza como siempre y pasa al nombre nuevo tu configuración, la tarea de inicio, el servicio y el acceso directo del menú Inicio.
+**¿Vienes de la 3.1 o de una versión .NET 10 (`RamSweep-SelfContained.exe`)?** Descarga la 4.0 una vez a mano: esas versiones buscan archivos que las versiones ya no publican, así que muestran un aviso que abre la última versión. Tu configuración se mantiene.
 
 ## Qué limpia
 
@@ -171,11 +170,14 @@ Herramientas complementarias: [RAMMap](https://learn.microsoft.com/es-es/sysinte
 <details>
 <summary><b>Compilar desde el código</b></summary>
 
-WPF sobre .NET Framework 4.8 (proyectos en formato SDK, C# 7.3), MVVM, sin dependencias de terceros en tiempo de ejecución. Requiere el .NET SDK (`dotnet build`), o Visual Studio / Build Tools con la carga de trabajo de herramientas de compilación de escritorio .NET, que incluye el .NET SDK que `msbuild` necesita para resolver `Microsoft.NET.Sdk`. El paquete de destino de .NET Framework 4.8 es opcional: los ensamblados de referencia vienen de NuGet.
+La ventana es WPF sobre .NET Framework 4.8 (proyectos en formato SDK, C# 14 con un compilador Roslyn fijado y los polyfills de PolySharp), MVVM, sin dependencias de terceros en tiempo de ejecución. El proceso del área de notificación y el motor de memoria son Rust (`rust/`, crates `engine` y `tray`). Requiere el .NET SDK (`dotnet build`), o Visual Studio / Build Tools con la carga de trabajo de herramientas de compilación de escritorio .NET, que incluye el .NET SDK que `msbuild` necesita para resolver `Microsoft.NET.Sdk`. El paquete de destino de .NET Framework 4.8 es opcional: los ensamblados de referencia vienen de NuGet.
 
 ```cmd
+cargo build --release -p ramsweep-tray --manifest-path rust\Cargo.toml
 dotnet build src\RamSweep.sln -c Release
 ```
+
+Compila primero la bandeja: `RamSweep.exe` lleva dentro `rust\target\release\ramsweep-tray.exe` si existe, y sin ella funciona sin el proceso del área de notificación.
 
 o `msbuild src\RamSweep.sln /restore /p:Configuration=Release`. No hacen falta derechos de administrador.
 
@@ -200,7 +202,7 @@ Para probar sin recompilar: guarda el archivo como `{nombre-de-locale}.json` (UT
 
 ## Preguntas frecuentes
 
-**¿Cómo libero memoria RAM en Windows 11 o 10?** Ejecuta `RamSweep.exe` como administrador y pulsa **Optimizar**. Vacía la lista en espera, recorta el working set de las apps abiertas y vacía la caché de archivos, así esa memoria vuelve a quedar libre.
+**¿Cómo libero memoria RAM en Windows 11 o 10?** Instala RamSweep (o ejecuta el portable `RamSweep.exe` como administrador) y pulsa **Optimizar**. Vacía la lista en espera, recorta el working set de las apps abiertas y vacía la caché de archivos, así esa memoria vuelve a quedar libre.
 
 **¿Cómo vacío la memoria en espera (standby)?** Activa **Lista en espera** y pulsa **Optimizar**, o ejecuta `RamSweep.exe /Optimize`. RamSweep también puede vaciarla solo cuando la memoria libre baja de un nivel que elijas.
 

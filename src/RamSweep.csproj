@@ -93,6 +93,11 @@
     <None Remove="App.config" />
   </ItemGroup>
 
+  <!-- The tray (rust/tray) inside the app, when it is built first: RamSweep.exe writes it next to itself (Updater.ExtractTray) -->
+  <ItemGroup Condition=" '$(TargetFramework)' == 'net48' And Exists('..\rust\target\release\ramsweep-tray.exe') ">
+    <EmbeddedResource Include="..\rust\target\release\ramsweep-tray.exe" LogicalName="ramsweep-tray.exe" />
+  </ItemGroup>
+
   <ItemGroup>
     <EmbeddedResource Include="Resources\Localization\*.json" />
     <Resource Include="Resources\Images\ramsweep.ico" />

@@ -595,8 +595,9 @@ namespace RamSweep
         /// <summary>
         /// Starts the tray (rust/tray) next to the app and has it open the window; the tray stays in the notification area.
         /// </summary>
+        /// <param name="arguments">Passed on to the window (the version after an update, which also opens it).</param>
         /// <returns><c>true</c> if the tray was started; <c>false</c> to run the app as before (no tray next to it).</returns>
-        private static bool StartTray()
+        private static bool StartTray(string arguments)
         {
             var tray = StartupTask.GetTaskPath(Path);
 
@@ -606,7 +607,7 @@ namespace RamSweep
             try
             {
                 // Start minimized (also the startup task of 3.0 and earlier, which runs the app): the tray alone, as the app stayed in the notification area
-                using (var process = Process.Start(new ProcessStartInfo(tray, Settings.StartMinimized ? string.Empty : "/Window") { UseShellExecute = false }))
+                using (var process = Process.Start(new ProcessStartInfo(tray, Settings.StartMinimized && arguments.Length == 0 ? string.Empty : ("/Window " + arguments).Trim()) { UseShellExecute = false }))
                 {
                     if (process == null)
                         return false;
@@ -958,9 +959,13 @@ namespace RamSweep
                         using (var currentProcess = Process.GetCurrentProcess())
                             NativeMethods.AllowSetForegroundWindow(currentProcess.Id);
 
+                        // The tray travels inside the app: write it next to it (new or updated) before starting it
+                        if (!IsWindowMode)
+                            Updater.ExtractTray(Path);
+
                         // With the tray next to the app, the tray is what stays running: it opens this window on demand
-                        // (and applies the chosen preset again when it starts)
-                        if (!IsWindowMode && StartTray())
+                        // (and applies the chosen preset again when it starts). After an update it passes the version on to the window
+                        if (!IsWindowMode && StartTray(commandLine.IsVersionUpdate ? "/" + Version : string.Empty))
                         {
                             Shutdown(true);
                             return;
@@ -968,12 +973,7 @@ namespace RamSweep
 
                         // No tray: this run starts RamSweep, so hand-made changes to the chosen preset end here
                         if (!IsWindowMode)
-                        {
                             PresetStore.RestoreChosen();
-
-                            // Updated from 3.0 (only the app was replaced): fetch the tray for the next start
-                            System.Threading.Tasks.Task.Run(() => Updater.InstallMissingTray(Path, Version));
-                        }
 
                         // Efficiency mode: give back what a previous run left demoted (it crashed or was killed).
                         // In window mode the tray demotes and restores: the window must not undo it

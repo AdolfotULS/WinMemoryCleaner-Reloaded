@@ -234,35 +234,16 @@ namespace RamSweep
 
                 var args = string.Join(" ", (updateInfo.Args ?? new string[0]).Select(arg => "\"" + arg.Replace("\"", string.Empty) + "\"").ToArray());
 
-                // Without a tray next to the app, the new version starts by itself
-                var start = string.Format(CultureInfo.InvariantCulture, @"start """" ""{0}"" ""/{1}"" {2}", updateInfo.TargetPath, updateInfo.NewestVersion, args);
+                // The new version starts and writes its own tray (it is inside the app): running trays are stopped first so it can replace them
                 var tray = StartupTask.GetTaskPath(updateInfo.TargetPath!);
-
-                // With the tray, it is replaced too (both or neither) and the new tray opens the new window
-                if (!string.Equals(tray, updateInfo.TargetPath, StringComparison.OrdinalIgnoreCase))
-                {
-                    var trayTemp = Path.Combine(updateInfo.TempDirectory!, Constants.App.TrayExecutable);
-                    string? trayReason;
-
-                    if (!DownloadTray(Constants.App.Repository.LatestTrayUri, Constants.App.Repository.LatestTraySha256Uri, trayTemp, out trayReason))
-                    {
-                        Logger.Error("Update rejected: tray " + trayReason);
-
-                        SuggestManualDownload(updateInfo);
-                        DeleteTempDirectory(updateInfo);
-                        Reset();
-                        return;
-                    }
-
-                    var killTrays = string.Concat(GetTrayProcessIds(tray).Select(id => string.Format(CultureInfo.InvariantCulture, "taskkill /f /pid {0} >nul 2>&1 & ", id)).ToArray());
-
-                    start = string.Format(CultureInfo.InvariantCulture, @"{0}ping -n 2 127.0.0.1 >nul & (move /y ""{1}"" ""{2}"" >nul 2>&1 || (ping -n 3 127.0.0.1 >nul & move /y ""{1}"" ""{2}"" >nul 2>&1)) & start """" ""{2}"" /Window ""/{3}"" {4}", killTrays, trayTemp, tray, updateInfo.NewestVersion, args);
-                }
+                var killTrays = string.Equals(tray, updateInfo.TargetPath, StringComparison.OrdinalIgnoreCase)
+                    ? string.Empty
+                    : string.Concat(GetTrayProcessIds(tray).Select(id => string.Format(CultureInfo.InvariantCulture, "taskkill /f /pid {0} >nul 2>&1 & ", id)).ToArray()) + "ping -n 2 127.0.0.1 >nul & ";
+                var start = string.Format(CultureInfo.InvariantCulture, @"{0}start """" ""{1}"" ""/{2}"" {3}", killTrays, updateInfo.TargetPath, updateInfo.NewestVersion, args);
 
                 Process = new ProcessStartInfo
                 {
                     // Kill only this instance, wait for it to release the file, retry the move a few times, then start the new version
-                    // (the download folder is removed last: the tray is moved out of it)
                     Arguments = string.Format
                     (
                         CultureInfo.InvariantCulture,
@@ -295,98 +276,79 @@ namespace RamSweep
         }
 
         /// <summary>
-        /// Puts the tray of this exact version next to an app that has none (updated from 3.0, whose updater only replaced
-        /// the app), on Windows 10 or later. It is used from the next start; until then the app runs as before.
+        /// Writes the tray inside the app (rust/tray, an embedded resource of the release build) next to it, when it is missing
+        /// or another version, so the one exe published is the whole app. On Windows 10 or later; without it the app runs as before.
         /// </summary>
         /// <param name="appPath">The app executable path.</param>
-        /// <param name="version">The app version.</param>
-        /// <returns><c>true</c> if the tray was installed now.</returns>
-        internal static bool InstallMissingTray(string appPath, Version version)
+        /// <returns><c>true</c> if the tray was written now.</returns>
+        internal static bool ExtractTray(string appPath)
         {
             var folder = Path.GetDirectoryName(appPath);
 
             if (Environment.OSVersion.Version.Major < 10 || string.IsNullOrEmpty(folder))
                 return false;
 
-            var tray = Path.Combine(folder, Constants.App.TrayExecutable);
-
-            if (File.Exists(tray))
-                return false;
-
-            var temp = tray + ".download";
-            string? reason;
-
-            try
-            {
-                if (DownloadTray(Constants.App.Repository.TrayUri(version, false), Constants.App.Repository.TrayUri(version, true), temp, out reason))
-                {
-                    File.Move(temp, tray);
-                    Logger.Information("Tray installed next to the app: " + tray);
-                    return true;
-                }
-            }
-            catch (Exception ex)
-            {
-                reason = ex.GetMessage();
-            }
-
-            Logger.Warning("Tray not installed: " + reason);
-
-            try
-            {
-                File.Delete(temp);
-            }
-            catch
-            {
-                // A leftover download is replaced on the next try
-            }
-
-            return false;
+            using (var embedded = typeof(Updater).Assembly.GetManifestResourceStream(Constants.App.TrayExecutable))
+                return WriteTray(Path.Combine(folder, Constants.App.TrayExecutable), embedded);
         }
 
         /// <summary>
-        /// Downloads a tray and checks it against its published SHA256 checksum (mandatory, as for the app).
+        /// Writes the tray to its path unless the same file is already there; through a temporary file, so a failed write leaves the old one.
         /// </summary>
-        /// <param name="uri">The tray to download.</param>
-        /// <param name="sha256Uri">Its SHA256 checksum file.</param>
-        /// <param name="path">Where to save it.</param>
-        /// <param name="reason">Why it was rejected.</param>
-        /// <returns><c>true</c> if it is downloaded and verified.</returns>
-        private static bool DownloadTray(Uri uri, Uri sha256Uri, string path, out string? reason)
+        /// <param name="trayPath">The tray path next to the app.</param>
+        /// <param name="embedded">The tray inside the app, if this build has one.</param>
+        /// <returns><c>true</c> if the tray was written.</returns>
+        internal static bool WriteTray(string trayPath, Stream? embedded)
         {
+            if (embedded == null)
+                return false;
+
+            var temp = trayPath + ".new";
+
             try
             {
-                using (var client = new WebClient())
+                byte[] bytes;
+
+                using (var memory = new MemoryStream())
                 {
-                    var checksum = ParseSha256(client.DownloadString(sha256Uri));
-
-                    if (checksum == null)
-                    {
-                        reason = "SHA256 checksum missing.";
-                        return false;
-                    }
-
-                    client.DownloadFile(uri, path);
-
-                    using (var algorithm = SHA256.Create())
-                    using (var stream = File.OpenRead(path))
-                    {
-                        if (!BitConverter.ToString(algorithm.ComputeHash(stream)).Replace("-", string.Empty).Equals(checksum, StringComparison.OrdinalIgnoreCase))
-                        {
-                            reason = "SHA256 checksum mismatch.";
-                            return false;
-                        }
-                    }
+                    embedded.CopyTo(memory);
+                    bytes = memory.ToArray();
                 }
+
+                if (File.Exists(trayPath) && Hash(File.ReadAllBytes(trayPath)) == Hash(bytes))
+                    return false;
+
+                File.WriteAllBytes(temp, bytes);
+
+                if (File.Exists(trayPath))
+                    File.Replace(temp, trayPath, null);
+                else
+                    File.Move(temp, trayPath);
+
+                Logger.Information("Tray written next to the app: " + trayPath);
+                return true;
             }
             catch (Exception ex)
             {
-                reason = ex.GetMessage();
+                Logger.Warning("Tray not written: " + ex.GetMessage());
+
+                try
+                {
+                    File.Delete(temp);
+                }
+                catch
+                {
+                    // A leftover file is replaced on the next start
+                }
+
                 return false;
             }
+        }
 
-            reason = null;
-            return true;
+        private static string Hash(byte[] bytes)
+        {
+            using (var algorithm = SHA256.Create())
+                return BitConverter.ToString(algorithm.ComputeHash(bytes));
         }
 
         /// <summary>

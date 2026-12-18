@@ -1275,7 +1275,8 @@
                                                 <Setter Property="FontWeight" Value="SemiBold" />
                                                 <Setter Property="TextAlignment" Value="Center" />
                                                 <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-                                                <Setter Property="TextWrapping" Value="Wrap" />
+                                                <!-- Lines break between words only: a long word gets its segment widened instead (SegmentedPanel) -->
+                                                <Setter Property="TextWrapping" Value="WrapWithOverflow" />
                                             </Style>
                                         </ContentPresenter.Resources>
                                     </ContentPresenter>

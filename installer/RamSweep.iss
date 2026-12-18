@@ -1,10 +1,7 @@
-; RamSweep installer (Inno Setup 6). Build: ISCC.exe /DRuntime=NetFramework|Net10 /DExe=<path to the exe> [/DTray=<path to ramsweep-tray.exe>] installer\RamSweep.iss
-; NetFramework wraps RamSweep.exe (.NET Framework 4.8), Net10 wraps RamSweep-SelfContained.exe (.NET 10 built in); both install as RamSweep.exe, with the tray next to it.
+; RamSweep installer (Inno Setup 6). Build: ISCC.exe [/DExe=<path to RamSweep.exe>] installer\RamSweep.iss
+; RamSweep.exe carries the tray (rust/tray) inside and writes it next to itself when it starts.
 ; It only copies the exe and registers the uninstaller: the app itself manages its service, startup task and Start menu shortcut.
 
-#ifndef Runtime
-  #define Runtime "NetFramework"
-#endif
 #ifndef Exe
   #define Exe "..\src\bin\Release\RamSweep.exe"
 #endif
@@ -25,14 +22,8 @@ DefaultDirName={autopf}\RamSweep
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 LicenseFile=..\LICENSE
-#if Runtime == "Net10"
-; .NET 10 runs on Windows 10 1607 or later, 64-bit only
-ArchitecturesAllowed=x64compatible
-MinVersion=10.0.14393
-#else
 MinVersion=10.0
-#endif
-OutputBaseFilename=RamSweep-Setup-{#Runtime}
+OutputBaseFilename=RamSweep-Setup
 OutputDir=..
 PrivilegesRequired=admin
 SetupIconFile=..\src\Resources\Images\ramsweep.ico
@@ -56,10 +47,6 @@ Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Files]
 Source: "{#Exe}"; DestDir: "{app}"; DestName: "RamSweep.exe"; Flags: ignoreversion
-#ifdef Tray
-; The tray (rust/tray): RamSweep.exe and the startup task start it when it is next to the app
-Source: "{#Tray}"; DestDir: "{app}"; DestName: "ramsweep-tray.exe"; Flags: ignoreversion
-#endif
 
 [Icons]
 Name: "{userprograms}\RamSweep"; Filename: "{app}\RamSweep.exe"
@@ -73,7 +60,7 @@ Filename: "{app}\RamSweep.exe"; Parameters: "/Uninstall"; Flags: runhidden waitu
 Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /F /TN ""RamSweep"""; Flags: runhidden; RunOnceId: "RemoveStartupTask"
 
 [UninstallDelete]
-; Files the in-app updater may leave next to the exe
+; Files the in-app updater and the app leave next to the exe (the tray it writes)
 Type: files; Name: "{app}\RamSweep.exe.*"
 Type: files; Name: "{app}\ramsweep-tray.exe*"
 Type: dirifempty; Name: "{app}"
@@ -82,7 +69,6 @@ Type: dirifempty; Name: "{app}"
 var
   DotNetRestartPending: Boolean;
 
-#if Runtime == "NetFramework"
 const
   // Microsoft's .NET Framework 4.8 web installer (1.4 MB, signed by Microsoft; it downloads the rest). The hash pins this exact file
   DotNetUrl = 'https://download.visualstudio.microsoft.com/download/pr/2d6bb6b2-226a-4baa-bdec-798822606ff1/9b7b8746971ed51a1770ae4293618187/ndp48-web.exe';
@@ -132,8 +118,6 @@ function NeedRestart(): Boolean;
 begin
   Result := DotNetRestartPending;
 end;
-
-#endif
 
 function CanLaunchRamSweep(): Boolean;
 begin
