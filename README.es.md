@@ -4,7 +4,7 @@
 
 [![Release](https://img.shields.io/github/v/release/AdolfotULS/ram-sweep?style=for-the-badge&color=2ea44f)](https://github.com/AdolfotULS/ram-sweep/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/AdolfotULS/ram-sweep/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/AdolfotULS/ram-sweep/actions/workflows/ci.yml) [![Windows](https://img.shields.io/badge/WINDOWS-7%20SP1%20%E2%80%93%2011-blue?style=for-the-badge)](#qué-limpia) [![License](https://img.shields.io/github/license/AdolfotULS/ram-sweep?style=for-the-badge)](/LICENSE)
 
-**Limpiador de RAM gratuito y portable para Windows 7 a 11.** RamSweep libera memoria (lista en espera, working set, caché de archivos, páginas modificadas y más) con llamadas documentadas a la API de Windows. Un solo `.exe` portable (el instalador es opcional), sin dependencias y de código abierto.
+**Limpiador de RAM gratuito y portable para Windows 10 y 11.** RamSweep libera memoria (lista en espera, working set, caché de archivos, páginas modificadas y más) con llamadas documentadas a la API de Windows. Un solo `.exe` portable (el instalador es opcional), sin dependencias y de código abierto.
 
 [![Ventana principal de RamSweep: áreas de memoria, perfiles y el botón Optimizar](./docs/assets/images/main-window.png)](https://adolfotuls.github.io/ram-sweep/)
 
@@ -75,13 +75,13 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 | Método | Cómo |
 | :--- | :--- |
 | Directo | [RamSweep.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe). Portable. Ejecútalo como administrador. |
-| Instalador | [RamSweep-Setup-NetFramework.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-NetFramework.exe). Instala `RamSweep.exe` en Archivos de programa, lo agrega al menú Inicio y a la lista de aplicaciones instaladas, para desinstalarlo desde Configuración de Windows. Si falta .NET Framework 4.8, lo descarga de Microsoft y lo instala antes. Windows 7 SP1 o posterior. |
+| Instalador | [RamSweep-Setup-NetFramework.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-NetFramework.exe). Instala `RamSweep.exe` en Archivos de programa, lo agrega al menú Inicio y a la lista de aplicaciones instaladas, para desinstalarlo desde Configuración de Windows. Si falta .NET Framework 4.8, lo descarga de Microsoft y lo instala antes. Windows 10 o posterior. |
 | Instalador, .NET 10 | [RamSweep-Setup-Net10.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-Net10.exe). Instala `RamSweep-SelfContained.exe` de la misma forma, sin necesitar .NET Framework 4.8 (unos 62 MB). Windows 10 1607 o posterior, x64. |
 | Sin .NET Framework 4.8 | [RamSweep-SelfContained.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-SelfContained.exe). La misma app sobre .NET 10 con el runtime incluido (unos 67 MB). Windows 10 1607 o posterior, x64. Portable. Ejecútalo como administrador. |
 | Scoop | `scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep` y luego `scoop install ramsweep/ramsweep` |
 | WinGet | Aún no publicado. ID previsto: `AdolfotULS.RamSweep`. |
 
-Requiere **Windows 7 SP1 o posterior** y **.NET Framework 4.8** (incluido en Windows 10 1903+ y Windows 11; en sistemas anteriores, [descárgalo de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48) o usa `RamSweep-SelfContained.exe`, que no necesita .NET).
+Requiere **Windows 10 u 11** y **.NET Framework 4.8** (incluido en Windows 10 1903+ y Windows 11; en Windows 10 anteriores, [descárgalo de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48) o usa `RamSweep-SelfContained.exe`, que no necesita .NET). Los instaladores ponen también `ramsweep-tray.exe` junto a la app: el proceso pequeño que mantiene el icono del área de notificación y las optimizaciones automáticas mientras la ventana está cerrada.
 
 **¿"Windows protegió su PC"?** Las compilaciones aún no tienen firma de código, así que SmartScreen avisa en cada versión nueva hasta que tiene suficientes descargas. Para ejecutarla de forma segura:
 

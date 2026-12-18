@@ -1,5 +1,5 @@
-; RamSweep installer (Inno Setup 6). Build: ISCC.exe /DRuntime=NetFramework|Net10 /DExe=<path to the exe> installer\RamSweep.iss
-; NetFramework wraps RamSweep.exe (.NET Framework 4.8), Net10 wraps RamSweep-SelfContained.exe (.NET 10 built in); both install as RamSweep.exe.
+; RamSweep installer (Inno Setup 6). Build: ISCC.exe /DRuntime=NetFramework|Net10 /DExe=<path to the exe> [/DTray=<path to ramsweep-tray.exe>] installer\RamSweep.iss
+; NetFramework wraps RamSweep.exe (.NET Framework 4.8), Net10 wraps RamSweep-SelfContained.exe (.NET 10 built in); both install as RamSweep.exe, with the tray next to it.
 ; It only copies the exe and registers the uninstaller: the app itself manages its service, startup task and Start menu shortcut.
 
 #ifndef Runtime
@@ -11,9 +11,9 @@
 #define AppVersion GetVersionNumbersString(Exe)
 
 [Setup]
-; Same id as the app's single-instance mutex, so the setup asks to close a running RamSweep
+; Same id as the app's single-instance mutex, so the setup asks to close a running RamSweep (the app or its tray)
 AppId={{C7F29A45-8B3E-4D2F-9A1C-5E7B2D4F8C6A}
-AppMutex=C7F29A45-8B3E-4D2F-9A1C-5E7B2D4F8C6A
+AppMutex=C7F29A45-8B3E-4D2F-9A1C-5E7B2D4F8C6A,Local\RamSweep.Tray
 AppName=RamSweep
 AppVersion={#AppVersion}
 AppPublisher=AdolfotULS
@@ -30,7 +30,7 @@ LicenseFile=..\LICENSE
 ArchitecturesAllowed=x64compatible
 MinVersion=10.0.14393
 #else
-MinVersion=6.1sp1
+MinVersion=10.0
 #endif
 OutputBaseFilename=RamSweep-Setup-{#Runtime}
 OutputDir=..
@@ -56,6 +56,10 @@ Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [Files]
 Source: "{#Exe}"; DestDir: "{app}"; DestName: "RamSweep.exe"; Flags: ignoreversion
+#ifdef Tray
+; The tray (rust/tray): RamSweep.exe and the startup task start it when it is next to the app
+Source: "{#Tray}"; DestDir: "{app}"; DestName: "ramsweep-tray.exe"; Flags: ignoreversion
+#endif
 
 [Icons]
 Name: "{userprograms}\RamSweep"; Filename: "{app}\RamSweep.exe"
@@ -91,7 +95,7 @@ begin
   Result := RegQueryDWordValue(HKLM, 'SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full', 'Release', Release) and (Release >= 528040);
 end;
 
-// Without .NET Framework 4.8 (Windows 7, 8.1, older Windows 10): download Microsoft's installer, check its hash and run it before copying RamSweep
+// Without .NET Framework 4.8 (older Windows 10): download Microsoft's installer, check its hash and run it before copying RamSweep
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Params: String;

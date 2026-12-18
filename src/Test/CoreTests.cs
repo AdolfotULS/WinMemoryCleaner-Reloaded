@@ -1087,6 +1087,16 @@ namespace RamSweep.Test
             }
 
             [Test]
+            public void Parse_Window_StartsTheAppWithoutTrayIcon()
+            {
+                var commandLine = CommandLine.Parse(new[] { "-window" }, Version);
+
+                Assert.IsTrue(commandLine.IsWindow);
+                Assert.AreEqual(Enums.StartupType.App, commandLine.StartupType);
+                Assert.IsFalse(CommandLine.Parse(null, Version).IsWindow);
+            }
+
+            [Test]
             public void Parse_LastStartupArgumentWins()
             {
                 Assert.AreEqual(Enums.StartupType.Installation, CommandLine.Parse(new[] { "/Silent", "/Install" }, Version).StartupType);
@@ -1238,6 +1248,26 @@ namespace RamSweep.Test
             public void IsValidTaskPath_OnlyAcceptsExeOutsideTemp(string path, bool expected)
             {
                 Assert.AreEqual(expected, StartupTask.IsValidTaskPath(path, @"C:\Users\me\AppData\Local\Temp\"));
+            }
+
+            [Test]
+            public void GetTaskPath_StartsTheTrayWhenItIsNextToTheApp()
+            {
+                var folder = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+                var app = Path.Combine(folder, "RamSweep.exe");
+                Directory.CreateDirectory(folder);
+
+                try
+                {
+                    Assert.AreEqual(app, StartupTask.GetTaskPath(app));
+
+                    File.WriteAllText(Path.Combine(folder, Constants.App.TrayExecutable), string.Empty);
+                    Assert.AreEqual(Path.Combine(folder, Constants.App.TrayExecutable), StartupTask.GetTaskPath(app));
+                }
+                finally
+                {
+                    Directory.Delete(folder, true);
+                }
             }
 
             [Test]

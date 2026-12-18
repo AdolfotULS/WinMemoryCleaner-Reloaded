@@ -4,7 +4,7 @@
 
 [![Release](https://img.shields.io/github/v/release/AdolfotULS/ram-sweep?style=for-the-badge&color=2ea44f)](https://github.com/AdolfotULS/ram-sweep/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/AdolfotULS/ram-sweep/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/AdolfotULS/ram-sweep/actions/workflows/ci.yml) [![Windows](https://img.shields.io/badge/WINDOWS-7%20SP1%20%E2%80%93%2011-blue?style=for-the-badge)](#what-it-cleans) [![License](https://img.shields.io/github/license/AdolfotULS/ram-sweep?style=for-the-badge)](/LICENSE)
 
-**Free, portable RAM cleaner for Windows 7 to 11.** RamSweep frees memory (standby list, working set, file cache, modified pages and more) with documented Windows API calls. Single portable `.exe` (an installer is optional), no dependencies, open source.
+**Free, portable RAM cleaner for Windows 10 and 11.** RamSweep frees memory (standby list, working set, file cache, modified pages and more) with documented Windows API calls. Single portable `.exe` (an installer is optional), no dependencies, open source.
 
 [![RamSweep main window: memory areas, presets and the Optimize button](./docs/assets/images/main-window.png)](https://adolfotuls.github.io/ram-sweep/)
 
@@ -75,13 +75,13 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 | Method | How |
 | :--- | :--- |
 | Direct | [RamSweep.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe). Portable. Run as administrator. |
-| Installer | [RamSweep-Setup-NetFramework.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-NetFramework.exe). Installs `RamSweep.exe` in Program Files, adds it to the Start menu and to the installed apps list, so you can uninstall it from Windows Settings. If .NET Framework 4.8 is missing, it downloads it from Microsoft and installs it first. Windows 7 SP1 or later. |
+| Installer | [RamSweep-Setup-NetFramework.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-NetFramework.exe). Installs `RamSweep.exe` in Program Files, adds it to the Start menu and to the installed apps list, so you can uninstall it from Windows Settings. If .NET Framework 4.8 is missing, it downloads it from Microsoft and installs it first. Windows 10 or later. |
 | Installer, .NET 10 | [RamSweep-Setup-Net10.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-Net10.exe). Installs `RamSweep-SelfContained.exe` the same way: no .NET Framework 4.8 needed (about 62 MB). Windows 10 1607 or later, x64. |
 | Without .NET Framework 4.8 | [RamSweep-SelfContained.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-SelfContained.exe). Same app on .NET 10 with the runtime built in (about 67 MB). Windows 10 1607 or later, x64. Portable. Run as administrator. |
 | Scoop | `scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep` then `scoop install ramsweep/ramsweep` |
 | WinGet | Not published yet. Planned ID: `AdolfotULS.RamSweep`. |
 
-Requires **Windows 7 SP1 or later** and **.NET Framework 4.8** (included in Windows 10 1903+ and Windows 11; for older systems, [download it from Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48) or use `RamSweep-SelfContained.exe`, which needs no .NET).
+Requires **Windows 10 or 11** and **.NET Framework 4.8** (included in Windows 10 1903+ and Windows 11; on older Windows 10, [download it from Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48) or use `RamSweep-SelfContained.exe`, which needs no .NET). The installers also put `ramsweep-tray.exe` next to the app: the small process that keeps the notification area icon and the automatic optimizations running while the window is closed.
 
 **"Windows protected your PC"?** Builds are not code-signed yet, so SmartScreen warns about any new version until it has enough downloads. To run it safely:
 

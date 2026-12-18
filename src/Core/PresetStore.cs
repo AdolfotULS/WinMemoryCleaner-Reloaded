@@ -25,6 +25,29 @@ namespace RamSweep
         private static readonly char[] InvalidNameCharacters = { '\\', '/', ':', '*', '?', '"', '<', '>', '|' };
 
         /// <summary>
+        /// Applies the chosen preset (<see cref="Settings.Preset" />) again if its values were changed by hand: those changes last
+        /// until RamSweep starts again. A chosen preset that no longer exists is forgotten and the current values stay.
+        /// </summary>
+        /// <returns><c>true</c> if the settings changed.</returns>
+        public static bool RestoreChosen()
+        {
+            if (!Settings.PresetEdited)
+                return false;
+
+            var preset = GetAll().FirstOrDefault(preset => string.Equals(preset.Name, Settings.Preset, StringComparison.OrdinalIgnoreCase));
+
+            if (preset != null)
+                preset.ApplyToSettings();
+            else
+                Settings.Preset = string.Empty;
+
+            Settings.PresetEdited = false;
+            Settings.Save();
+
+            return preset != null;
+        }
+
+        /// <summary>
         /// Deletes a user preset. Deleting a preset that does not exist does nothing.
         /// </summary>
         /// <param name="name">The preset name.</param>

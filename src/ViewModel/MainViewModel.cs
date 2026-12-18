@@ -32,7 +32,8 @@ namespace RamSweep
         private DateTimeOffset _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
         private DateTime? _lastAwayMaintenanceUtc;
         private DateTime? _lastPressureEvaluationUtc;
-        private string _lastAppliedPresetName;
+        // The number of the tray's last result this window has seen (window mode)
+        private long? _lastTrayResult;
         private readonly HashSet<string> _policyPropertyNames;
         private readonly ObservableCollection<OptimizationPreset> _presets = new ObservableCollection<OptimizationPreset>();
         private readonly ProcessStartMonitor _processStartMonitor = new ProcessStartMonitor();
@@ -1055,7 +1056,7 @@ namespace RamSweep
                     if (!preset.MatchesSettings(supportedAreas))
                         continue;
 
-                    if (string.Equals(preset.Name, _lastAppliedPresetName, StringComparison.OrdinalIgnoreCase))
+                    if (string.Equals(preset.Name, Settings.Preset, StringComparison.OrdinalIgnoreCase))
                         return preset;
 
                     if (match == null)
@@ -1069,7 +1070,7 @@ namespace RamSweep
                 if (value == null)
                     return;
 
-                if (value == SelectedPreset && string.Equals(value.Name, _lastAppliedPresetName, StringComparison.OrdinalIgnoreCase))
+                if (value == SelectedPreset && string.Equals(value.Name, Settings.Preset, StringComparison.OrdinalIgnoreCase))
                     return;
 
                 try
@@ -1077,9 +1078,10 @@ namespace RamSweep
                     IsBusy = true;
 
                     value.ApplyToSettings();
+                    Settings.Preset = value.Name;
+                    Settings.PresetEdited = false;
                     Settings.Save();
 
-                    _lastAppliedPresetName = value.Name;
                     _lastAutoOptimizationByInterval = DateTimeOffset.Now;
                     _lastAutoOptimizationByMemoryUsage = DateTimeOffset.Now;
 
@@ -1382,7 +1384,7 @@ namespace RamSweep
                     Settings.BackgroundEfficiencyMode = value;
                     Settings.Save();
 
-                    if (!value)
+                    if (!value && !App.IsWindowMode)
                         BackgroundEfficiency.Current.RestoreAll();
 
                     RaisePropertyChanged();
@@ -2115,7 +2117,7 @@ namespace RamSweep
                 DisposeApps();
 
                 // Give back what the efficiency mode took from other apps, and demote nothing more (the app exits)
-                BackgroundEfficiency.Current.RestoreAll(true);
+                if (!App.IsWindowMode) BackgroundEfficiency.Current.RestoreAll(true);
 
                 if (NotificationService != null)
                     NotificationService.OptimizeRequested -= OnOptimizeRequested;
@@ -2396,10 +2398,14 @@ namespace RamSweep
                     // Auto Optimization
                     // The Windows service already optimizes automatically (same settings), so the app must not do it twice
                     // A stopped or disabled service does not optimize, so the app keeps doing it in that case
-                    if (WinService.Status == Enums.ServiceStatus.Running)
+                    // The tray (window mode) optimizes automatically itself and tells the service
+                    if (App.IsWindowMode || WinService.Status == Enums.ServiceStatus.Running)
                     {
                         // The service runs in session 0 and cannot see the user's fullscreen apps, so the app tells it
-                        OptimizationPolicy.PublishUserBusy();
+                        if (!App.IsWindowMode)
+                            OptimizationPolicy.PublishUserBusy();
+
+                        RefreshPauseState();
                         continue;
                     }
 
@@ -2464,7 +2470,8 @@ namespace RamSweep
 
             _lastPressureEvaluationUtc = nowUtc;
 
-            if (IsBusy || !CanOptimize || WinService.Status == Enums.ServiceStatus.Running)
+            // The tray (window mode) handles the signal itself
+            if (App.IsWindowMode || IsBusy || !CanOptimize || WinService.Status == Enums.ServiceStatus.Running)
                 return;
 
             lock (_lockObject)
@@ -2550,8 +2557,9 @@ namespace RamSweep
                     ProcessActivityTracker.Current.Sample(processes);
                     HardFaultMonitor.Sample();
 
-                    // Busy background apps in efficiency mode while the user is active (app only)
-                    UpdateBackgroundEfficiency(processes);
+                    // Busy background apps in efficiency mode while the user is active (app only; the tray does it in window mode)
+                    if (!App.IsWindowMode)
+                        UpdateBackgroundEfficiency(processes);
 
                     // Skip the refresh while busy, but still wait below (no busy-spin)
                     if (!IsBusy)
@@ -2570,8 +2578,11 @@ namespace RamSweep
                         // Estimate and system status (only while the window shows them)
                         RefreshAppsData();
 
-                        // Away-time maintenance (app only: the service cannot see the user's input)
-                        CheckAwayMaintenance(token);
+                        // Away-time maintenance (app only: the service cannot see the user's input; the tray does it in window mode)
+                        if (!App.IsWindowMode)
+                            CheckAwayMaintenance(token);
+                        else
+                            ShowTrayResult();
                     }
                 }
                 catch (Exception e)
@@ -2583,6 +2594,33 @@ namespace RamSweep
                 if (WaitForCancellation(5000, token))
                     break;
             }
+        }
+
+        /// <summary>
+        /// Window mode: shows the optimizations the tray ran by itself as this window shows its own (the last result and the
+        /// in-window notification). The result the tray had when the window opened is shown without a notification.
+        /// </summary>
+        private void ShowTrayResult()
+        {
+            var result = EngineClient.GetLastResult();
+
+            // No result yet: the next one (numbered from 1) is new
+            if (!result.HasValue)
+            {
+                _lastTrayResult ??= 0;
+                return;
+            }
+
+            if (result.Value.Number == _lastTrayResult)
+                return;
+
+            var isNew = _lastTrayResult.HasValue;
+
+            _lastTrayResult = result.Value.Number;
+            LastOptimization = string.Format(Localizer.Culture, "{1} ({2:t}){0}{3}", Environment.NewLine, Localizer.String.MemoryOptimized, result.Value.Time, result.Value.Details);
+
+            if (isNew)
+                NotificationService.Notify(result.Value.Details, Localizer.String.MemoryOptimized, windowOnly: true);
         }
 
         /// <summary>
@@ -2993,7 +3031,8 @@ namespace RamSweep
 
             var hotKey = new Hotkey(Settings.OptimizationModifiers, Settings.OptimizationKey);
 
-            IsOptimizationKeyValid = _hotKeyService.Register(hotKey, () => OptimizeAsync(Enums.Memory.Optimization.Reason.Manual));
+            // The tray (window mode) registers the hotkey from the saved settings: registering it here too would fail as in use
+            IsOptimizationKeyValid = App.IsWindowMode || _hotKeyService.Register(hotKey, () => OptimizeAsync(Enums.Memory.Optimization.Reason.Manual));
 
             if (!_isReiniziliating && !IsOptimizationKeyValid)
             {
@@ -3126,8 +3165,13 @@ namespace RamSweep
 
                 PresetStore.Delete(preset.Name);
 
-                if (string.Equals(preset.Name, _lastAppliedPresetName, StringComparison.OrdinalIgnoreCase))
-                    _lastAppliedPresetName = null;
+                // The current values stay; the next preset that matches them is chosen (RaisePresetSelectionChanged)
+                if (string.Equals(preset.Name, Settings.Preset, StringComparison.OrdinalIgnoreCase))
+                {
+                    Settings.Preset = string.Empty;
+                    Settings.PresetEdited = false;
+                    Settings.Save();
+                }
 
                 ReloadPresets();
             }
@@ -3176,12 +3220,46 @@ namespace RamSweep
         /// </summary>
         private void RaisePresetSelectionChanged()
         {
+            UpdateChosenPreset();
+
             RaisePropertyChanged(() => SelectedPreset);
             RaisePropertyChanged(() => IsCustomPreset);
             RaisePropertyChanged(() => CanEditSelectedPreset);
             RaisePropertyChanged(() => PresetToolTip);
 
             CommandManager.InvalidateRequerySuggested();
+        }
+
+        /// <summary>
+        /// Keeps <see cref="Settings.Preset" /> and <see cref="Settings.PresetEdited" /> current: a hand-made change marks the chosen
+        /// preset as edited (RamSweep applies it again when it starts), and with no preset chosen (first run, 3.0 or a deleted preset)
+        /// the one that matches the settings is chosen.
+        /// </summary>
+        private void UpdateChosenPreset()
+        {
+            var chosen = _presets.FirstOrDefault(preset => string.Equals(preset.Name, Settings.Preset, StringComparison.OrdinalIgnoreCase));
+
+            if (chosen == null)
+            {
+                var match = SelectedPreset;
+
+                if (match == null)
+                    return;
+
+                Settings.Preset = match.Name;
+                Settings.PresetEdited = false;
+            }
+            else
+            {
+                var edited = !chosen.MatchesSettings(SupportedMemoryAreas);
+
+                if (edited == Settings.PresetEdited)
+                    return;
+
+                Settings.PresetEdited = edited;
+            }
+
+            Settings.Save();
         }
 
         /// <summary>
@@ -3223,7 +3301,8 @@ namespace RamSweep
 
                 PresetStore.Rename(preset.Name, newName);
 
-                _lastAppliedPresetName = newName;
+                Settings.Preset = newName;
+                Settings.Save();
 
                 ReloadPresets();
                 NewPresetName = string.Empty;
@@ -3260,7 +3339,9 @@ namespace RamSweep
 
                 PresetStore.Save(preset);
 
-                _lastAppliedPresetName = preset.Name;
+                Settings.Preset = preset.Name;
+                Settings.PresetEdited = false;
+                Settings.Save();
 
                 ReloadPresets();
                 NewPresetName = string.Empty;
@@ -3285,8 +3366,6 @@ namespace RamSweep
             {
                 IsBusy = true;
 
-                _lastAppliedPresetName = null;
-
                 UnregisterOptimizationHotkey();
 
                 Settings.Reset(true);
@@ -3305,7 +3384,7 @@ namespace RamSweep
                 NotificationService.Update(Computer.Memory, IsOptimizationRunning);
 
                 // The defaults turn the efficiency mode off
-                if (!Settings.BackgroundEfficiencyMode)
+                if (!Settings.BackgroundEfficiencyMode && !App.IsWindowMode)
                     BackgroundEfficiency.Current.RestoreAll();
 
                 RaisePropertyChanged(string.Empty);

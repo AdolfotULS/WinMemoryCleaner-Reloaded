@@ -280,7 +280,8 @@ internal bool CanBeReleased => OwnedWindows.Count == 0;
         /// <param name="e">The <see cref="RoutedEventArgs"/> instance containing the event data.</param>
         private void OnCloseButtonClick(object sender, RoutedEventArgs e)
         {
-            if (Settings.CloseToTheNotificationArea)
+            // Window mode: the tray stays, so closing ends this process and gives all its memory back
+            if (Settings.CloseToTheNotificationArea && !App.IsWindowMode)
             {
                 SetFocusTo(Optimize);
 
@@ -472,7 +473,7 @@ internal bool CanBeReleased => OwnedWindows.Count == 0;
         {
             if (Settings.CloseAfterOptimization)
             {
-                if (Settings.CloseToTheNotificationArea)
+                if (Settings.CloseToTheNotificationArea && !App.IsWindowMode)
                 {
                     SetFocusTo(Optimize, force: true);
                     CloseToTheNotificationArea();

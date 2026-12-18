@@ -1,0 +1,12 @@
+[package]
+name = "ramsweep-tray"
+version = "0.1.0"
+description = "RamSweep notification-area process: tray icon, menu, memory engine, and the app window on demand."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+ramsweep-engine.workspace = true
+serde_json.workspace = true
+windows-sys.workspace = true

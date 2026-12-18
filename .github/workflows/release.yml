@@ -33,7 +33,7 @@ jobs:
           fetch-depth: 0
 
       # A push to main only releases when AssemblyInfo.cs was bumped to the next
-      # patch version; ordinary code changes skip the release instead of failing.
+      # patch or minor version; ordinary code changes skip the release instead of failing.
       - name: Compare AssemblyVersion with the next tag
         id: check
         shell: bash
@@ -46,7 +46,8 @@ jobs:
             IFS=. read -r ma mi pa <<< "$current"; next="$ma.$mi.$((pa + 1))"
           fi
           file=$(grep -oP 'AssemblyVersion\("\K[0-9]+\.[0-9]+\.[0-9]+' src/Properties/AssemblyInfo.cs)
-          if [ "$file" = "$next" ]; then
+          minor="$ma.$((mi + 1)).0"
+          if [ "$file" = "$next" ] || { [ -n "$current" ] && [ "$file" = "$minor" ]; }; then
             echo "release=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::AssemblyVersion is $file, next tag would be $next. Skipping release."
@@ -193,10 +194,18 @@ jobs:
           Copy-Item -Path "publish\RamSweep.exe" -Destination "RamSweep-SelfContained.exe" -Force
           Write-Host ("RamSweep-SelfContained.exe: {0:N1} MB" -f ((Get-Item "RamSweep-SelfContained.exe").Length / 1MB))
 
+      - name: Build the Rust tray (installed next to RamSweep.exe)
+        shell: pwsh
+        working-directory: rust
+        run: |
+          cargo build --release -p ramsweep-tray
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Stage release EXEs
         shell: pwsh
         run: |
           Copy-Item -Path "src\bin\Release\RamSweep.exe" -Destination "RamSweep.exe" -Force
+          Copy-Item -Path "rust\target\release\ramsweep-tray.exe" -Destination "ramsweep-tray.exe" -Force
 
       - name: Build installers (Inno Setup)
         shell: pwsh
@@ -207,9 +216,9 @@ jobs:
             choco install innosetup -y --no-progress
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          & $iscc /DRuntime=NetFramework "/DExe=$PWD\RamSweep.exe" installer\RamSweep.iss
+          & $iscc /DRuntime=NetFramework "/DExe=$PWD\RamSweep.exe" "/DTray=$PWD\rust\target\release\ramsweep-tray.exe" installer\RamSweep.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $iscc /DRuntime=Net10 "/DExe=$PWD\RamSweep-SelfContained.exe" installer\RamSweep.iss
+          & $iscc /DRuntime=Net10 "/DExe=$PWD\RamSweep-SelfContained.exe" "/DTray=$PWD\rust\target\release\ramsweep-tray.exe" installer\RamSweep.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           foreach ($setup in "RamSweep-Setup-NetFramework.exe", "RamSweep-Setup-Net10.exe") {
             Write-Host ("{0}: {1:N1} MB" -f $setup, ((Get-Item $setup).Length / 1MB))
@@ -224,6 +233,7 @@ jobs:
             RamSweep-SelfContained.exe
             RamSweep-Setup-NetFramework.exe
             RamSweep-Setup-Net10.exe
+            ramsweep-tray.exe
           retention-days: 30
 
   release:
@@ -261,6 +271,10 @@ jobs:
             [System.IO.File]::WriteAllText((Join-Path (Get-Location) "$setup.sha256"), $setupHash, (New-Object System.Text.UTF8Encoding($false)))
             Write-Host "$setup.sha256: $setupHash"
           }
+          # The tray next to an installed app: the updater replaces it with the app (releases/latest/download/ramsweep-tray.exe(.sha256))
+          $trayHash = (Get-FileHash -Algorithm SHA256 -Path "ramsweep-tray.exe").Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "ramsweep-tray.exe.sha256"), $trayHash, (New-Object System.Text.UTF8Encoding($false)))
+          Write-Host "ramsweep-tray.exe.sha256: $trayHash"
       - name: Create or reuse version tag
         shell: pwsh
         run: |
@@ -315,13 +329,14 @@ jobs:
             "",
             "| File | Runtime | For | Size |",
             "|---|---|---|---|",
-            "| ``RamSweep.exe`` | .NET Framework 4.8 | **Most people.** Windows 7 SP1 to 11. .NET Framework 4.8 is built into Windows 10 1903+ and 11 | $fw |",
-            "| ``RamSweep-Setup-NetFramework.exe`` | .NET Framework 4.8 | **Installer** of ``RamSweep.exe``: Program Files, Start menu and uninstall from Windows Settings. Installs .NET Framework 4.8 first if it is missing (downloaded from Microsoft). Windows 7 SP1 to 11 | $setupFw |",
+            "| ``RamSweep.exe`` | .NET Framework 4.8 | **Most people.** Windows 10 and 11. .NET Framework 4.8 is built into Windows 10 1903+ and 11 | $fw |",
+            "| ``RamSweep-Setup-NetFramework.exe`` | .NET Framework 4.8 | **Installer** of ``RamSweep.exe``: Program Files, Start menu and uninstall from Windows Settings. Installs .NET Framework 4.8 first if it is missing (downloaded from Microsoft). Windows 10 and 11 | $setupFw |",
             "| ``RamSweep-Setup-Net10.exe`` | .NET 10, built in | **Installer** of ``RamSweep-SelfContained.exe``, the same way, without .NET Framework 4.8. Windows 10 1607+, 64-bit | $setupNet10 |",
             "| ``RamSweep-SelfContained.exe`` | .NET 10, built in | Computers without .NET Framework 4.8 that you can't or don't want to install it on. Windows 10 1607+, 64-bit | $sc |",
             "",
             "``RamSweep.exe`` and ``RamSweep-SelfContained.exe`` are portable: no installer, run as administrator. Every version updates itself to the same kind of file; an installed RamSweep stays installed.",
-            "The ``.sha256`` files are the checksum of the exe with the same name; the updater uses them, you don't need to download them."
+            "The ``.sha256`` files are the checksum of the exe with the same name; the updater uses them, you don't need to download them.",
+            "``ramsweep-tray.exe`` is the small notification-area process the installer puts next to ``RamSweep.exe``; the updater uses it, you don't need to download it."
           ) -join "`n"
           $notes = $notes + "`n`n" + $guide
           [System.IO.File]::WriteAllText((Join-Path (Get-Location) "release_notes.md"), $notes + "`n", (New-Object System.Text.UTF8Encoding($false)))
@@ -342,6 +357,8 @@ jobs:
             release_artifacts/RamSweep-Setup-NetFramework.exe.sha256
             release_artifacts/RamSweep-Setup-Net10.exe
             release_artifacts/RamSweep-Setup-Net10.exe.sha256
+            release_artifacts/ramsweep-tray.exe
+            release_artifacts/ramsweep-tray.exe.sha256
           # Publish right away as the latest release (no draft)
           draft: false
           make_latest: true

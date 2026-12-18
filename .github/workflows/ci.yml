@@ -7,12 +7,14 @@ on:
       - main
     paths:
       - 'src/**'
+      - 'rust/**'
   pull_request:
     branches:
       - main
       - develop
     paths:
       - 'src/**'
+      - 'rust/**'
       - '.github/workflows/ci.yml'
   workflow_dispatch:
 
@@ -24,6 +26,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  rust-tray:
+    name: Rust tray and engine
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: rust
+    env:
+      # Test binaries without the elevation manifest
+      RAMSWEEP_AS_INVOKER: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Format
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --release --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --release
+
   build-and-test:
     name: Build and Test
     runs-on: windows-latest

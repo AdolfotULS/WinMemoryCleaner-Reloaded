@@ -23,6 +23,7 @@ namespace RamSweep
             public const string Name = "RamSweep";
             public const string Shortcut = "RamSweep.lnk";
             public const string Title = "RamSweep";
+            public const string TrayExecutable = "ramsweep-tray.exe"; // rust/tray, next to the app
             public const string VersionFormat = "{0}.{1}.{2}";
 
             /// <summary>
@@ -95,10 +96,12 @@ namespace RamSweep
                 public const char OptimizeValueSeparator = ':';
                 public const string Pause = "Pause"; // /Pause[:minutes]
                 public const string Reset = "Reset";
+                public const string RestorePreset = "RestorePreset"; // Run by the tray when it starts: applies the chosen preset again
                 public const string Resume = "Resume";
                 public const string Service = "Service";
                 public const string Silent = "Silent";
                 public const string Uninstall = "Uninstall";
+                public const string Window = "Window"; // Started by the tray (rust/tray): only the window, no notification area icon
             }
 
             public static class Defaults
@@ -180,6 +183,8 @@ namespace RamSweep
                 public static readonly Uri LatestReleaseUri = new Uri(GitHub + "/releases/latest");
                 public static readonly Uri LatestExeUri = new Uri(GitHub + "/releases/latest/download/" + ExeAssetName);
                 public static readonly Uri LatestSha256Uri = new Uri(GitHub + "/releases/latest/download/" + ExeAssetName + ".sha256");
+                public static readonly Uri LatestTrayUri = new Uri(GitHub + "/releases/latest/download/" + TrayExecutable);
+                public static readonly Uri LatestTraySha256Uri = new Uri(GitHub + "/releases/latest/download/" + TrayExecutable + ".sha256");
                 public static readonly Uri Uri = new Uri(GitHub);
             }
         }

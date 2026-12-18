@@ -1,0 +1,15 @@
+[package]
+name = "ramsweep-engine"
+version = "0.1.0"
+description = "RamSweep memory engine: the optimization, its policies and the app settings, ported from the C# app."
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+windows-sys.workspace = true
+
+
+[features]
+policy = []
+optimizer = []

@@ -53,6 +53,24 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// The executable the startup task runs: the tray process (rust/tray) when it is next to the app, so only it stays
+        /// in memory after sign-in and the window opens on demand; otherwise the app itself.
+        /// </summary>
+        /// <param name="appPath">The app executable path.</param>
+        /// <returns>The executable path for the task.</returns>
+        internal static string GetTaskPath(string appPath)
+        {
+            var folder = Path.GetDirectoryName(appPath);
+
+            if (string.IsNullOrEmpty(folder))
+                return appPath;
+
+            var trayPath = Path.Combine(folder, Constants.App.TrayExecutable);
+
+            return File.Exists(trayPath) ? trayPath : appPath;
+        }
+
+        /// <summary>
         /// Builds the task definition. Every value is XML-escaped, because paths and user names may contain characters such as &amp; or &lt;.
         /// </summary>
         /// <param name="title">The task description title.</param>
@@ -128,9 +146,11 @@ namespace RamSweep
         /// </summary>
         private static void Create()
         {
-            if (!IsValidTaskPath(App.Path, Path.GetTempPath()))
+            var path = GetTaskPath(App.Path);
+
+            if (!IsValidTaskPath(path, Path.GetTempPath()))
             {
-                Logger.Warning(string.Format(CultureInfo.InvariantCulture, "The startup task was not changed, because the app is not running from an .exe file outside the temporary folder: {0}", App.Path));
+                Logger.Warning(string.Format(CultureInfo.InvariantCulture, "The startup task was not changed, because the app is not running from an .exe file outside the temporary folder: {0}", path));
                 return;
             }
 
@@ -143,31 +163,32 @@ namespace RamSweep
                 userName = identity.Name;
             }
 
-            if (CreateFromXml(userId, userName))
+            if (CreateFromXml(path, userId, userName))
                 return;
 
             Logger.Information("Attempting basic fallback method to create startup task.");
 
             string errorMessage;
 
-            if (RunSchtasks(string.Format(CultureInfo.InvariantCulture, @"/CREATE /F /SC ONLOGON /RL HIGHEST /IT /TN ""{0}"" /TR ""\""{1}\"""" /RU ""{2}""", Constants.App.Title, App.Path, userName), out errorMessage) != Constants.Windows.SystemErrorCode.ErrorSuccess)
+            if (RunSchtasks(string.Format(CultureInfo.InvariantCulture, @"/CREATE /F /SC ONLOGON /RL HIGHEST /IT /TN ""{0}"" /TR ""\""{1}\"""" /RU ""{2}""", Constants.App.Title, path, userName), out errorMessage) != Constants.Windows.SystemErrorCode.ErrorSuccess)
                 Logger.Error(string.Format(Localizer.Culture, "Fallback task creation also failed for '{0}'. Error: {1}", Constants.App.Title, errorMessage));
         }
 
         /// <summary>
         /// Creates the task from a temporary XML file, written as UTF-16 because the XML declares it.
         /// </summary>
+        /// <param name="path">The executable the task starts.</param>
         /// <param name="userId">The user SID.</param>
         /// <param name="userName">The DOMAIN\user name.</param>
         /// <returns><c>true</c> if the task was created; otherwise, <c>false</c>.</returns>
-        private static bool CreateFromXml(string userId, string userName)
+        private static bool CreateFromXml(string path, string userId, string userName)
         {
             string? tempXmlFile = null;
 
             try
             {
                 var author = string.Format(CultureInfo.InvariantCulture, "WMC {0} ({1})", string.Format(Localizer.Culture, Constants.App.VersionFormat, App.Version.Major, App.Version.Minor, App.Version.Build), Environment.UserName);
-                var taskXml = CreateTaskXml(Constants.App.Title, App.Path, userId, author, DateTime.Now, userName);
+                var taskXml = CreateTaskXml(Constants.App.Title, path, userId, author, DateTime.Now, userName);
 
                 tempXmlFile = Path.GetTempFileName();
 

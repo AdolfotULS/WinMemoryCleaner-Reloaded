@@ -107,6 +107,12 @@ namespace RamSweep
         }
 
         /// <summary>
+        /// Started by the tray process with /Window: the tray shows the notification area icon, so this instance shows only
+        /// its window (never hidden in the notification area) and ends when it closes.
+        /// </summary>
+        public static bool IsWindowMode { get; private set; }
+
+        /// <summary>
         /// App path
         /// </summary>
         public static string Path { get; private set; }
@@ -140,7 +146,7 @@ namespace RamSweep
                 // Give back what the efficiency mode took from other apps, before the log closes
                 try
                 {
-                    BackgroundEfficiency.Current.RestoreAll(true);
+                    if (!IsWindowMode) BackgroundEfficiency.Current.RestoreAll(true);
                 }
                 catch
                 {
@@ -586,6 +592,30 @@ namespace RamSweep
         /// Asks the running instance to show its main window.
         /// </summary>
         /// <returns><c>true</c> if the running instance was signaled; otherwise, <c>false</c>.</returns>
+        /// <summary>
+        /// Starts the tray (rust/tray) next to the app and has it open the window; the tray stays in the notification area.
+        /// </summary>
+        /// <returns><c>true</c> if the tray was started; <c>false</c> to run the app as before (no tray next to it).</returns>
+        private static bool StartTray()
+        {
+            var tray = StartupTask.GetTaskPath(Path);
+
+            if (string.Equals(tray, Path, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            try
+            {
+                // Start minimized (also the startup task of 3.0 and earlier, which runs the app): the tray alone, as the app stayed in the notification area
+                using (Process.Start(new ProcessStartInfo(tray, Settings.StartMinimized ? string.Empty : "/Window") { UseShellExecute = false }))
+                    return true;
+            }
+            catch (Exception e)
+            {
+                Logger.Warning(e.GetMessage());
+                return false;
+            }
+        }
+
         private static bool SignalRunningInstance()
         {
             try
@@ -717,7 +747,7 @@ namespace RamSweep
         private static void OnSessionEnding(object sender, SessionEndingCancelEventArgs e)
         {
             // Sign out or shut down: give back what the efficiency mode took from other apps, and demote nothing more
-            BackgroundEfficiency.Current.RestoreAll(true);
+            if (!IsWindowMode) BackgroundEfficiency.Current.RestoreAll(true);
         }
 
         /// <summary>
@@ -841,6 +871,7 @@ namespace RamSweep
                 var commandLine = CommandLine.Parse(startupEvent != null ? startupEvent.Args : null, Version);
 
                 startupType = commandLine.StartupType;
+                IsWindowMode = commandLine.IsWindow;
 
                 // Running elevated: an exe updated by 3.0.34 or earlier still has the download folder's permissions
                 if (startupType == Enums.StartupType.App)
@@ -886,8 +917,22 @@ namespace RamSweep
                         using (var currentProcess = Process.GetCurrentProcess())
                             NativeMethods.AllowSetForegroundWindow(currentProcess.Id);
 
-                        // Efficiency mode: give back what a previous run left demoted (it crashed or was killed)
-                        BackgroundEfficiency.Current.RestoreAll();
+                        // With the tray next to the app, the tray is what stays running: it opens this window on demand
+                        // (and applies the chosen preset again when it starts)
+                        if (!IsWindowMode && StartTray())
+                        {
+                            Shutdown(true);
+                            return;
+                        }
+
+                        // No tray: this run starts RamSweep, so hand-made changes to the chosen preset end here
+                        if (!IsWindowMode)
+                            PresetStore.RestoreChosen();
+
+                        // Efficiency mode: give back what a previous run left demoted (it crashed or was killed).
+                        // In window mode the tray demotes and restores: the window must not undo it
+                        if (!IsWindowMode)
+                            BackgroundEfficiency.Current.RestoreAll();
 
                         // App startup shortcut
                         Helper.StartMenuShortcut(Settings.CreateStartMenuShortcut);
@@ -915,7 +960,8 @@ namespace RamSweep
 
                         MainWindow = mainWindow;
 
-                        if (Settings.StartMinimized)
+                        // Window mode: opened from the tray to be seen
+                        if (Settings.StartMinimized && !IsWindowMode)
                             ScheduleMainWindowRelease();
                         else
                         {
@@ -1010,6 +1056,12 @@ namespace RamSweep
                         }
                         break;
 
+                    case Enums.StartupType.RestorePreset:
+                        // Headless, run by the tray when it starts
+                        PresetStore.RestoreChosen();
+                        Environment.Exit(Constants.Windows.SystemErrorCode.ErrorSuccess);
+                        break;
+
                     case Enums.StartupType.Pause:
                     case Enums.StartupType.Resume:
                         // Headless: works with or without a running instance, which is signaled to refresh its pause state
@@ -1055,7 +1107,7 @@ namespace RamSweep
 
             // Best effort: the process is going down, so give back what the efficiency mode took from other apps
             // (whatever cannot be restored now stays stored and is restored on the next start)
-            if (e.IsTerminating)
+            if (e.IsTerminating && !IsWindowMode)
                 BackgroundEfficiency.Current.RestoreAll(true);
         }
 
