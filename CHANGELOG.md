@@ -2,6 +2,14 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.1.2
+
+**2026-12-18**
+
+- If the optimization hotkey is already taken by Windows or another app, the notification area icon says so, as the window did, instead of leaving it off silently
+- If the notification area process closes with an error right when it starts, RamSweep runs as before (without it) instead of leaving nothing open, and writes the reason in the Windows event log
+- The notification area process writes its warnings and errors (hotkey in use, memory areas that failed to optimize, crashes) in the Windows event log under the RamSweep source, like the app
+
 ### 3.1.1
 
 **2026-12-18**
