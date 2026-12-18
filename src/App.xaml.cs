@@ -606,14 +606,55 @@ namespace RamSweep
             try
             {
                 // Start minimized (also the startup task of 3.0 and earlier, which runs the app): the tray alone, as the app stayed in the notification area
-                using (Process.Start(new ProcessStartInfo(tray, Settings.StartMinimized ? string.Empty : "/Window") { UseShellExecute = false }))
-                    return true;
+                using (var process = Process.Start(new ProcessStartInfo(tray, Settings.StartMinimized ? string.Empty : "/Window") { UseShellExecute = false }))
+                {
+                    if (process == null)
+                        return false;
+
+                    // The window the tray opens takes the single-instance mutex, so this run lets it go before waiting
+                    ReleaseSingleInstance();
+
+                    // A tray that closes at once with an error (it would leave nothing in the notification area): run the app as before
+                    if (!process.WaitForExit(TrayStartCheckMilliseconds) || process.ExitCode == 0)
+                        return true;
+
+                    Logger.Error(string.Format(CultureInfo.InvariantCulture, "The tray closed when it started (exit code 0x{0:X8}); RamSweep runs without it.", process.ExitCode));
+
+                    // Unless another RamSweep started meanwhile
+                    bool createdNew;
+                    _mutex = new Mutex(true, Constants.App.Id, out createdNew);
+
+                    return !createdNew;
+                }
             }
             catch (Exception e)
             {
                 Logger.Warning(e.GetMessage());
                 return false;
             }
+        }
+
+        private const int TrayStartCheckMilliseconds = 3000;
+
+        /// <summary>
+        /// Releases the single-instance mutex this run holds.
+        /// </summary>
+        private static void ReleaseSingleInstance()
+        {
+            if (_mutex == null)
+                return;
+
+            try
+            {
+                _mutex.ReleaseMutex();
+            }
+            catch
+            {
+                // ignored
+            }
+
+            _mutex.Dispose();
+            _mutex = null;
         }
 
         private static bool SignalRunningInstance()
