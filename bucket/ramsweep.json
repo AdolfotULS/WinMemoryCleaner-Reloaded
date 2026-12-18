@@ -1,11 +1,11 @@
 {
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Free, portable RAM cleaner for Windows that frees memory with native Windows functions. Based on Windows Memory Cleaner by Igor Mundstein.",
   "homepage": "https://github.com/AdolfotULS/ram-sweep",
   "license": "GPL-3.0-only",
   "notes": "Turn off Auto Update in the app settings so Scoop manages updates.",
-  "url": "https://github.com/AdolfotULS/ram-sweep/releases/download/4.0.0/RamSweep.exe",
-  "hash": "84d1ff4ed80ff7339e5ef8811846e839f4b236d9e963010050f93ae0a199df35",
+  "url": "https://github.com/AdolfotULS/ram-sweep/releases/download/4.0.1/RamSweep.exe",
+  "hash": "34022a2f38543014da7e55d37bbcad075600e2cdb89c572d7c6559ba6dafd3fc",
   "bin": "RamSweep.exe",
   "shortcuts": [
     [
