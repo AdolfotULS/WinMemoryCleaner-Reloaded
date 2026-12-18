@@ -1437,6 +1437,34 @@ namespace RamSweep.Test
         {
             private const string Hash = "0123456789abcdef0123456789ABCDEF0123456789abcdef0123456789ABCDEF";
 
+            [Test]
+            public void TrayUri_PointsAtTheReleaseOfThatVersion()
+            {
+                Assert.AreEqual("https://github.com/AdolfotULS/ram-sweep/releases/download/3.1.1/ramsweep-tray.exe", Constants.App.Repository.TrayUri(new Version(3, 1, 1, 0), false).ToString());
+                Assert.AreEqual("https://github.com/AdolfotULS/ram-sweep/releases/download/3.1.1/ramsweep-tray.exe.sha256", Constants.App.Repository.TrayUri(new Version(3, 1, 1, 0), true).ToString());
+            }
+
+            [Test]
+            public void InstallMissingTray_LeavesAnExistingTrayAlone()
+            {
+                var folder = Path.Combine(Path.GetTempPath(), "RamSweepTrayTest" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(folder);
+
+                try
+                {
+                    var tray = Path.Combine(folder, Constants.App.TrayExecutable);
+                    File.WriteAllText(tray, "tray");
+
+                    Assert.IsFalse(Updater.InstallMissingTray(Path.Combine(folder, "RamSweep.exe"), new Version(3, 1, 1, 0)));
+                    Assert.AreEqual("tray", File.ReadAllText(tray));
+                    Assert.IsFalse(File.Exists(tray + ".download"));
+                }
+                finally
+                {
+                    Directory.Delete(folder, true);
+                }
+            }
+
             [TestCase(Hash)]
             [TestCase(Hash + "  RamSweep.exe")]
             [TestCase(Hash + " *RamSweep.exe\r\n")]

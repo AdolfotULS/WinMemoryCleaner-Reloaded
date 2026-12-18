@@ -927,7 +927,12 @@ namespace RamSweep
 
                         // No tray: this run starts RamSweep, so hand-made changes to the chosen preset end here
                         if (!IsWindowMode)
+                        {
                             PresetStore.RestoreChosen();
+
+                            // Updated from 3.0 (only the app was replaced): fetch the tray for the next start
+                            System.Threading.Tasks.Task.Run(() => Updater.InstallMissingTray(Path, Version));
+                        }
 
                         // Efficiency mode: give back what a previous run left demoted (it crashed or was killed).
                         // In window mode the tray demotes and restores: the window must not undo it

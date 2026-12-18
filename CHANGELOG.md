@@ -2,6 +2,13 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.1.1
+
+**2026-12-18**
+
+- RamSweep updated from 3.0 gets the notification area process too: the 3.0 updater only replaced `RamSweep.exe`, so on its first start on Windows 10 or 11 RamSweep downloads `ramsweep-tray.exe` of the same version, checks its SHA256 and uses it from the next start. On older Windows it keeps running as before
+- Uninstalling also removes `ramsweep-tray.exe`
+
 ### 3.1.0
 
 **2026-12-18**
