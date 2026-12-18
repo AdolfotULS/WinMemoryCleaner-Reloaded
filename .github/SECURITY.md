@@ -10,9 +10,9 @@ If the problem also affects the original project, report it to [IgorMundstein/Wi
 
 ## Supported versions
 
-Only the latest code on the `main` branch of this repository gets fixes.
+Only the latest release and the `main` branch of this repository get fixes.
 
 ## Safe downloads
 
-- Build from this repository's source, or use the official upstream releases.
+- Download `RamSweep-Setup.exe` or `RamSweep.exe` from this repository's [releases](https://github.com/AdolfotULS/ram-sweep/releases/latest) and check the SHA256 listed in the release notes, or build from source.
 - Do not trust builds from other sources.

@@ -1,8 +1,11 @@
 #nullable enable
 
 using System;
+using System.Globalization;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace RamSweep
 {
@@ -22,6 +25,8 @@ namespace RamSweep
             "IsCompact", typeof(bool), typeof(SegmentedPanel), new FrameworkPropertyMetadata(false));
 
         private double[] _desiredWidths = [];
+        private double[] _minimumWidths = [];
+        private double _scale = 1;
 
         /// <summary>
         /// Gets whether the segment shows a compact header.
@@ -55,8 +60,9 @@ namespace RamSweep
         /// </summary>
         /// <param name="desired">The width each header needs.</param>
         /// <param name="available">The width of the row.</param>
+        /// <param name="minimum">The width each header needs at least (its longest word), so no word is cut when they do not fit.</param>
         /// <returns>The width of each segment.</returns>
-        internal static double[] GetSegmentWidths(double[] desired, double available)
+        internal static double[] GetSegmentWidths(double[] desired, double available, double[]? minimum = null)
         {
             var widths = new double[desired.Length];
             double sum = 0, max = 0;
@@ -89,6 +95,27 @@ namespace RamSweep
                     widths[i] = desired[i] * available / sum;
             }
 
+            // Too long for the row: every segment keeps at least its longest word, the rest is shared by what each still wants
+            if (minimum != null && minimum.Length == desired.Length && sum > available)
+            {
+                double minimumSum = 0;
+
+                for (var i = 0; i < desired.Length; i++)
+                    minimumSum += desired[i] > 0 ? Math.Min(minimum[i], desired[i]) : 0;
+
+                if (minimumSum <= available + 0.5)
+                {
+                    for (var i = 0; i < desired.Length; i++)
+                    {
+                        if (desired[i] <= 0)
+                            continue;
+
+                        var least = Math.Min(minimum[i], desired[i]);
+                        widths[i] = least + (desired[i] - least) * (available - minimumSum) / (sum - minimumSum);
+                    }
+                }
+            }
+
             return widths;
         }
 
@@ -106,8 +133,41 @@ namespace RamSweep
 
             _desiredWidths = MeasureDesiredWidths(false);
 
+            _minimumWidths = [];
+
             if (!double.IsInfinity(availableSize.Width) && Sum(_desiredWidths) > availableSize.Width)
+            {
                 _desiredWidths = MeasureDesiredWidths(true);
+
+                // Each header needs at least its longest word (its text wraps between words only)
+                _minimumWidths = new double[children.Count];
+
+                for (var i = 0; i < children.Count; i++)
+                    _minimumWidths[i] = GetMinimumWidth(children[i], _desiredWidths[i]);
+            }
+
+            // Even word by word the headers do not fit (long words, large text): the whole strip is drawn smaller instead of cutting words
+            var minimumSum = Sum(_minimumWidths);
+            var scale = minimumSum > availableSize.Width && !double.IsInfinity(availableSize.Width) ? availableSize.Width / minimumSum : 1;
+
+            if (Math.Abs(scale - _scale) > 0.001)
+            {
+                _scale = scale;
+
+                foreach (UIElement child in children)
+                {
+                    if (child is FrameworkElement element)
+                        element.LayoutTransform = scale == 1 ? Transform.Identity : new ScaleTransform(scale, scale);
+                }
+            }
+
+            for (var i = 0; i < children.Count; i++)
+            {
+                _desiredWidths[i] *= _scale;
+
+                if (_minimumWidths.Length == children.Count)
+                    _minimumWidths[i] *= _scale;
+            }
 
             var height = 0d;
 
@@ -119,7 +179,7 @@ namespace RamSweep
                 return new Size(Sum(_desiredWidths), height);
             }
 
-            var widths = GetSegmentWidths(_desiredWidths, availableSize.Width);
+            var widths = GetSegmentWidths(_desiredWidths, availableSize.Width, _minimumWidths);
 
             for (var i = 0; i < children.Count; i++)
             {
@@ -139,7 +199,7 @@ namespace RamSweep
         {
             var children = InternalChildren;
             var desired = _desiredWidths.Length == children.Count ? _desiredWidths : new double[children.Count];
-            var widths = GetSegmentWidths(desired, finalSize.Width);
+            var widths = GetSegmentWidths(desired, finalSize.Width, _minimumWidths.Length == children.Count ? _minimumWidths : null);
             var x = 0d;
 
             for (var i = 0; i < children.Count; i++)
@@ -149,6 +209,39 @@ namespace RamSweep
             }
 
             return finalSize;
+        }
+
+        /// <summary>
+        /// The width a header needs with its text on as many lines as it has words: its one-line width minus the text plus the longest word.
+        /// </summary>
+        private static double GetMinimumWidth(UIElement child, double desired)
+        {
+            var text = FindText(child);
+
+            if (text == null || string.IsNullOrEmpty(text.Text))
+                return desired;
+
+            var typeface = new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch);
+            var pixelsPerDip = VisualTreeHelper.GetDpi(text).PixelsPerDip;
+            double Width(string value) => new FormattedText(value, CultureInfo.CurrentUICulture, text.FlowDirection, typeface, text.FontSize, Brushes.Black, pixelsPerDip).WidthIncludingTrailingWhitespace;
+
+            var widestWord = text.Text.Split(' ').Max(Width);
+
+            return Math.Min(desired, desired - Width(text.Text) + Math.Ceiling(widestWord) + 1);
+        }
+
+        private static TextBlock? FindText(DependencyObject parent)
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = VisualTreeHelper.GetChild(parent, i);
+                var text = child as TextBlock ?? FindText(child);
+
+                if (text != null)
+                    return text;
+            }
+
+            return null;
         }
 
         private static double Sum(double[] values)
@@ -172,7 +265,8 @@ namespace RamSweep
                     SetIsCompact(children[i], compact);
 
                 children[i].Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                widths[i] = children[i].DesiredSize.Width;
+                // Unscaled: the strip may be drawn smaller (MeasureOverride)
+                widths[i] = children[i].DesiredSize.Width / _scale;
             }
 
             return widths;

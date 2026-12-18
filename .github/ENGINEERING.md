@@ -24,4 +24,5 @@ Rules the optimization engine must keep. Each one exists because breaking it fro
 12. **No slow work on the UI thread.** Snapshots, service queries and file writes run on the thread pool; results come back through the dispatcher.
 13. **Decisions are pure functions with tests.** Thresholds and rules live in static methods and each has NUnit tests.
 14. **Every new text is translated.** A key in `Model/Localization.cs` and in all 32 files under `Resources/Localization`, lowercase like the others, with German nouns capitalized.
-15. **Build clean.** `dotnet build src/RamSweep.sln -c Release` with 0 warnings, and the tests green (`--where "cat != Integration"`).
+15. **Build clean.** `dotnet build src/RamSweep.sln -c Release` with 0 warnings, and the tests green (`--where "cat != Integration"`). In `rust/`, clippy with `-D warnings` and `cargo test` green.
+16. **The window and the tray run the same engine rules.** The tray (`rust/tray`, built into `RamSweep.exe`) runs the automatic optimizations; a rule above changes in both the C# code and `rust/engine`, with tests on both sides.

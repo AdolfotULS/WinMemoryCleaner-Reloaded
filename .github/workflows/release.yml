@@ -33,7 +33,7 @@ jobs:
           fetch-depth: 0
 
       # A push to main only releases when AssemblyInfo.cs was bumped to the next
-      # patch or minor version; ordinary code changes skip the release instead of failing.
+      # patch, minor or major version; ordinary code changes skip the release instead of failing.
       - name: Compare AssemblyVersion with the next tag
         id: check
         shell: bash
@@ -46,8 +46,8 @@ jobs:
             IFS=. read -r ma mi pa <<< "$current"; next="$ma.$mi.$((pa + 1))"
           fi
           file=$(grep -oP 'AssemblyVersion\("\K[0-9]+\.[0-9]+\.[0-9]+' src/Properties/AssemblyInfo.cs)
-          minor="$ma.$((mi + 1)).0"
-          if [ "$file" = "$next" ] || { [ -n "$current" ] && [ "$file" = "$minor" ]; }; then
+          minor="$ma.$((mi + 1)).0"; major="$((ma + 1)).0.0"
+          if [ "$file" = "$next" ] || { [ -n "$current" ] && { [ "$file" = "$minor" ] || [ "$file" = "$major" ]; }; }; then
             echo "release=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::AssemblyVersion is $file, next tag would be $next. Skipping release."
@@ -102,9 +102,9 @@ jobs:
             $patch = [int]$parts[2] + 1
           }
           $newTag = "$($major).$($minor).$($patch)"
-          # A minor bump (3.0.x -> 3.1.0) set in AssemblyInfo.cs is the new tag instead of the next patch
+          # A minor or major bump (3.0.x -> 3.1.0, 3.1.x -> 4.0.0) set in AssemblyInfo.cs is the new tag instead of the next patch
           $fileVersion = (Select-String -Path src/Properties/AssemblyInfo.cs -Pattern 'AssemblyVersion\("(\d+\.\d+\.\d+)').Matches[0].Groups[1].Value
-          if ($currentTag -and $fileVersion -eq "$($major).$($minor + 1).0") { $newTag = $fileVersion }
+          if ($currentTag -and ($fileVersion -eq "$($major).$($minor + 1).0" -or $fileVersion -eq "$($major + 1).0.0")) { $newTag = $fileVersion }
           "new_tag=$newTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           Write-Host "New tag generated (from bump): $newTag"
 
@@ -156,13 +156,26 @@ jobs:
                exit 1
           }
 
+      - name: Build the Rust tray (it goes inside RamSweep.exe)
+        shell: pwsh
+        working-directory: rust
+        run: |
+          cargo build --release -p ramsweep-tray
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - name: Restore NuGet packages
         shell: pwsh
         run: msbuild src\RamSweep.sln /t:Restore
 
       - name: Build solution
-        shell: pwsh
-        run: msbuild src\RamSweep.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:CI=true
+        # Windows PowerShell: it loads the .NET Framework exe to check its resources
+        shell: powershell
+        run: |
+          msbuild src\RamSweep.sln /m /p:Configuration=Release /p:Platform="Any CPU" /p:CI=true
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # The released exe must carry the tray: without it RamSweep runs without a notification-area process
+          $resources = [System.Reflection.Assembly]::LoadFile("$PWD\src\bin\Release\RamSweep.exe").GetManifestResourceNames()
+          if ($resources -notcontains "ramsweep-tray.exe") { Write-Host "::error::RamSweep.exe does not carry ramsweep-tray.exe"; exit 1 }
 
       - name: Run Unit Tests (Release Gate)
         shell: pwsh
@@ -189,43 +202,21 @@ jobs:
             exit $LASTEXITCODE
           }
 
-      - name: Publish self-contained EXE (.NET 10, no runtime needed)
+      - name: Stage release EXE
         shell: pwsh
-        run: |
-          dotnet publish src\RamSweep.csproj -c Release -f net10.0-windows -r win-x64 -o publish
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item -Path "publish\RamSweep.exe" -Destination "RamSweep-SelfContained.exe" -Force
-          Write-Host ("RamSweep-SelfContained.exe: {0:N1} MB" -f ((Get-Item "RamSweep-SelfContained.exe").Length / 1MB))
+        run: Copy-Item -Path "src\bin\Release\RamSweep.exe" -Destination "RamSweep.exe" -Force
 
-      - name: Build the Rust tray (installed next to RamSweep.exe)
-        shell: pwsh
-        working-directory: rust
-        run: |
-          cargo build --release -p ramsweep-tray
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Stage release EXEs
+      - name: Build the installer (Inno Setup)
         shell: pwsh
         run: |
-          Copy-Item -Path "src\bin\Release\RamSweep.exe" -Destination "RamSweep.exe" -Force
-          Copy-Item -Path "rust\target\release\ramsweep-tray.exe" -Destination "ramsweep-tray.exe" -Force
-
-      - name: Build installers (Inno Setup)
-        shell: pwsh
-        run: |
-          # One installer per runtime, each wrapping the exe being released (signed or not)
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
             choco install innosetup -y --no-progress
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          & $iscc /DRuntime=NetFramework "/DExe=$PWD\RamSweep.exe" "/DTray=$PWD\rust\target\release\ramsweep-tray.exe" installer\RamSweep.iss
+          & $iscc "/DExe=$PWD\RamSweep.exe" installer\RamSweep.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & $iscc /DRuntime=Net10 "/DExe=$PWD\RamSweep-SelfContained.exe" "/DTray=$PWD\rust\target\release\ramsweep-tray.exe" installer\RamSweep.iss
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          foreach ($setup in "RamSweep-Setup-NetFramework.exe", "RamSweep-Setup-Net10.exe") {
-            Write-Host ("{0}: {1:N1} MB" -f $setup, ((Get-Item $setup).Length / 1MB))
-          }
+          Write-Host ("RamSweep-Setup.exe: {0:N1} MB" -f ((Get-Item "RamSweep-Setup.exe").Length / 1MB))
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -233,10 +224,7 @@ jobs:
           name: ramsweep-release-${{ steps.version.outputs.new_tag }}
           path: |
             RamSweep.exe
-            RamSweep-SelfContained.exe
-            RamSweep-Setup-NetFramework.exe
-            RamSweep-Setup-Net10.exe
-            ramsweep-tray.exe
+            RamSweep-Setup.exe
           retention-days: 30
 
   release:
@@ -265,19 +253,6 @@ jobs:
           $exeHash = (Get-FileHash -Algorithm SHA256 -Path "RamSweep.exe").Hash.ToLowerInvariant()
           [System.IO.File]::WriteAllText((Join-Path (Get-Location) "RamSweep.exe.sha256"), $exeHash, (New-Object System.Text.UTF8Encoding($false)))
           Write-Host "RamSweep.exe.sha256: $exeHash"
-          # Same for the self-contained build, which updates from releases/latest/download/RamSweep-SelfContained.exe(.sha256)
-          $scHash = (Get-FileHash -Algorithm SHA256 -Path "RamSweep-SelfContained.exe").Hash.ToLowerInvariant()
-          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "RamSweep-SelfContained.exe.sha256"), $scHash, (New-Object System.Text.UTF8Encoding($false)))
-          Write-Host "RamSweep-SelfContained.exe.sha256: $scHash"
-          foreach ($setup in "RamSweep-Setup-NetFramework.exe", "RamSweep-Setup-Net10.exe") {
-            $setupHash = (Get-FileHash -Algorithm SHA256 -Path $setup).Hash.ToLowerInvariant()
-            [System.IO.File]::WriteAllText((Join-Path (Get-Location) "$setup.sha256"), $setupHash, (New-Object System.Text.UTF8Encoding($false)))
-            Write-Host "$setup.sha256: $setupHash"
-          }
-          # The tray next to an installed app: the updater replaces it with the app (releases/latest/download/ramsweep-tray.exe(.sha256))
-          $trayHash = (Get-FileHash -Algorithm SHA256 -Path "ramsweep-tray.exe").Hash.ToLowerInvariant()
-          [System.IO.File]::WriteAllText((Join-Path (Get-Location) "ramsweep-tray.exe.sha256"), $trayHash, (New-Object System.Text.UTF8Encoding($false)))
-          Write-Host "ramsweep-tray.exe.sha256: $trayHash"
       - name: Create or reuse version tag
         shell: pwsh
         run: |
@@ -323,23 +298,21 @@ jobs:
           for ($i = $start + 1; $i -lt $lines.Count -and -not $lines[$i].StartsWith("### "); $i++) { $section += $lines[$i] }
           $notes = ($section -join "`n").Trim()
           # Every release says which file to download; the sizes come from the files being published.
-          $fw = [string]::Format([cultureinfo]::InvariantCulture, "{0:N1} MB", (Get-Item "release_artifacts/RamSweep.exe").Length / 1MB)
-          $sc = [string]::Format([cultureinfo]::InvariantCulture, "{0:N0} MB", (Get-Item "release_artifacts/RamSweep-SelfContained.exe").Length / 1MB)
-          $setupFw = [string]::Format([cultureinfo]::InvariantCulture, "{0:N1} MB", (Get-Item "release_artifacts/RamSweep-Setup-NetFramework.exe").Length / 1MB)
-          $setupNet10 = [string]::Format([cultureinfo]::InvariantCulture, "{0:N0} MB", (Get-Item "release_artifacts/RamSweep-Setup-Net10.exe").Length / 1MB)
+          $portable = [string]::Format([cultureinfo]::InvariantCulture, "{0:N1} MB", (Get-Item "release_artifacts/RamSweep.exe").Length / 1MB)
+          $setup = [string]::Format([cultureinfo]::InvariantCulture, "{0:N1} MB", (Get-Item "release_artifacts/RamSweep-Setup.exe").Length / 1MB)
+          $portableHash = (Get-FileHash -Algorithm SHA256 -Path "release_artifacts/RamSweep.exe").Hash.ToLowerInvariant()
+          $setupHash = (Get-FileHash -Algorithm SHA256 -Path "release_artifacts/RamSweep-Setup.exe").Hash.ToLowerInvariant()
           $guide = @(
             "## Which file do I download?",
             "",
-            "| File | Runtime | For | Size |",
-            "|---|---|---|---|",
-            "| ``RamSweep.exe`` | .NET Framework 4.8 | **Most people.** Windows 10 and 11. .NET Framework 4.8 is built into Windows 10 1903+ and 11 | $fw |",
-            "| ``RamSweep-Setup-NetFramework.exe`` | .NET Framework 4.8 | **Installer** of ``RamSweep.exe``: Program Files, Start menu and uninstall from Windows Settings. Installs .NET Framework 4.8 first if it is missing (downloaded from Microsoft). Windows 10 and 11 | $setupFw |",
-            "| ``RamSweep-Setup-Net10.exe`` | .NET 10, built in | **Installer** of ``RamSweep-SelfContained.exe``, the same way, without .NET Framework 4.8. Windows 10 1607+, 64-bit | $setupNet10 |",
-            "| ``RamSweep-SelfContained.exe`` | .NET 10, built in | Computers without .NET Framework 4.8 that you can't or don't want to install it on. Windows 10 1607+, 64-bit | $sc |",
+            "| File | What it is | Size |",
+            "|---|---|---|",
+            "| **``RamSweep-Setup.exe``** | **Installer.** Installs RamSweep in Program Files with a Start menu shortcut, and uninstalls from Windows Settings. Installs .NET Framework 4.8 first if it is missing. | $setup |",
+            "| **``RamSweep.exe``** | **Portable.** One file, nothing to install: run it as administrator from any folder. | $portable |",
             "",
-            "``RamSweep.exe`` and ``RamSweep-SelfContained.exe`` are portable: no installer, run as administrator. Every version updates itself to the same kind of file; an installed RamSweep stays installed.",
-            "The ``.sha256`` files are the checksum of the exe with the same name; the updater uses them, you don't need to download them.",
-            "``ramsweep-tray.exe`` is the small notification-area process the installer puts next to ``RamSweep.exe``; the updater uses it, you don't need to download it."
+            "Both are the same app, for Windows 10 and 11, and both update themselves.",
+            "",
+            "SHA256 to check the download: ``RamSweep-Setup.exe`` ``$setupHash``, ``RamSweep.exe`` ``$portableHash``. ``RamSweep.exe.sha256`` is for the built-in updater; you don't need it."
           ) -join "`n"
           $notes = $notes + "`n`n" + $guide
           [System.IO.File]::WriteAllText((Join-Path (Get-Location) "release_notes.md"), $notes + "`n", (New-Object System.Text.UTF8Encoding($false)))
@@ -349,19 +322,12 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ needs.build.outputs.new_tag }}
-          name: ${{ needs.build.outputs.new_tag }}
+          name: RamSweep ${{ needs.build.outputs.new_tag }}
           body_path: release_notes.md
           files: |
+            release_artifacts/RamSweep-Setup.exe
             release_artifacts/RamSweep.exe
             release_artifacts/RamSweep.exe.sha256
-            release_artifacts/RamSweep-SelfContained.exe
-            release_artifacts/RamSweep-SelfContained.exe.sha256
-            release_artifacts/RamSweep-Setup-NetFramework.exe
-            release_artifacts/RamSweep-Setup-NetFramework.exe.sha256
-            release_artifacts/RamSweep-Setup-Net10.exe
-            release_artifacts/RamSweep-Setup-Net10.exe.sha256
-            release_artifacts/ramsweep-tray.exe
-            release_artifacts/ramsweep-tray.exe.sha256
           # Publish right away as the latest release (no draft)
           draft: false
           make_latest: true

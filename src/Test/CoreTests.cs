@@ -1438,14 +1438,7 @@ namespace RamSweep.Test
             private const string Hash = "0123456789abcdef0123456789ABCDEF0123456789abcdef0123456789ABCDEF";
 
             [Test]
-            public void TrayUri_PointsAtTheReleaseOfThatVersion()
-            {
-                Assert.AreEqual("https://github.com/AdolfotULS/ram-sweep/releases/download/3.1.1/ramsweep-tray.exe", Constants.App.Repository.TrayUri(new Version(3, 1, 1, 0), false).ToString());
-                Assert.AreEqual("https://github.com/AdolfotULS/ram-sweep/releases/download/3.1.1/ramsweep-tray.exe.sha256", Constants.App.Repository.TrayUri(new Version(3, 1, 1, 0), true).ToString());
-            }
-
-            [Test]
-            public void InstallMissingTray_LeavesAnExistingTrayAlone()
+            public void WriteTray_WritesAMissingOrDifferentTrayOnce()
             {
                 var folder = Path.Combine(Path.GetTempPath(), "RamSweepTrayTest" + Guid.NewGuid().ToString("N"));
                 Directory.CreateDirectory(folder);
@@ -1453,11 +1446,13 @@ namespace RamSweep.Test
                 try
                 {
                     var tray = Path.Combine(folder, Constants.App.TrayExecutable);
-                    File.WriteAllText(tray, "tray");
 
-                    Assert.IsFalse(Updater.InstallMissingTray(Path.Combine(folder, "RamSweep.exe"), new Version(3, 1, 1, 0)));
-                    Assert.AreEqual("tray", File.ReadAllText(tray));
-                    Assert.IsFalse(File.Exists(tray + ".download"));
+                    Assert.IsFalse(Updater.WriteTray(tray, null), "A build without the tray inside writes nothing");
+                    Assert.IsTrue(Updater.WriteTray(tray, new MemoryStream(new byte[] { 1, 2, 3 })));
+                    Assert.IsFalse(Updater.WriteTray(tray, new MemoryStream(new byte[] { 1, 2, 3 })), "The same tray is left alone");
+                    Assert.IsTrue(Updater.WriteTray(tray, new MemoryStream(new byte[] { 4, 5 })), "Another version replaces it");
+                    CollectionAssert.AreEqual(new byte[] { 4, 5 }, File.ReadAllBytes(tray));
+                    Assert.IsFalse(File.Exists(tray + ".new"));
                 }
                 finally
                 {

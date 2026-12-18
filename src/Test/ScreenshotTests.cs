@@ -1,6 +1,7 @@
 ﻿using NUnit.Framework;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -312,6 +313,9 @@ namespace RamSweep.Test
             }
 
             ThemeManager.Apply(theme);
+
+            // The documentation is in English, whatever the Windows display language of the machine that renders it
+            Localizer.Language = new Language(new CultureInfo(Constants.Windows.Locale.Name.English));
         }
 
         internal static ResourceDictionary LoadAppResources(bool includeViewModelLocator = true)

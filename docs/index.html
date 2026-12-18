@@ -56,20 +56,20 @@
           "featureList":["Clear the standby list","Trim process working sets","Flush the system and modified file cache","Automatic optimization by interval, free memory threshold or app start","Global hotkey","Command line and Windows service","32 languages"],
           "isAccessibleForFree":true,
           "license":"https://www.gnu.org/licenses/gpl-3.0.html",
-          "softwareRequirements":".NET Framework 4.8, or none with RamSweep-SelfContained.exe",
+          "softwareRequirements":".NET Framework 4.8 (the installer adds it if it is missing)",
           "author":{"@type":"Person","name":"AdolfotULS","url":"https://github.com/AdolfotULS"},
           "codeRepository":"https://github.com/AdolfotULS/ram-sweep",
-          "downloadUrl":"https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe",
+          "downloadUrl":"https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup.exe",
           "installUrl":"https://github.com/AdolfotULS/ram-sweep/releases/latest",
           "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}
         },
         {
           "@type":"FAQPage",
           "mainEntity":[
-            {"@type":"Question","name":"How do I free up RAM on Windows 11 or 10?","acceptedAnswer":{"@type":"Answer","text":"Download RamSweep.exe, run it as administrator and press Optimize. It clears the standby list, trims the working sets of running apps and flushes the file cache, which returns that memory to the free pool."}},
+            {"@type":"Question","name":"How do I free up RAM on Windows 11 or 10?","acceptedAnswer":{"@type":"Answer","text":"Install RamSweep (or run the portable RamSweep.exe as administrator) and press Optimize. It clears the standby list, trims the working sets of running apps and flushes the file cache, which returns that memory to the free pool."}},
             {"@type":"Question","name":"How do I clear standby memory in Windows?","acceptedAnswer":{"@type":"Answer","text":"Turn on Standby list in RamSweep and press Optimize, or run RamSweep.exe /Optimize from the command line. It can also clear the standby list on its own when free memory drops below a level you choose."}},
             {"@type":"Question","name":"Is RamSweep safe?","acceptedAnswer":{"@type":"Answer","text":"RamSweep only calls documented Windows memory functions. It does not delete files or change system settings. The source is public under GPL-3.0, and each release publishes a SHA256 for every file."}},
-            {"@type":"Question","name":"Does RamSweep need to be installed?","acceptedAnswer":{"@type":"Answer","text":"No. It is a single portable .exe. If you prefer, RamSweep-Setup-NetFramework.exe installs it in Program Files with a Start menu entry and an uninstaller, and you can also install it with Scoop."}},
+            {"@type":"Question","name":"Does RamSweep need to be installed?","acceptedAnswer":{"@type":"Answer","text":"No. There are two downloads: RamSweep-Setup.exe installs it in Program Files with a Start menu entry and an uninstaller, and RamSweep.exe is the same app as a single portable file. You can also install it with Scoop."}},
             {"@type":"Question","name":"How is RamSweep related to Windows Memory Cleaner?","acceptedAnswer":{"@type":"Answer","text":"RamSweep started as a fork of Windows Memory Cleaner by Igor Mundstein and was first called WinMemoryCleaner-Reloaded. It is now an independent project with its own releases, bug fixes, security hardening and new features."}}
           ]
         }
@@ -470,10 +470,10 @@
                     Free <span class="text-accent">RAM cleaner</span> for Windows
                 </h1>
                 <p class="lead">
-                    RamSweep frees memory held by the standby list, working sets and file caches with documented Windows API calls. One small <code class="inline-code">.exe</code>, nothing to install, no ads.
+                    RamSweep frees memory held by the standby list, working sets and file caches with documented Windows API calls. An installer or a single portable <code class="inline-code">.exe</code>, no ads.
                 </p>
                 <div class="flex flex-col gap-3 justify-center lg:justify-start sm:flex-row">
-                    <a class="btn btn-accent btn-hero flex-col" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe">
+                    <a class="btn btn-accent btn-hero flex-col" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup.exe">
                         <span>Download for Windows</span>
                         <span class="font-medium hidden text-sm" data-latest-version></span>
                     </a>
@@ -481,10 +481,10 @@
                         View on GitHub
                     </a>
                 </div>
-                <p class="mt-4 text-muted text-sm">Free and open source · Windows 10 and 11 · .NET Framework 4.8 · 1.8 MB</p>
+                <p class="mt-4 text-muted text-sm">Free and open source · Windows 10 and 11 · .NET Framework 4.8 · 3 MB</p>
             </div>
             <figure class="hero-shot">
-                <img alt="RamSweep main window: memory areas, presets and the Optimize button" class="shot" decoding="async" fetchpriority="high" height="867" src="./assets/images/main-window.png?v=3.0.42" width="640">
+                <img alt="RamSweep main window: memory areas, presets and the Optimize button" class="shot" decoding="async" fetchpriority="high" height="867" src="./assets/images/main-window.png?v=4.0.0" width="640">
             </figure>
         </div>
     </section>
@@ -495,15 +495,15 @@
             <h2 class="section-title">A closer look</h2>
             <div class="gap-6 grid md:grid-cols-3">
                 <figure class="shot-card">
-                    <img alt="RamSweep Automation tab" class="shot" decoding="async" height="867" loading="lazy" src="./assets/images/main-window-automation.png?v=3.0.42" width="640">
+                    <img alt="RamSweep Automation tab" class="shot" decoding="async" height="867" loading="lazy" src="./assets/images/main-window-automation.png?v=4.0.0" width="640">
                     <figcaption><span class="feature-title">Automation</span><span class="feature-desc block">Schedules, free-memory threshold and per-app triggers.</span></figcaption>
                 </figure>
                 <figure class="shot-card">
-                    <img alt="RamSweep Tray icon tab" class="shot" decoding="async" height="867" loading="lazy" src="./assets/images/main-window-tray.png?v=3.0.42" width="640">
+                    <img alt="RamSweep Tray icon tab" class="shot" decoding="async" height="867" loading="lazy" src="./assets/images/main-window-tray.png?v=4.0.0" width="640">
                     <figcaption><span class="feature-title">Tray icon</span><span class="feature-desc block">Usage colors and warning levels for the tray icon.</span></figcaption>
                 </figure>
                 <figure class="shot-card">
-                    <img alt="RamSweep Settings tab" class="shot" decoding="async" height="867" loading="lazy" src="./assets/images/main-window-settings.png?v=3.0.42" width="640">
+                    <img alt="RamSweep Settings tab" class="shot" decoding="async" height="867" loading="lazy" src="./assets/images/main-window-settings.png?v=4.0.0" width="640">
                     <figcaption><span class="feature-title">Settings</span><span class="feature-desc block">Language, theme, startup and priority.</span></figcaption>
                 </figure>
             </div>
@@ -601,12 +601,15 @@
         <section class="section text-center" id="download">
             <h2 class="section-title">Get RamSweep</h2>
             <div class="bg-ink-raised border border-ink code-box-fixed-width mx-auto p-4 rounded-xl md:p-8 text-left">
-                <a class="btn btn-accent flex-col py-4 w-full" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe">
-                    <span class="text-xl">Download RamSweep.exe</span>
+                <a class="btn btn-accent flex-col py-4 w-full" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup.exe">
+                    <span class="text-xl">Download the installer</span>
                     <span class="font-medium hidden mt-1 text-sm" data-latest-version></span>
                 </a>
-                <p class="feature-desc mt-3">Portable: run it as administrator, no installation needed.</p>
-                <p class="feature-desc mt-3">Prefer an installer? <a class="link" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-NetFramework.exe">RamSweep-Setup-NetFramework.exe</a> installs it in Program Files, adds it to the Start menu and lets you uninstall it from Windows Settings. If .NET Framework 4.8 is missing, it downloads and installs it first. For the .NET 10 build there is <a class="link" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-Net10.exe">RamSweep-Setup-Net10.exe</a> (Windows 10 1607 or later, x64).</p>
+                <p class="feature-desc mt-3"><code class="inline-code">RamSweep-Setup.exe</code> installs RamSweep in Program Files, adds it to the Start menu and lets you uninstall it from Windows Settings. If .NET Framework 4.8 is missing, it downloads and installs it first.</p>
+                <a class="btn btn-gray flex-col mt-6 py-4 w-full" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe">
+                    <span class="text-xl">Download the portable version</span>
+                </a>
+                <p class="feature-desc mt-3"><code class="inline-code">RamSweep.exe</code> is the same app as a single file: run it as administrator from any folder, nothing to install. Both update themselves.</p>
 
                 <h3 class="feature-title mb-2 mt-6">Or install with Scoop</h3>
                 <div class="flex flex-col gap-y-2 w-full">
@@ -623,9 +626,8 @@
                 <h3 class="feature-title mb-2 mt-6">Requirements</h3>
                 <ul class="feature-desc list-disc pl-5 space-y-1">
                     <li>Windows 10 or 11, including Windows Server 2016 or later.</li>
-                    <li>.NET Framework 4.8, already included in Windows 10 (1903+) and 11.</li>
-                    <li>No .NET Framework 4.8? Download <a class="link" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-SelfContained.exe">RamSweep-SelfContained.exe</a> (about 67 MB): the same app with .NET 10 built in, for Windows 10 1607 or later (x64).</li>
-                    <li>Builds are not code-signed yet, so SmartScreen may say "Windows protected your PC": click <strong>More info</strong>, then <strong>Run anyway</strong>. Each release publishes the SHA256 of every file so you can check it first.</li>
+                    <li>.NET Framework 4.8, already included in Windows 10 (1903+) and 11; the installer adds it on older Windows 10.</li>
+                    <li>Builds are not code-signed yet, so SmartScreen may say "Windows protected your PC": click <strong>More info</strong>, then <strong>Run anyway</strong>. The release notes list the SHA256 of both files so you can check them first.</li>
                 </ul>
             </div>
             <p class="mt-8 text-muted">
@@ -638,7 +640,7 @@
             <div class="faq">
                 <details>
                     <summary>How do I free up RAM on Windows 11 or 10?</summary>
-                    <p>Download RamSweep.exe, run it as administrator and press Optimize. It clears the standby list, trims the working sets of running apps and flushes the file cache, which returns that memory to the free pool.</p>
+                    <p>Install RamSweep (or run the portable RamSweep.exe as administrator) and press Optimize. It clears the standby list, trims the working sets of running apps and flushes the file cache, which returns that memory to the free pool.</p>
                 </details>
                 <details>
                     <summary>How do I clear standby memory in Windows?</summary>
@@ -650,7 +652,7 @@
                 </details>
                 <details>
                     <summary>Does RamSweep need to be installed?</summary>
-                    <p>No. It is a single portable .exe. If you prefer, <a class="link" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-NetFramework.exe">RamSweep-Setup-NetFramework.exe</a> installs it in Program Files with a Start menu entry and an uninstaller, and you can also install it with Scoop.</p>
+                    <p>No. There are two downloads: <a class="link" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup.exe">RamSweep-Setup.exe</a> installs it in Program Files with a Start menu entry and an uninstaller, and <a class="link" href="https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe">RamSweep.exe</a> is the same app as a single portable file. You can also install it with Scoop.</p>
                 </details>
                 <details>
                     <summary>How is RamSweep related to Windows Memory Cleaner?</summary>

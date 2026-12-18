@@ -25,7 +25,7 @@ namespace RamSweep.Test
     [TestFixture, Apartment(ApartmentState.STA)]
     public class ControlStyleTests
     {
-        private static readonly string[] TabIcons = { "IconMemory", "IconSchedule", "IconWidgets", "IconTune" };
+        private static readonly string[] TabIcons = { "IconMemory", "IconSchedule", "IconWidgets", "IconTune", "IconApps" };
 
         /// <summary>
         /// Creates the WPF application when none exists, which registers the pack:// scheme the App.xaml dictionaries use.
@@ -80,7 +80,7 @@ namespace RamSweep.Test
         {
             var resources = ScreenshotTests.LoadAppResources(includeViewModelLocator: false);
             var directory = Path.Combine(TestContext.CurrentContext.TestDirectory, "..", "..", "..", "Resources", "Localization");
-            var keys = new[] { "Memory", "Automation", "TrayIcon", "Settings" };
+            var keys = new[] { "Memory", "Automation", "TrayIcon", "Settings", "Apps" };
             var tooWide = new List<string>();
 
             foreach (var file in Directory.GetFiles(directory, "*.json"))
@@ -123,6 +123,16 @@ namespace RamSweep.Test
 
             Assert.That(widths, Is.EqualTo(expected).Within(0.001));
             Assert.That(widths.Sum(), Is.EqualTo(available).Within(0.001));
+        }
+
+        [Test]
+        public void SegmentedPanel_GetSegmentWidths_KeepsEachLongestWord()
+        {
+            // 640 wanted in 600: the second segment's longest word (180) stays whole, the others give way
+            var widths = SegmentedPanel.GetSegmentWidths(new double[] { 200, 200, 240 }, 600, new double[] { 60, 180, 100 });
+
+            Assert.That(widths[1], Is.GreaterThanOrEqualTo(180));
+            Assert.That(widths.Sum(), Is.EqualTo(600).Within(0.001));
         }
 
         [Test]
