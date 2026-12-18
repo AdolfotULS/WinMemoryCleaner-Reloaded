@@ -236,6 +236,16 @@ namespace RamSweep.Test
                 StringAssert.DoesNotContain(System.Environment.NewLine, json);
                 StringAssert.Contains("\"eventId\":1102", json);
             }
+
+            [Test]
+            public void Serialize_KeepsAccentsReadable_InBothBuilds()
+            {
+                // JavaScriptSerializer (net48) writes accents as is; System.Text.Json (.NET) must too, so the event log reads the same
+                var json = Helper.Serialize(new Log(Enums.Log.Levels.Information, "Memoria optimizada en 1 min, excepción", null, null, null, Constants.App.EventId.OptimizationCompleted), true);
+
+                StringAssert.Contains("excepción", json);
+                StringAssert.Contains("\"data\":null", json);
+            }
         }
 
         #endregion

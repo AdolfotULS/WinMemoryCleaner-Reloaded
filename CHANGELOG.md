@@ -4,13 +4,32 @@ Versions up to 3.0.8 come from the [original project](https://github.com/IgorMun
 
 ### 3.1.0
 
-**2026-12-17**
+**2026-12-18**
 
 - Windows 10 and 11 only. The notification area icon, the automatic optimizations and the memory engine now run in a small separate process written in Rust (`ramsweep-tray.exe`, installed next to `RamSweep.exe`), and the window opens only when you click the icon, so far less memory stays in use while RamSweep sits in the notification area
+- Both installers (`RamSweep-Setup-NetFramework.exe` and `RamSweep-Setup-Net10.exe`) now require Windows 10 or later and install the tray with the app
 - The window sends its optimizations to that process, so there is one optimization at a time and the open window shows the automatic ones too
 - The updater replaces both files, and the icon tells you when a new version is out even with the window closed; click the notification to update
 - On Windows 11 the notification area icon stays visible after the update instead of moving to the hidden icons (^); if you hide it yourself, it stays hidden
 - Presets: the one you choose is remembered. Changing a setting by hand lasts until RamSweep starts again, which goes back to the chosen preset; to keep your changes, save them as a new preset. The built-in presets never change
+
+### 3.0.46
+
+**2026-12-17**
+
+- The installers open RamSweep at the end through Windows, which asks for administrator rights, instead of failing with "CreateProcess failed; code 740"
+
+### 3.0.45
+
+**2026-12-17**
+
+- The .NET 10 build (`RamSweep-SelfContained.exe` and `RamSweep-Setup-Net10.exe`) writes accents and other non-English text as is in the Windows event log, like the .NET Framework build, instead of escape codes such as `excepci\u00F3n`
+
+### 3.0.44
+
+**2026-12-17**
+
+- The installers say which runtime they install: `RamSweep-Setup-NetFramework.exe` (the previous `RamSweep-Setup.exe`, .NET Framework 4.8) and the new `RamSweep-Setup-Net10.exe`, which installs the .NET 10 build with the runtime built in (Windows 10 1607 or later, x64). Both install as RamSweep, so installing one replaces the other. The portable `RamSweep.exe` and `RamSweep-SelfContained.exe` keep their names
 
 ### 3.0.43
 

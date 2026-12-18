@@ -4,7 +4,7 @@
 
 [![Release](https://img.shields.io/github/v/release/AdolfotULS/ram-sweep?style=for-the-badge&color=2ea44f)](https://github.com/AdolfotULS/ram-sweep/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/AdolfotULS/ram-sweep/ci.yml?branch=main&style=for-the-badge&label=CI)](https://github.com/AdolfotULS/ram-sweep/actions/workflows/ci.yml) [![Windows](https://img.shields.io/badge/WINDOWS-7%20SP1%20%E2%80%93%2011-blue?style=for-the-badge)](#qué-limpia) [![License](https://img.shields.io/github/license/AdolfotULS/ram-sweep?style=for-the-badge)](/LICENSE)
 
-**Limpiador de RAM gratuito y portable para Windows 7 a 11.** RamSweep libera memoria (lista en espera, working set, caché de archivos, páginas modificadas y más) con llamadas documentadas a la API de Windows. Un solo `.exe` portable (el instalador es opcional), sin dependencias y de código abierto.
+**Limpiador de RAM gratuito y portable para Windows 10 y 11.** RamSweep libera memoria (lista en espera, working set, caché de archivos, páginas modificadas y más) con llamadas documentadas a la API de Windows. Un solo `.exe` portable (el instalador es opcional), sin dependencias y de código abierto.
 
 [![Ventana principal de RamSweep: áreas de memoria, perfiles y el botón Optimizar](./docs/assets/images/main-window.png)](https://adolfotuls.github.io/ram-sweep/)
 
@@ -57,7 +57,7 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 - Proyecto de tests unitarios con NUnit 3; los tests de integración solo se ejecutan a pedido. Las capturas de pantalla se generan con un test.
 - Refactorizaciones: configuración detrás de `ISettingsStore`, optimizaciones como lista ordenada de pasos, análisis de la línea de comandos y tarea de inicio fuera de `App`.
 - CI reforzada: acciones fijadas por versión y permisos mínimos. Analizadores .NET con soporte. Compilación por línea de comandos sin derechos de administrador.
-- Cada versión publica `RamSweep.exe`, `RamSweep-Setup.exe`, `RamSweep-SelfContained.exe` y un `.sha256` de cada uno. Este repositorio también es un bucket de Scoop.
+- Cada versión publica `RamSweep.exe`, `RamSweep-SelfContained.exe`, sus instaladores `RamSweep-Setup-NetFramework.exe` y `RamSweep-Setup-Net10.exe`, y un `.sha256` de cada uno. Este repositorio también es un bucket de Scoop.
 - Se quitaron los avisos de donación.
 
 ## Capturas
@@ -75,18 +75,26 @@ Todo lo que sigue es nuevo desde la versión 3.0.8 del proyecto en el que se bas
 | Método | Cómo |
 | :--- | :--- |
 | Directo | [RamSweep.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe). Portable. Ejecútalo como administrador. |
-| Instalador | [RamSweep-Setup.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup.exe). Instala `RamSweep.exe` en Archivos de programa, lo agrega al menú Inicio y a la lista de aplicaciones instaladas, para desinstalarlo desde Configuración de Windows. Si falta .NET Framework 4.8, lo descarga de Microsoft y lo instala antes. Windows 7 SP1 o posterior. |
+| Instalador | [RamSweep-Setup-NetFramework.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-NetFramework.exe). Instala `RamSweep.exe` en Archivos de programa, lo agrega al menú Inicio y a la lista de aplicaciones instaladas, para desinstalarlo desde Configuración de Windows. Si falta .NET Framework 4.8, lo descarga de Microsoft y lo instala antes. Windows 10 o posterior. |
+| Instalador, .NET 10 | [RamSweep-Setup-Net10.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-Setup-Net10.exe). Instala `RamSweep-SelfContained.exe` de la misma forma, sin necesitar .NET Framework 4.8 (unos 62 MB). Windows 10 1607 o posterior, x64. |
 | Sin .NET Framework 4.8 | [RamSweep-SelfContained.exe](https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep-SelfContained.exe). La misma app sobre .NET 10 con el runtime incluido (unos 67 MB). Windows 10 1607 o posterior, x64. Portable. Ejecútalo como administrador. |
 | Scoop | `scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep` y luego `scoop install ramsweep/ramsweep` |
 | WinGet | Aún no publicado. ID previsto: `AdolfotULS.RamSweep`. |
 
-Requiere **Windows 7 SP1 o posterior** y **.NET Framework 4.8** (incluido en Windows 10 1903+ y Windows 11; en sistemas anteriores, [descárgalo de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48) o usa `RamSweep-SelfContained.exe`, que no necesita .NET).
+Requiere **Windows 10 u 11** y **.NET Framework 4.8** (incluido en Windows 10 1903+ y Windows 11; en Windows 10 anteriores, [descárgalo de Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48) o usa `RamSweep-SelfContained.exe`, que no necesita .NET). Los instaladores ponen también `ramsweep-tray.exe` junto a la app: el proceso pequeño que mantiene el icono del área de notificación y las optimizaciones automáticas mientras la ventana está cerrada.
 
-Las compilaciones **no tienen firma de código**, así que SmartScreen puede advertir la primera vez. Compara el hash con el archivo `.sha256` de la versión:
+**¿"Windows protegió su PC"?** Las compilaciones aún no tienen firma de código, así que SmartScreen avisa en cada versión nueva hasta que tiene suficientes descargas. Para ejecutarla de forma segura:
 
-```powershell
-(Get-FileHash .\RamSweep.exe -Algorithm SHA256).Hash
-```
+1. Comprueba que el archivo es el publicado: el hash debe coincidir con el archivo `.sha256` del mismo exe en la versión (cambia el nombre por el del archivo que descargaste).
+
+   ```powershell
+   (Get-FileHash .\RamSweep.exe -Algorithm SHA256).Hash -eq (Invoke-RestMethod https://github.com/AdolfotULS/ram-sweep/releases/latest/download/RamSweep.exe.sha256).Trim()
+   ```
+
+   `True` significa que es el mismo archivo.
+2. En la ventana de SmartScreen, haz clic en **Más información** y luego en **Ejecutar de todas formas**. Windows lo pregunta una sola vez por archivo.
+
+No desactives SmartScreen ni agregues una exclusión del antivirus para RamSweep: no hace falta.
 
 Si instalas con Scoop, desactiva **Actualización automática** en la app para que Scoop gestione las actualizaciones. Los paquetes `winmemorycleaner` de Chocolatey, Scoop y WinGet instalan el Windows Memory Cleaner original, no RamSweep.
 
@@ -141,7 +149,7 @@ Ejecuta como administrador.
 <details>
 <summary><b>Solución de problemas y registros</b></summary>
 
-**El antivirus o SmartScreen bloquea la app.** Necesita derechos de administrador, crea una tarea de inicio y las compilaciones no están firmadas. Compílala tú mismo, agrega una exclusión en [Seguridad de Windows](https://support.microsoft.com/windows/add-an-exclusion-to-windows-security-811816c0-4dfd-af4a-47e4-c301afe13b26) o informa un falso positivo a [Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission).
+**El antivirus o SmartScreen bloquea la app.** Necesita derechos de administrador, crea una tarea de inicio y las compilaciones no están firmadas. Para SmartScreen, sigue los pasos de [Instalación](#instalación). Si un antivirus borra o bloquea el archivo, comprueba antes su hash y luego informa el falso positivo a [Microsoft](https://www.microsoft.com/en-us/wdsi/filesubmission) o al fabricante de tu antivirus, o compílala tú mismo. Una exclusión es el último recurso: solo para el archivo exacto cuyo hash comprobaste.
 
 **La app se cierra o no abre.** Ejecuta `RamSweep.exe /Reset` como administrador.
 
