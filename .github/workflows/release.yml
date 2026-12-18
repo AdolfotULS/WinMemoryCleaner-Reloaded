@@ -102,6 +102,9 @@ jobs:
             $patch = [int]$parts[2] + 1
           }
           $newTag = "$($major).$($minor).$($patch)"
+          # A minor bump (3.0.x -> 3.1.0) set in AssemblyInfo.cs is the new tag instead of the next patch
+          $fileVersion = (Select-String -Path src/Properties/AssemblyInfo.cs -Pattern 'AssemblyVersion\("(\d+\.\d+\.\d+)').Matches[0].Groups[1].Value
+          if ($currentTag -and $fileVersion -eq "$($major).$($minor + 1).0") { $newTag = $fileVersion }
           "new_tag=$newTag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
           Write-Host "New tag generated (from bump): $newTag"
 
