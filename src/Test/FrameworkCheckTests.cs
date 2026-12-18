@@ -39,7 +39,6 @@ namespace RamSweep.Test
         public void Message_IncludesDownloadAndLegacyRelease()
         {
             StringAssert.Contains(FrameworkCheck.DownloadUrl, FrameworkCheck.Message);
-            StringAssert.Contains(FrameworkCheck.LegacyReleaseUrl, FrameworkCheck.Message);
         }
     }
 }

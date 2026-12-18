@@ -32,7 +32,7 @@ body:
     id: app-version
     attributes:
       label: App Version
-      description: "What version of RamSweep are you using? (e.g., 3.0.0)"
+      description: "What version of RamSweep are you using? (e.g., 4.0.1)"
       placeholder: "X.X.X"
     validations:
       required: true
@@ -45,18 +45,10 @@ body:
       options:
         - Windows 11
         - Windows 10
-        - Windows 8.1
-        - Windows 8
-        - Windows 7
-        - Windows Vista
-        - Windows XP
         - Windows Server 2025
         - Windows Server 2022
         - Windows Server 2019
         - Windows Server 2016
-        - Windows Server 2012
-        - Windows Server 2008
-        - Windows Server 2003
     validations:
       required: true
   - type: textarea

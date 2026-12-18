@@ -80,7 +80,7 @@ Everything below is new since version 3.0.8 of the project RamSweep is based on 
 | Scoop | `scoop bucket add ramsweep https://github.com/AdolfotULS/ram-sweep` then `scoop install ramsweep/ramsweep` |
 | WinGet | Not published yet. Planned ID: `AdolfotULS.RamSweep`. |
 
-Both are the same app and update themselves. Requires **Windows 10 or 11** and **.NET Framework 4.8** (included in Windows 10 1903+ and Windows 11; on older Windows 10 the installer adds it, or [download it from Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48)). On its first start RamSweep writes `ramsweep-tray.exe` next to itself: the small process that keeps the notification area icon and the automatic optimizations running while the window is closed.
+Both are the same app and update themselves. Only the latest version is published; Windows 7, 8 and 8.1 are not supported. Requires **Windows 10 or 11** and **.NET Framework 4.8** (included in Windows 10 1903+ and Windows 11; on older Windows 10 the installer adds it, or [download it from Microsoft](https://dotnet.microsoft.com/download/dotnet-framework/net48)). On its first start RamSweep writes `ramsweep-tray.exe` next to itself: the small process that keeps the notification area icon and the automatic optimizations running while the window is closed.
 
 **"Windows protected your PC"?** Builds are not code-signed yet, so SmartScreen warns about any new version until it has enough downloads. To run it safely:
 
