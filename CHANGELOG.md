@@ -2,6 +2,12 @@
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 3.0.46
+
+**2026-12-17**
+
+- The installers open RamSweep at the end through Windows, which asks for administrator rights, instead of failing with "CreateProcess failed; code 740"
+
 ### 3.0.45
 
 **2026-12-17**

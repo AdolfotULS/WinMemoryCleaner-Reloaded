@@ -61,7 +61,7 @@ Source: "{#Exe}"; DestDir: "{app}"; DestName: "RamSweep.exe"; Flags: ignoreversi
 Name: "{userprograms}\RamSweep"; Filename: "{app}\RamSweep.exe"
 
 [Run]
-Filename: "{app}\RamSweep.exe"; Description: "{cm:LaunchProgram,RamSweep}"; Flags: nowait postinstall skipifsilent; Check: CanLaunchRamSweep
+Filename: "{app}\RamSweep.exe"; Description: "{cm:LaunchProgram,RamSweep}"; Flags: nowait postinstall skipifsilent shellexec; Check: CanLaunchRamSweep
 
 [UninstallRun]
 ; Removes the Windows service if the app installed it, and the startup task
