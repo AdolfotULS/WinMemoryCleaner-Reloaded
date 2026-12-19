@@ -290,7 +290,18 @@ internal bool CanBeReleased => OwnedWindows.Count == 0;
                 App.ReleaseMemory();
             }
             else
-                App.Shutdown();
+                Exit();
+        }
+
+        /// <summary>
+        /// Ends RamSweep. In window mode the tray ends too, unless the window closes to the notification area.
+        /// </summary>
+        private static void Exit()
+        {
+            if (App.IsWindowMode && !Settings.CloseToTheNotificationArea)
+                EngineClient.ExitTray();
+
+            App.Shutdown();
         }
 
         /// <summary>
@@ -486,7 +497,7 @@ internal bool CanBeReleased => OwnedWindows.Count == 0;
                     shutdownTimer.Tick += (sender, args) =>
                     {
                         shutdownTimer.Stop();
-                        App.Shutdown();
+                        Exit();
                     };
 
                     shutdownTimer.Start();

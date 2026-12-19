@@ -47,6 +47,8 @@ pub static ENGINE: LazyLock<Engine> = LazyLock::new(Engine::default);
 pub const WM_OPTIMIZING: u32 = WM_APP + 2;
 /// Posted when NOTIFICATIONS has a (title, text) to show.
 pub const WM_NOTIFY: u32 = WM_APP + 3;
+/// The window was closed with "close to the notification area" off: the tray ends too.
+pub const WM_EXIT: u32 = WM_APP + 4;
 
 /// The notifications for the tray window to show (a queue, so nothing crosses PostMessageW as a pointer).
 pub static NOTIFICATIONS: Mutex<VecDeque<(String, String)>> = Mutex::new(VecDeque::new());
@@ -100,7 +102,7 @@ fn auto() -> std::sync::MutexGuard<'static, Auto> {
     auto
 }
 
-fn post(message: u32, wparam: usize, lparam: isize) {
+pub fn post(message: u32, wparam: usize, lparam: isize) {
     let window = WINDOW.load(Ordering::Relaxed);
     if window != 0 {
         // SAFETY: posting to the tray window; a destroyed window only makes the call fail.

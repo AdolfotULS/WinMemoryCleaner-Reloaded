@@ -461,6 +461,10 @@ unsafe extern "system" fn window_proc(
         }
         WM_HOTKEY if wparam == HOTKEY as usize => optimize(),
         auto::WM_OPTIMIZING => refresh(hwnd, NIM_MODIFY),
+        // SAFETY: destroying this thread's own window ends the message loop (WM_DESTROY), as the menu's Exit does.
+        auto::WM_EXIT => unsafe {
+            DestroyWindow(hwnd);
+        },
         auto::WM_NOTIFY => {
             let queued = mem::take(
                 &mut *auto::NOTIFICATIONS

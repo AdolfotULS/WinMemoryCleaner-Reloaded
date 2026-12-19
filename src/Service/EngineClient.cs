@@ -45,6 +45,14 @@ namespace RamSweep
             }) ? report.ToString() : null;
         }
 
+        /// <summary>
+        /// Ends the tray, as its menu's Exit does: the user closed the window with "close to the notification area" off.
+        /// </summary>
+        internal static void ExitTray()
+        {
+            Send("exit", CancellationToken.None, _ => { });
+        }
+
         /// <returns><c>true</c> if the tray ran it; <c>false</c> to run it here.</returns>
         internal static bool Optimize(Enums.Memory.Optimization.Reason reason, Enums.Memory.Areas areas, CancellationToken cancellationToken, Action<byte, string>? progress)
         {

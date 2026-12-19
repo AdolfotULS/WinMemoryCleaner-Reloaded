@@ -4,6 +4,12 @@ Version numbers are `major.minor.patch`. A **major** version changes the require
 
 Versions up to 3.0.8 come from the [original project](https://github.com/IgorMundstein/WinMemoryCleaner); their issue links point there.
 
+### 4.0.2
+
+**2026-12-19**
+
+- Fixed: closing the window (the close button, or "Close after optimization") left the notification area icon running even with "Close to the notification area" turned off. Now RamSweep ends completely, as it did before 3.1; with the option on, the icon stays
+
 ### 4.0.1
 
 **2026-12-18**

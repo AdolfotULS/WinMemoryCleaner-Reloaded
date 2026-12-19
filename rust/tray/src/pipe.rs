@@ -215,6 +215,7 @@ fn handle(pipe: HANDLE, request: &str) {
                 }
             }
         }
+        "exit" => auto::post(auto::WM_EXIT, 0, 0),
         _ => {}
     }
     write_line(pipe, "done");
